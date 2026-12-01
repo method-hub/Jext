@@ -82,6 +82,14 @@ in four places.
 If an alias is missing in one of them, exactly that step breaks: types pass but tests fail, or tests pass but
 the build fails.
 
+The paths in `compilerOptions.paths` start with `./` and are relative to the root `tsconfig.json`. There is no
+`baseUrl`: TypeScript 6 deprecates it and TypeScript 7 drops it.
+
+The root `tsconfig.json` also sets `"types": ["node"]`, because TypeScript 6 no longer loads every `@types/*`
+package by itself: without it `node:http`, `Buffer` and `__dirname` in tests and lessons have no types, and the
+type-aware ESLint rules report every use of them. `allowJs` is off: `packages/` holds TypeScript only, and ESLint
+reports any `.js`, `.mjs` or `.cjs` file there. Configs and scripts outside `packages/` may stay JavaScript.
+
 Two more mappings are not aliases of the source: `@metapraxis/jext-http` → `packages/http/index.ts` and `@metapraxis/jext-collection` →
 `packages/collection/index.ts`. They point a package name at its entry file, so the code that imports a package by
 its name, as its users do, works without a build: the lessons in `packages/http/examples` and the aggregator
@@ -143,7 +151,9 @@ its first line:
 
 Vitest looks for an environment named `jsdom-with-fetch` as the module `vitest-environment-jsdom-with-fetch`, and the
 alias of that name in `vitest.config.ts` points it at `tests/support/jsdom-with-fetch.ts`. The environment starts jsdom
-and puts Node's Fetch API back over it, because jsdom has no Fetch API and http needs both. It keeps jsdom's own
+and puts Node's Fetch API back over it, because jsdom has no Fetch API and http needs both. `File` is among the Node
+classes: Node's `FormData` turns a file field into a `File` through the global one, and jsdom's `File` there makes
+fetch send a body shorter than its `Content-Length` (Node 24 rejects that). It keeps jsdom's own
 `FormData`, `Blob` and `URLSearchParams` in `jsdomBodies`, because jsdom's `XMLHttpRequest` accepts only those; the
 form lessons of http use them. jsdom is opt-in because it costs: in jsdom the whole run took about four minutes, in
 Node with jsdom for the 51 files that need it about 80 seconds.
@@ -237,6 +247,8 @@ flowchart LR
 - `lint-staged` runs only on staged `packages/**/*.ts` files.
 - `commitlint` enforces Conventional Commits with the type and scope lists in `commitlint.config.cjs`.
 - `tests:guardian` is unit + integration + feature: fast enough for every push.
+- The hooks are local only: every workflow sets `HUSKY: '0'`, so a `git push` inside CI (the release branch of
+  changesets) does not run the tests a second time.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, tests, `pack:dry`) and `docs.yml` (site build) run on
   pushes and pull requests to `main`; on `main`, `docs.yml` also deploys the site to Pages and `release.yml` opens the
   release pull request or publishes to npm. Details: [RELEASING.md](RELEASING.md).

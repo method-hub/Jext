@@ -1,11 +1,9 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "baseUrl": "../packages",
     "emitDeclarationOnly": false,
     "noEmit": true,
-    "rootDir": "../..",
-    "ignoreDeprecations": "6.0"
+    "rootDir": "../.."
   },
   "include": ["../packages/http/index.ts", "../packages/http/src"]
 }

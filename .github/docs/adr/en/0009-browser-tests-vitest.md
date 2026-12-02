@@ -5,7 +5,7 @@
 - Status: accepted; "the other test types stay on Jest" superseded by [0010](0010-all-tests-vitest.md)
 - Date: 2026-10-26
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
-- Agent: not recorded
+- Agent: Gemini
 
 ## Context
 

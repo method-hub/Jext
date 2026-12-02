@@ -5,7 +5,7 @@
 - Status: accepted
 - Date: 2026-10-24
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
-- Agent: not recorded
+- Agent: Gemini
 
 ## Context
 

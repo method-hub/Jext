@@ -26,8 +26,8 @@ show which agent took part.
 - The header of a record has two more lines. `Owner:` is the GitHub nick and email of the person who took the
   decision and answers for it; it is always a person, never an agent. `Agent:` is the AI model that proposed and
   wrote the record, as exactly as the agent knows it, or `none`. Every record before this one gets `Owner:
-  DenisLopatin` (the maintainer who accepted them) and `Agent: not recorded`. These lines, the language link and
-  the status line are the only changes allowed in an accepted record.
+  DenisLopatin` (the maintainer who accepted them) and `Agent: Gemini`, the agent that wrote them. These lines,
+  the language link and the status line are the only changes allowed in an accepted record.
 - An agent that wrote any part of a commit ends its message with `Co-authored-by: <Agent> <email>`, with the email
   of its vendor's GitHub account, so GitHub shows the agent next to the person, who stays the author. The known
   addresses are listed in `AGENTS.md` › Commits and changes.

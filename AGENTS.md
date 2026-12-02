@@ -228,7 +228,7 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
     know their nick or email. Never put an agent or yourself there.
   - `Agent:` the AI model that proposed and wrote the record, as exactly as you know it: the model name and version
     and the tool in brackets, or only the product, e.g. `Claude (Claude Code)`, if your harness forbids writing your
-    model id; `none` when a person wrote it alone. Records written before ADR 0012 say `not recorded`.
+    model id; `none` when a person wrote it alone. Records written before ADR 0012 say `Gemini`.
   - In the Russian file the labels are `Статус`, `Дата`, `Ответственный`, `Агент`.
 
 ## Branches and pull requests

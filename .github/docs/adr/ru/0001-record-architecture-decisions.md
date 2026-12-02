@@ -5,7 +5,7 @@
 - Статус: принято; язык и раскладка папок заменены [0012](0012-bilingual-adr-owner-and-agent.md)
 - Дата: 2026-10-23
 - Ответственный: `DenisLopatin <www.denis-lopatin@yandex.ru>`
-- Агент: не записан
+- Агент: Gemini
 
 ## Контекст
 

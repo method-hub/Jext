@@ -7,7 +7,8 @@ a **new instance of the same wrapper**, the **same instance** (`this`), a **wrap
 **raw value** that ends the chain. This document shows how the wrappers are built, how they create each other, what
 every method returns and how the package is measured against other libraries.
 Decision records: [ADR 0001](../../adr/en/0001-wrapper-ladder.md) (the ladder), [ADR 0002](../../adr/en/0002-pipeline-callbacks-receive-the-wrapper.md)
-(pipeline callbacks receive the wrapper).
+(pipeline callbacks receive the wrapper), [ADR 0004](../../adr/en/0004-shared-pipeline-methods.md) (`transform`, `up`,
+`chain` live in `Pipeline`).
 
 ## 1. Entry: `collection()` picks a wrapper by the value type
 
@@ -57,12 +58,13 @@ classDiagram
         +unless(condition, step) W
         +alt(condition, left, right) W
         +cond(cases, otherwise) W
+        +transform(callback) W
+        +up(calls) ArrayExtensions
+        +chain(steps) unknown
         #self()* W
+        #wrapAny(value)* unknown
     }
     class ArrayPipeline~T~ {
-        +transform(callback) ArrayExtensions
-        +up(calls) ArrayExtensions
-        +chain(callback) ArrayExtensions
         #wrap(array)* ArrayExtensions
     }
     class ArrayRoot~T~ {
@@ -82,6 +84,7 @@ classDiagram
         +extract(extracting) ArrayExtensions
         #self() ArrayExtensions
         #wrap(array) ArrayExtensions
+        #wrapAny(value) unknown
     }
     Pipeline --|> Value
     ArrayPipeline --|> Pipeline
@@ -95,8 +98,8 @@ From bottom to top:
 | Layer           | File                       | Holds                                                                        |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `Value`         | `src/Value.ts`             | The value, `get()` and `value`                                               |
-| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, shared by every type                 |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | `transform`, `up`, `chain` for that type                                     |
+| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` for every type |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | The typed `wrap()` and the pipeline methods only that type has (none yet)    |
 | `<T>Root`       | `src/<T>/<T>Root.ts`       | Conversions: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…            |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Native methods of the type that return a wrapper                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Jext methods; the only concrete class, the one `collection()` returns        |
@@ -121,13 +124,19 @@ every chain.
 
 A lower layer must return the concrete wrapper (`map` in `ArrayPrototype` returns `ArrayExtensions<U>`), but it
 cannot import `ArrayExtensions` at runtime: `ArrayExtensions` extends it, so the import would be a cycle and the
-class would be `undefined` when the lower layer is defined. Instead every `<T>Extensions` implements two protected
+class would be `undefined` when the lower layer is defined. Instead every `<T>Extensions` implements three protected
 methods, and the lower layers call them:
 
 | Method        | Declared in   | Does                                                                                   |
 | ------------- | ------------- | -------------------------------------------------------------------------------------- |
 | `self()`      | `Pipeline`    | Returns `this`, typed as the concrete wrapper `W`, for `when`, `unless`, `alt`, `cond`, `chain` |
 | `wrap(value)` | `<T>Pipeline` | Returns `new <T>Extensions(value)`; may change the element type (`wrap<U>(array: U[])`) |
+| `wrapAny(value)` | `Pipeline` | Wraps a value of any type, like `collection()`: for `transform` (same type) and `up` (an array) |
+
+`wrapAny` calls the function `src/wrapAny.ts`, which `collection()` uses too: it picks the wrapper by the type of the
+value at runtime. `Pipeline` cannot have a typed `wrap` for every type (TypeScript has no higher-kinded types), so
+`transform` casts the result to `W` and `up` to `ArrayExtensions<R>`; the typed `wrap()` stays in `<T>Pipeline` for
+methods that need it.
 
 The lower layers import their own `<T>Extensions` with `import type`, which disappears from the compiled code.
 
@@ -181,7 +190,7 @@ collection([3, 1, 2])
 | `unless(condition, step)`       | `step` when the condition does not hold                   | the same instance         |
 | `alt(condition, left, right)`   | `left` when it holds, `right` otherwise; always one       | —                         |
 | `cond(cases, otherwise?)`       | the step of the first `[condition, step]` pair that holds | `otherwise(self)`, or the same instance without it |
-| `chain(callback)`               | always; may change the element type (`ArrayExtensions<R>`) | —                         |
+| `chain(...steps)`               | always, 1 to 5 steps in order; may return anything       | —                         |
 | `tap(logger)`                   | `logger(value)` for a side effect                         | always the same instance  |
 
 ```mermaid
@@ -205,7 +214,7 @@ collection(150).cond(
 
 A step cannot change the type of the value: on an `ObjectExtensions<{ name: string }>` a step that adds `age` does
 not compile. Declare the wider type up front (`collection<{ name: string; age?: number }>(user)`) or use `chain`,
-which allows another element type.
+whose steps may return any value: `chain((self) => self.get(), (user) => collection({ ...user, age: 30 }))`.
 
 ## 5. Conversions (`<T>Root`) and the XML serializer
 
@@ -297,9 +306,9 @@ another `*Extensions`; **raw** — a plain value.
 | `Pipeline`           | `when(condition, step), unless(condition, step)`     | `W`                                    | step result or same instance |
 | `Pipeline`           | `alt(condition, left, right)`                        | `W`                                    | step result                  |
 | `Pipeline`           | `cond(cases, otherwise?)`                            | `W`                                    | step result or same instance |
-| `ArrayPipeline`      | `transform(callback)`                                | `ArrayExtensions<R>`                   | new, same type               |
-| `ArrayPipeline`      | `up(calls)`                                          | `ArrayExtensions<R>`                   | new, same type               |
-| `ArrayPipeline`      | `chain(callback)`                                    | `ArrayExtensions<R>`                   | callback result              |
+| `Pipeline`           | `transform(callback)`                                | `W`                                    | new, same type               |
+| `Pipeline`           | `up(calls)`                                          | `ArrayExtensions<R>`                   | other wrapper                |
+| `Pipeline`           | `chain(...steps)`                                    | the last step result                   | step result                  |
 | `ArrayRoot`          | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | raw                          |
 | `ArrayRoot`          | `toObject()`                                         | `ObjectExtensions<Record<number, T>>`  | other wrapper                |
 | `ArrayRoot`          | `toSet()`                                            | `SetExtensions<T>`                     | other wrapper                |
@@ -307,9 +316,6 @@ another `*Extensions`; **raw** — a plain value.
 | `ArrayPrototype`     | `filter(predicate)`                                  | `ArrayExtensions<T>`                   | new, same type               |
 | `ArrayExtensions`    | `of(array)` (static)                                 | `ArrayExtensions<T>`                   | new, same type               |
 | `ArrayExtensions`    | `after(afterItem, insert), extract(extracting)`      | `ArrayExtensions<T>`                   | new, same type               |
-| `NumberPipeline`     | `transform(callback)`                                | `NumberExtensions`                     | new, same type               |
-| `NumberPipeline`     | `chain(callback)`                                    | `NumberExtensions`                     | callback result              |
-| `NumberPipeline`     | `up(calls)`                                          | `ArrayExtensions<R>`                   | other wrapper                |
 | `NumberRoot`         | `toString(radix), toJson()`                          | `string`                               | raw                          |
 | `NumberRoot`         | `toBoolean()`                                        | `boolean`                              | raw                          |
 | `NumberRoot`         | `toArray()`                                          | `ArrayExtensions<number>`              | other wrapper                |
@@ -317,9 +323,6 @@ another `*Extensions`; **raw** — a plain value.
 | `NumberPrototype`    | `toFixed(digits), toPrecision(precision)`            | `StringExtensions`                     | other wrapper                |
 | `NumberExtensions`   | `of(value)` (static), `clamp(min, max)`              | `NumberExtensions`                     | new, same type               |
 | `NumberExtensions`   | `inRange(min, max)`                                  | `boolean`                              | raw                          |
-| `StringPipeline`     | `transform(callback)`                                | `StringExtensions`                     | new, same type               |
-| `StringPipeline`     | `chain(callback)`                                    | `StringExtensions`                     | callback result              |
-| `StringPipeline`     | `up(calls)`                                          | `ArrayExtensions<R>`                   | other wrapper                |
 | `StringRoot`         | `toString(), toJson(), toXML(tag)`                   | `string`                               | raw                          |
 | `StringRoot`         | `toNumber()`                                         | `NumberExtensions`                     | other wrapper                |
 | `StringRoot`         | `toArray()`                                          | `ArrayExtensions<string>`              | other wrapper                |
@@ -327,9 +330,6 @@ another `*Extensions`; **raw** — a plain value.
 | `StringPrototype`    | `split(separator, limit)`                            | `ArrayExtensions<string>`              | other wrapper                |
 | `StringExtensions`   | `of(value)` (static), `capitalize()`                 | `StringExtensions`                     | new, same type               |
 | `StringExtensions`   | `palindrome()`                                       | `boolean`                              | raw                          |
-| `ObjectPipeline`     | `transform(callback)`                                | `ObjectExtensions<R>`                  | new, same type               |
-| `ObjectPipeline`     | `chain(callback)`                                    | `ObjectExtensions<R>`                  | callback result              |
-| `ObjectPipeline`     | `up(calls)`                                          | `ArrayExtensions<R>`                   | other wrapper                |
 | `ObjectRoot`         | `toString(separator), toJson(), toXML(root)`         | `string`                               | raw                          |
 | `ObjectRoot`         | `toArray()`                                          | `ArrayExtensions<T[keyof T]>`          | other wrapper                |
 | `ObjectRoot`         | `toMap()`                                            | `MapExtensions<string, T[keyof T]>`    | other wrapper                |
@@ -337,18 +337,12 @@ another `*Extensions`; **raw** — a plain value.
 | `ObjectPrototype`    | `entries()`                                          | `ArrayExtensions<[string, T[keyof T]]>`| other wrapper                |
 | `ObjectExtensions`   | `of(value)` (static)                                 | `ObjectExtensions<T>`                  | new, same type               |
 | `ObjectExtensions`   | `pick(keys), omit(keys)`                             | `ObjectExtensions<Pick<T, K>>`, `ObjectExtensions<Omit<T, K>>` | new, same type |
-| `SetPipeline`        | `transform(callback)`                                | `SetExtensions<R>`                     | new, same type               |
-| `SetPipeline`        | `chain(callback)`                                    | `SetExtensions<R>`                     | callback result              |
-| `SetPipeline`        | `up(calls)`                                          | `ArrayExtensions<R>`                   | other wrapper                |
 | `SetRoot`            | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | raw                          |
 | `SetRoot`            | `toArray()`                                          | `ArrayExtensions<T>`                   | other wrapper                |
 | `SetPrototype`       | `add(value)`                                         | `SetExtensions<T>`                     | new, same type               |
 | `SetPrototype`       | `has(value)`                                         | `boolean`                              | raw                          |
 | `SetExtensions`      | `of(set)` (static), `filter(predicate)`              | `SetExtensions<T>`                     | new, same type               |
 | `SetExtensions`      | `map(callback)`                                      | `SetExtensions<U>`                     | new, same type               |
-| `MapPipeline`        | `transform(callback)`                                | `MapExtensions<RK, RV>`                | new, same type               |
-| `MapPipeline`        | `chain(callback)`                                    | `MapExtensions<RK, RV>`                | callback result              |
-| `MapPipeline`        | `up(calls)`                                          | `ArrayExtensions<R>`                   | other wrapper                |
 | `MapRoot`            | `toString(separator), toJson(), toXML(root)`         | `string`                               | raw                          |
 | `MapRoot`            | `toObject()`                                         | `ObjectExtensions<Record<string, V>>`  | other wrapper                |
 | `MapRoot`            | `toArray()`                                          | `ArrayExtensions<[K, V]>`              | other wrapper                |
@@ -389,8 +383,10 @@ Who copies, so that nothing is copied twice:
   wrapped as it is.
 - A native method that changes the value (`Set.prototype.add`, `Map.prototype.set`) runs on `new Set(this.value)` /
   `new Map(this.value)`.
-- `transform` and `up` give their callbacks a copy, because a callback may change what it receives. Conditions,
-  `tap` and the steps of `when` get the value or the wrapper without a copy: they read, and wrapper methods copy.
+- `transform` and `up` give their callbacks the value without a copy, typed read-only (`ReadonlyValue<T>`:
+  `readonly T[]`, `ReadonlySet`, `ReadonlyMap`, `Readonly<T>`), so a callback that changes it does not compile.
+  Conditions, `tap` and the steps of `when` get the value or the wrapper without a copy too: they read, and wrapper
+  methods copy.
 - Copies are shallow: nested objects are shared between the original and the result.
 
 ## 9. Performance tests

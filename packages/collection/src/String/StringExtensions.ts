@@ -1,5 +1,6 @@
 import { capitalize, palindrome } from '@Collection/String/extensions';
 import StringPrototype from '@Collection/String/StringPrototype';
+import wrapAny from '@Collection/wrapAny';
 
 /**
  * @summary The string wrapper that `collection()` returns.
@@ -56,5 +57,10 @@ export default class StringExtensions extends StringPrototype {
     /** @inheritDoc */
     protected wrap(value: string): StringExtensions {
         return new StringExtensions(value);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

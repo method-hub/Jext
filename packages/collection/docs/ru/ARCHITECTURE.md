@@ -7,7 +7,8 @@
 значение**, на котором цепочка заканчивается. Здесь показано, как устроены обёртки, как они создают друг друга, что
 возвращает каждый метод и как пакет сравнивается с другими библиотеками.
 Решения: [ADR 0001](../../adr/ru/0001-wrapper-ladder.md) (лестница классов), [ADR 0002](../../adr/ru/0002-pipeline-callbacks-receive-the-wrapper.md)
-(callback'и пайплайна получают обёртку).
+(callback'и пайплайна получают обёртку), [ADR 0004](../../adr/ru/0004-shared-pipeline-methods.md) (`transform`, `up`,
+`chain` живут в `Pipeline`).
 
 ## 1. Вход: `collection()` выбирает обёртку по типу значения
 
@@ -57,12 +58,13 @@ classDiagram
         +unless(condition, step) W
         +alt(condition, left, right) W
         +cond(cases, otherwise) W
+        +transform(callback) W
+        +up(calls) ArrayExtensions
+        +chain(steps) unknown
         #self()* W
+        #wrapAny(value)* unknown
     }
     class ArrayPipeline~T~ {
-        +transform(callback) ArrayExtensions
-        +up(calls) ArrayExtensions
-        +chain(callback) ArrayExtensions
         #wrap(array)* ArrayExtensions
     }
     class ArrayRoot~T~ {
@@ -82,6 +84,7 @@ classDiagram
         +extract(extracting) ArrayExtensions
         #self() ArrayExtensions
         #wrap(array) ArrayExtensions
+        #wrapAny(value) unknown
     }
     Pipeline --|> Value
     ArrayPipeline --|> Pipeline
@@ -95,8 +98,8 @@ classDiagram
 | Слой            | Файл                       | Что в нём                                                                    |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `Value`         | `src/Value.ts`             | Значение, `get()` и `value`                                                  |
-| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, общие для всех типов                 |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | `transform`, `up`, `chain` для этого типа                                    |
+| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` для всех типов |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | Типизированный `wrap()` и методы пайплайна, которые есть только у этого типа (пока нет) |
 | `<T>Root`       | `src/<T>/<T>Root.ts`       | Преобразования: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…        |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Нативные методы типа, которые возвращают обёртку                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Методы Jext; единственный конкретный класс, его и возвращает `collection()`  |
@@ -121,13 +124,19 @@ classDiagram
 
 Нижний слой должен вернуть конкретную обёртку (`map` в `ArrayPrototype` возвращает `ArrayExtensions<U>`), но не
 может импортировать `ArrayExtensions` в рантайме: `ArrayExtensions` наследует его, импорт получился бы циклом, и в
-момент объявления нижнего слоя класс был бы `undefined`. Поэтому каждый `<T>Extensions` реализует два защищённых
+момент объявления нижнего слоя класс был бы `undefined`. Поэтому каждый `<T>Extensions` реализует три защищённых
 метода, а нижние слои вызывают их:
 
 | Метод         | Где объявлен  | Что делает                                                                             |
 | ------------- | ------------- | -------------------------------------------------------------------------------------- |
 | `self()`      | `Pipeline`    | Возвращает `this` с типом конкретной обёртки `W` для `when`, `unless`, `alt`, `cond`, `chain` |
 | `wrap(value)` | `<T>Pipeline` | Возвращает `new <T>Extensions(value)`; может поменять тип элементов (`wrap<U>(array: U[])`) |
+| `wrapAny(value)` | `Pipeline` | Заворачивает значение любого типа, как `collection()`: для `transform` (тот же тип) и `up` (массив) |
+
+`wrapAny` вызывает функцию `src/wrapAny.ts`, которой пользуется и `collection()`: она выбирает обёртку по типу
+значения в рантайме. У `Pipeline` не может быть типизированного `wrap` для каждого типа (в TypeScript нет типов
+высшего порядка), поэтому `transform` приводит результат к `W`, а `up` к `ArrayExtensions<R>`; типизированный
+`wrap()` остаётся в `<T>Pipeline` для методов, которым он нужен.
 
 Свой `<T>Extensions` нижние слои импортируют через `import type`, который исчезает из скомпилированного кода.
 
@@ -181,7 +190,7 @@ collection([3, 1, 2])
 | `unless(condition, step)`       | `step`, когда условие не выполнено                               | тот же экземпляр                       |
 | `alt(condition, left, right)`   | `left`, когда выполнено, иначе `right`; всегда ровно один        | —                                      |
 | `cond(cases, otherwise?)`       | шаг первой пары `[condition, step]`, чьё условие выполнено       | `otherwise(self)`, а без него тот же экземпляр |
-| `chain(callback)`               | всегда; может поменять тип элементов (`ArrayExtensions<R>`)      | —                                      |
+| `chain(...steps)`               | всегда, от 1 до 5 шагов по порядку; может вернуть что угодно     | —                                      |
 | `tap(logger)`                   | `logger(value)` ради побочного эффекта                           | всегда тот же экземпляр                |
 
 ```mermaid
@@ -205,7 +214,8 @@ collection(150).cond(
 
 Шаг не может поменять тип значения: на `ObjectExtensions<{ name: string }>` шаг, который добавляет `age`, не
 скомпилируется. Объявите широкий тип заранее (`collection<{ name: string; age?: number }>(user)`) или используйте
-`chain`, где тип элементов меняться может.
+`chain`, шаги которого могут вернуть любое значение:
+`chain((self) => self.get(), (user) => collection({ ...user, age: 30 }))`.
 
 ## 5. Преобразования (`<T>Root`) и XML-сериализатор
 
@@ -298,9 +308,9 @@ flowchart LR
 | `Pipeline`           | `when(condition, step), unless(condition, step)`     | `W`                                    | результат шага или тот же экземпляр |
 | `Pipeline`           | `alt(condition, left, right)`                        | `W`                                    | результат шага               |
 | `Pipeline`           | `cond(cases, otherwise?)`                            | `W`                                    | результат шага или тот же экземпляр |
-| `ArrayPipeline`      | `transform(callback)`                                | `ArrayExtensions<R>`                   | новый, тот же тип            |
-| `ArrayPipeline`      | `up(calls)`                                          | `ArrayExtensions<R>`                   | новый, тот же тип            |
-| `ArrayPipeline`      | `chain(callback)`                                    | `ArrayExtensions<R>`                   | результат callback'а         |
+| `Pipeline`           | `transform(callback)`                                | `W`                                    | новый, тот же тип            |
+| `Pipeline`           | `up(calls)`                                          | `ArrayExtensions<R>`                   | другая обёртка               |
+| `Pipeline`           | `chain(...steps)`                                    | результат последнего шага              | результат шага               |
 | `ArrayRoot`          | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | сырое                        |
 | `ArrayRoot`          | `toObject()`                                         | `ObjectExtensions<Record<number, T>>`  | другая обёртка               |
 | `ArrayRoot`          | `toSet()`                                            | `SetExtensions<T>`                     | другая обёртка               |
@@ -308,9 +318,6 @@ flowchart LR
 | `ArrayPrototype`     | `filter(predicate)`                                  | `ArrayExtensions<T>`                   | новый, тот же тип            |
 | `ArrayExtensions`    | `of(array)` (static)                                 | `ArrayExtensions<T>`                   | новый, тот же тип            |
 | `ArrayExtensions`    | `after(afterItem, insert), extract(extracting)`      | `ArrayExtensions<T>`                   | новый, тот же тип            |
-| `NumberPipeline`     | `transform(callback)`                                | `NumberExtensions`                     | новый, тот же тип            |
-| `NumberPipeline`     | `chain(callback)`                                    | `NumberExtensions`                     | результат callback'а         |
-| `NumberPipeline`     | `up(calls)`                                          | `ArrayExtensions<R>`                   | другая обёртка               |
 | `NumberRoot`         | `toString(radix), toJson()`                          | `string`                               | сырое                        |
 | `NumberRoot`         | `toBoolean()`                                        | `boolean`                              | сырое                        |
 | `NumberRoot`         | `toArray()`                                          | `ArrayExtensions<number>`              | другая обёртка               |
@@ -318,9 +325,6 @@ flowchart LR
 | `NumberPrototype`    | `toFixed(digits), toPrecision(precision)`            | `StringExtensions`                     | другая обёртка               |
 | `NumberExtensions`   | `of(value)` (static), `clamp(min, max)`              | `NumberExtensions`                     | новый, тот же тип            |
 | `NumberExtensions`   | `inRange(min, max)`                                  | `boolean`                              | сырое                        |
-| `StringPipeline`     | `transform(callback)`                                | `StringExtensions`                     | новый, тот же тип            |
-| `StringPipeline`     | `chain(callback)`                                    | `StringExtensions`                     | результат callback'а         |
-| `StringPipeline`     | `up(calls)`                                          | `ArrayExtensions<R>`                   | другая обёртка               |
 | `StringRoot`         | `toString(), toJson(), toXML(tag)`                   | `string`                               | сырое                        |
 | `StringRoot`         | `toNumber()`                                         | `NumberExtensions`                     | другая обёртка               |
 | `StringRoot`         | `toArray()`                                          | `ArrayExtensions<string>`              | другая обёртка               |
@@ -328,9 +332,6 @@ flowchart LR
 | `StringPrototype`    | `split(separator, limit)`                            | `ArrayExtensions<string>`              | другая обёртка               |
 | `StringExtensions`   | `of(value)` (static), `capitalize()`                 | `StringExtensions`                     | новый, тот же тип            |
 | `StringExtensions`   | `palindrome()`                                       | `boolean`                              | сырое                        |
-| `ObjectPipeline`     | `transform(callback)`                                | `ObjectExtensions<R>`                  | новый, тот же тип            |
-| `ObjectPipeline`     | `chain(callback)`                                    | `ObjectExtensions<R>`                  | результат callback'а         |
-| `ObjectPipeline`     | `up(calls)`                                          | `ArrayExtensions<R>`                   | другая обёртка               |
 | `ObjectRoot`         | `toString(separator), toJson(), toXML(root)`         | `string`                               | сырое                        |
 | `ObjectRoot`         | `toArray()`                                          | `ArrayExtensions<T[keyof T]>`          | другая обёртка               |
 | `ObjectRoot`         | `toMap()`                                            | `MapExtensions<string, T[keyof T]>`    | другая обёртка               |
@@ -338,18 +339,12 @@ flowchart LR
 | `ObjectPrototype`    | `entries()`                                          | `ArrayExtensions<[string, T[keyof T]]>`| другая обёртка               |
 | `ObjectExtensions`   | `of(value)` (static)                                 | `ObjectExtensions<T>`                  | новый, тот же тип            |
 | `ObjectExtensions`   | `pick(keys), omit(keys)`                             | `ObjectExtensions<Pick<T, K>>`, `ObjectExtensions<Omit<T, K>>` | новый, тот же тип |
-| `SetPipeline`        | `transform(callback)`                                | `SetExtensions<R>`                     | новый, тот же тип            |
-| `SetPipeline`        | `chain(callback)`                                    | `SetExtensions<R>`                     | результат callback'а         |
-| `SetPipeline`        | `up(calls)`                                          | `ArrayExtensions<R>`                   | другая обёртка               |
 | `SetRoot`            | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | сырое                        |
 | `SetRoot`            | `toArray()`                                          | `ArrayExtensions<T>`                   | другая обёртка               |
 | `SetPrototype`       | `add(value)`                                         | `SetExtensions<T>`                     | новый, тот же тип            |
 | `SetPrototype`       | `has(value)`                                         | `boolean`                              | сырое                        |
 | `SetExtensions`      | `of(set)` (static), `filter(predicate)`              | `SetExtensions<T>`                     | новый, тот же тип            |
 | `SetExtensions`      | `map(callback)`                                      | `SetExtensions<U>`                     | новый, тот же тип            |
-| `MapPipeline`        | `transform(callback)`                                | `MapExtensions<RK, RV>`                | новый, тот же тип            |
-| `MapPipeline`        | `chain(callback)`                                    | `MapExtensions<RK, RV>`                | результат callback'а         |
-| `MapPipeline`        | `up(calls)`                                          | `ArrayExtensions<R>`                   | другая обёртка               |
 | `MapRoot`            | `toString(separator), toJson(), toXML(root)`         | `string`                               | сырое                        |
 | `MapRoot`            | `toObject()`                                         | `ObjectExtensions<Record<string, V>>`  | другая обёртка               |
 | `MapRoot`            | `toArray()`                                          | `ArrayExtensions<[K, V]>`              | другая обёртка               |
@@ -390,8 +385,10 @@ public clamp(min: number, max: number): NumberExtensions {
   заворачивается как есть.
 - Нативный метод, который меняет значение (`Set.prototype.add`, `Map.prototype.set`), вызывается на
   `new Set(this.value)` / `new Map(this.value)`.
-- `transform` и `up` дают callback'ам копию, потому что callback может менять то, что получил. Условия, `tap` и шаги
-  `when` получают значение или обёртку без копии: они только читают, а методы обёртки копируют сами.
+- `transform` и `up` дают callback'ам значение без копии, но с типом только для чтения (`ReadonlyValue<T>`:
+  `readonly T[]`, `ReadonlySet`, `ReadonlyMap`, `Readonly<T>`), поэтому callback, который его меняет, не
+  скомпилируется. Условия, `tap` и шаги `when` тоже получают значение или обёртку без копии: они только читают, а
+  методы обёртки копируют сами.
 - Копии поверхностные: вложенные объекты общие у оригинала и результата.
 
 ## 9. Замеры производительности

@@ -7,8 +7,8 @@ describe('Pipeline.alt should execute the right branch', () => {
 
         const result = utils.alt(
             (object) => object.name === 'Ann',
-            (self) => self.transform<{ name: string; age?: number }>((object) => ({ ...object, age: 34 })),
-            (self) => self.transform<{ name: string; age?: number }>((object) => ({ ...object, age: 0 }))
+            (self) => self.transform((object) => ({ ...object, age: 34 })),
+            (self) => self.transform((object) => ({ ...object, age: 0 }))
         );
 
         expect(result.get()).toEqual({ name: 'Dan', age: 0 });

@@ -7,7 +7,7 @@ describe('Pipeline.unless should return the original wrapper', () => {
 
         const result = utils.unless(
             (object) => object.name === 'Dan',
-            (self) => self.transform<{ name: string; age?: number }>((object) => ({ ...object, age: 34 }))
+            (self) => self.transform((object) => ({ ...object, age: 34 }))
         );
 
         expect(result.get()).toEqual({ name: 'Dan' });

@@ -1,5 +1,6 @@
 import { filter, map } from '@Collection/Set/extensions';
 import SetPrototype from '@Collection/Set/SetPrototype';
+import wrapAny from '@Collection/wrapAny';
 
 /**
  * @summary The set wrapper that `collection()` returns.
@@ -60,5 +61,10 @@ export default class SetExtensions<T> extends SetPrototype<T> {
     /** @inheritDoc */
     protected wrap<U>(set: Set<U>): SetExtensions<U> {
         return new SetExtensions<U>(set);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

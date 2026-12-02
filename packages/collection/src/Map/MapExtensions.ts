@@ -1,5 +1,6 @@
 import { filter, mapValues } from '@Collection/Map/extensions';
 import MapPrototype from '@Collection/Map/MapPrototype';
+import wrapAny from '@Collection/wrapAny';
 
 /**
  * @summary The map wrapper that `collection()` returns.
@@ -61,5 +62,10 @@ export default class MapExtensions<K, V> extends MapPrototype<K, V> {
     /** @inheritDoc */
     protected wrap<RK, RV>(map: Map<RK, RV>): MapExtensions<RK, RV> {
         return new MapExtensions<RK, RV>(map);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

@@ -7,7 +7,7 @@ describe('Pipeline.unless should execute the callback', () => {
 
         const result = utils.unless(
             (object) => object.name === 'Ann',
-            (self) => self.transform<{ name: string; age?: number }>((object) => ({ ...object, age: 34 }))
+            (self) => self.transform((object) => ({ ...object, age: 34 }))
         );
 
         expect(result.get()).toEqual({ name: 'Dan', age: 34 });

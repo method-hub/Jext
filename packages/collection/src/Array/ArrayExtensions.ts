@@ -1,5 +1,6 @@
 import { after, extract } from '@Collection/Array/extensions';
 import ArrayPrototype from '@Collection/Array/ArrayPrototype';
+import wrapAny from '@Collection/wrapAny';
 
 /**
  * @summary The array wrapper that `collection()` returns.
@@ -61,5 +62,10 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
     /** @inheritDoc */
     protected wrap<U>(array: U[]): ArrayExtensions<U> {
         return new ArrayExtensions<U>(array);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

@@ -20,6 +20,7 @@ describe('Http.get should return an HttpError with status 0 from a local server'
     it('when the signal aborts a request the server does not answer', async () => {
         const http = new Bootstrap().init();
         const controller = new AbortController();
+
         setTimeout(() => controller.abort(), 50);
         const request = http.get<string>(url).signal(controller.signal);
 

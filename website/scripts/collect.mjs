@@ -48,6 +48,7 @@ const WORDS = {
         architecture: 'Architecture',
         contributing: 'Contributing',
         releasing: 'Releases and CI/CD',
+        testing: 'Tests',
         adr: 'Decisions (ADR)',
         spec: 'Specification',
     },
@@ -64,6 +65,7 @@ const WORDS = {
         architecture: 'Архитектура',
         contributing: 'Участие в проекте',
         releasing: 'Релизы и CI/CD',
+        testing: 'Тесты',
         adr: 'Решения (ADR)',
         spec: 'Спецификация',
     },
@@ -223,8 +225,46 @@ function check() {
     }
 
     packages.forEach((pkg) => problems.push(...checkLessons(pkg)));
+    readdirSync(join(ROOT, 'packages')).forEach((pkg) => problems.push(...checkSee(pkg)));
 
     return problems;
+}
+
+/**
+ * @summary Checks that every `@see tests/…` in the sources of a package names a folder of tests that exists.
+ *
+ * @description A function or method ends its JSDoc with `@see <folder of its tests>`, a path from the package root
+ * (AGENTS.md › Code conventions). The path is plain text, so nothing else would notice when the tests move.
+ *
+ * @param {string} pkg - The folder name in `packages/`.
+ * @returns {string[]} The problems found, empty when there are none.
+ */
+function checkSee(pkg) {
+    const base = `packages/${pkg}`;
+    const files = ['index.ts', 'src', 'plugins']
+        .filter((path) => existsSync(join(ROOT, base, path)))
+        .flatMap((path) => (statSync(join(ROOT, base, path)).isDirectory() ? sources(`${base}/${path}`) : [`${base}/${path}`]));
+
+    return files.flatMap((file) =>
+        [...read(file).matchAll(/@see\s+(?<path>tests\/\S+)/g)]
+            .map((match) => match.groups?.path ?? '')
+            .filter((path) => !statSafe(`${base}/${path}`)?.isDirectory())
+            .map((path) => `${file}: @see ${path} is not a folder of ${base}`)
+    );
+}
+
+/**
+ * @summary Every `.ts` file under a folder, at any depth.
+ *
+ * @param {string} dir - The folder, relative to the repository root.
+ * @returns {string[]} The paths relative to the repository root.
+ */
+function sources(dir) {
+    return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+        const path = `${dir}/${entry.name}`;
+
+        return entry.isDirectory() ? sources(path) : entry.name.endsWith('.ts') ? [path] : [];
+    });
 }
 
 /**
@@ -336,6 +376,8 @@ function pages() {
         { source: '.github/docs/ru/CONTRIBUTING.md', route: 'ru/dev/repo/contributing.md', lang: 'ru' },
         { source: '.github/docs/en/RELEASING.md', route: 'dev/repo/releasing.md', lang: 'en' },
         { source: '.github/docs/ru/RELEASING.md', route: 'ru/dev/repo/releasing.md', lang: 'ru' },
+        { source: '.github/docs/en/TESTING.md', route: 'dev/repo/testing.md', lang: 'en' },
+        { source: '.github/docs/ru/TESTING.md', route: 'ru/dev/repo/testing.md', lang: 'ru' },
         ...adr('.github/docs/adr', 'dev/repo/adr'),
         ...spec('.github/docs/spec', 'dev/repo/spec'),
     ];
@@ -627,6 +669,7 @@ function sidebars(list) {
             { text: words.architecture, link: `${prefix}/dev/repo/` },
             { text: words.contributing, link: `${prefix}/dev/repo/contributing` },
             { text: words.releasing, link: `${prefix}/dev/repo/releasing` },
+            { text: words.testing, link: `${prefix}/dev/repo/testing` },
             { text: words.spec, link: `${prefix}/dev/repo/spec/`, collapsed: true, items: areas('dev/repo/spec') },
             { text: words.adr, link: `${prefix}/dev/repo/adr/`, collapsed: true, items: records('dev/repo/adr') },
         ];

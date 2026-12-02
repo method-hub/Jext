@@ -7,6 +7,7 @@ export default async function run(): Promise<boolean> {
             responseType: 'json',
             transitional: { silentJSONParsing: false },
         });
+
         return false;
     } catch (error) {
         return axios.isAxiosError(error) && error.code === 'ERR_BAD_RESPONSE';

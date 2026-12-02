@@ -11,6 +11,7 @@ describe('http should send JSON and decode the JSON answer', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             let body = '';
+
             request.setEncoding('utf8').on('data', (chunk: string) => (body += chunk));
             request.on('end', () => {
                 received = { type: request.headers['content-type'], body };

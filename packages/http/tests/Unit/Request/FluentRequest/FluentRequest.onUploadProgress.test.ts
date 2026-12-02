@@ -25,6 +25,7 @@ describe('FluentRequest.onUploadProgress should pass the listener to the sender'
         await request.body('x').onUploadProgress(listener);
 
         const [[, , options]] = send.mock.calls;
+
         expect(options.onUploadProgress).toBe(listener);
     });
 });

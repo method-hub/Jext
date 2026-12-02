@@ -10,6 +10,7 @@ describe('http should return FormData', () => {
 
     beforeAll(async () => {
         const fields = new FormData();
+
         fields.append('name', 'Alice');
         const reply = new Response(fields);
         const payload = Buffer.from(await reply.arrayBuffer());

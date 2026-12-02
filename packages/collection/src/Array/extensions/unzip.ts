@@ -10,6 +10,7 @@ export const unzip = <T>(array: T[][]): T[][] => {
     if (array.length === 0) {
         return [];
     }
+
     const maxLength = Math.max(...array.map((arr) => arr.length));
 
     return Array.from({ length: maxLength }).map((_, i) => array.map((group) => group[i]));

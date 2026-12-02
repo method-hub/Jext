@@ -25,6 +25,7 @@ describe('FluentRequest should pass the same listeners from options as from chai
             .onDownloadProgress(onDownloadProgress);
 
         const [[, , fromOptions], [, , fromChain]] = send.mock.calls;
+
         expect(fromOptions).toEqual(expect.objectContaining({ onUploadProgress, onDownloadProgress }));
         expect(fromChain).toEqual(fromOptions);
     });

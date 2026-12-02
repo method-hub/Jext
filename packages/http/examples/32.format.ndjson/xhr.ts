@@ -8,10 +8,13 @@ interface Activity {
 export default function run(): Promise<Activity[]> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
+
         xhr.open('GET', `${API}/events.ndjson`);
+
         xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
                 const text = xhr.responseText;
+
                 resolve(
                     text
                         .split('\n')
@@ -22,6 +25,7 @@ export default function run(): Promise<Activity[]> {
                 reject(new Error(`${xhr.status} ${xhr.statusText}`));
             }
         };
+
         xhr.onerror = () => reject(new Error('Network error'));
         xhr.send();
     });

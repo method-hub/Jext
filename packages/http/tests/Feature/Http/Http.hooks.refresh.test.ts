@@ -33,7 +33,9 @@ describe('http should repeat a request with a fresh token from a hook', () => {
                         }
 
                         const headers = new Headers(init.headers);
+
                         headers.set('Authorization', 'Bearer fresh');
+
                         return globalThis.fetch(url, { ...init, headers });
                     },
                 ],

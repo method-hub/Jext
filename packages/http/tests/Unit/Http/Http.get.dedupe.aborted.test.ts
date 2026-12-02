@@ -23,6 +23,7 @@ describe('Http.get should end only the aborted request with an HttpError', () =>
         controller.abort();
 
         const [aborted, answered] = await pending;
+
         expect(aborted.error?.status).toBe(0);
         expect(aborted.error?.cause).toHaveProperty('name', 'AbortError');
         expect(answered).toEqual({ data: 'ok', error: null });

@@ -37,6 +37,7 @@ export default class EventStream<T = string> implements StreamRequest<T> {
     /** @inheritDoc */
     public headers(headers: HeadersInit): EventStream<T> {
         const merged = new Headers(this.options.headers);
+
         new Headers(headers).forEach((value, name) => merged.set(name, value));
 
         return this.with({ headers: merged });
@@ -85,6 +86,7 @@ export default class EventStream<T = string> implements StreamRequest<T> {
         }
 
         const { reconnect, json } = this.options;
+
         return this.streamer.stream<T>(this.target(), init, { reconnect, json })[Symbol.asyncIterator]();
     }
 

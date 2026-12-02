@@ -16,7 +16,9 @@ describe('Http.send should send the request returned by the beforeRequest hook',
                 beforeRequest: [
                     ({ url, init }) => {
                         const headers = new Headers(init.headers);
+
                         headers.set('Authorization', 'Bearer t');
+
                         return { url, init: { ...init, headers } };
                     },
                 ],
@@ -26,6 +28,7 @@ describe('Http.send should send the request returned by the beforeRequest hook',
         await http.get<string>('https://api.example.com/users');
 
         const [[, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t');
     });
 

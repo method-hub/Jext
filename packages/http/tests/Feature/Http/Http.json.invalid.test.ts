@@ -23,6 +23,7 @@ describe('http should return an HttpError', () => {
 
     it('when Content-Type is application/json and the body is not JSON', async () => {
         const { data, error } = await http.send<{ id: number }>(`${origin}/data`);
+
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(200);

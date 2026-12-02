@@ -11,9 +11,11 @@ describe('Http.sse should post a body with headers and read the answer as JSON',
     beforeAll(async () => {
         server = createServer((request, response) => {
             let body = '';
+
             request.on('data', (chunk: Buffer) => (body += chunk.toString()));
             request.on('end', () => {
                 const { prompt } = JSON.parse(body) as { prompt: string };
+
                 response.writeHead(200, { 'Content-Type': 'text/event-stream' });
                 response.write(
                     `data: ${JSON.stringify({ method: request.method, auth: request.headers.authorization })}\n\n`

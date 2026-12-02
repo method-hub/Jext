@@ -25,6 +25,7 @@ describe('FluentRequest.onDownloadProgress should pass the listener to the sende
         await request.onDownloadProgress(listener);
 
         const [[, , options]] = send.mock.calls;
+
         expect(options.onDownloadProgress).toBe(listener);
     });
 });

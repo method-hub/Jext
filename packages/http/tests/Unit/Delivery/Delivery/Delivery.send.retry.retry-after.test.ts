@@ -22,6 +22,7 @@ describe('Delivery.send should wait as long as Retry-After says', () => {
 
         await vi.advanceTimersByTimeAsync(1999);
         const before = fetch.mock.calls.length;
+
         await vi.advanceTimersByTimeAsync(1);
         await sending;
 

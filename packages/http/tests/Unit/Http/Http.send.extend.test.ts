@@ -18,6 +18,7 @@ describe('Http.send should use the base URL and the headers of the client', () =
 
         const [[url, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
         const headers = new Headers(init.headers);
+
         expect(url).toBe('https://api.example.com/users');
         expect(headers.get('Authorization')).toBe('Bearer t');
         expect(headers.get('Accept')).toBe('text/plain');

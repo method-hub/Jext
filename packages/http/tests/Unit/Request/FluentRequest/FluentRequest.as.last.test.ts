@@ -23,6 +23,7 @@ describe('FluentRequest.as should keep only the last format', () => {
         await request.as('text').as('json');
 
         const [[, , decoding]] = send.mock.calls;
+
         expect(decoding.format).toBe('json');
     });
 });

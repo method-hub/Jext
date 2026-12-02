@@ -11,7 +11,9 @@ let token = 'expired-token';
 
 function signed(init: RequestInit): RequestInit {
     const headers = new Headers(init.headers);
+
     headers.set('Authorization', `Bearer ${token}`);
+
     return { ...init, headers };
 }
 
@@ -35,6 +37,7 @@ const renew: AfterResponse = async (response, { url, init }) => {
     }
 
     await refresh();
+
     return fetch(url, signed(init));
 };
 

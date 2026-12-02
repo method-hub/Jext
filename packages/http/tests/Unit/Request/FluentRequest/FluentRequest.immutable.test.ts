@@ -24,6 +24,7 @@ describe('FluentRequest should leave the original request unchanged', () => {
         await request;
 
         const [[url, init]] = send.mock.calls;
+
         expect(linked).not.toBe(request);
         expect(url).toBe('https://api.example.com/users');
         expect(new Headers(init.headers).has('X-A')).toBe(false);

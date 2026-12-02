@@ -24,6 +24,7 @@ describe('EventStream should send the method that was set', () => {
         }
 
         const [[, init]] = stream.mock.calls;
+
         expect(init.method).toBe('POST');
     });
 });

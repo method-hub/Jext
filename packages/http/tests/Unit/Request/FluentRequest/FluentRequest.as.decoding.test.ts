@@ -23,6 +23,7 @@ describe('FluentRequest.as should pass the format to the sender', () => {
         await request.as('csv');
 
         const [[, , decoding]] = send.mock.calls;
+
         expect(decoding).toEqual(expect.objectContaining({ format: 'csv' }));
     });
 });

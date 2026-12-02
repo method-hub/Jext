@@ -41,6 +41,7 @@ export default class XhrTransport implements Transport {
 
             if (signal?.aborted) {
                 reject(XhrTransport.reason(signal));
+
                 return;
             }
 
@@ -51,6 +52,7 @@ export default class XhrTransport implements Transport {
                 this.finish(init.body ?? null);
                 resolve(XhrTransport.response(xhr));
             };
+
             xhr.onerror = (): void => reject(new TypeError('Network request failed'));
             xhr.onabort = (): void => reject(XhrTransport.reason(signal ?? null));
             xhr.onloadend = (): void => signal?.removeEventListener('abort', abort);
@@ -74,12 +76,14 @@ export default class XhrTransport implements Transport {
         }
 
         const xhr = new XMLHttpRequest();
+
         xhr.open(init.method ?? 'GET', url);
         xhr.responseType = 'arraybuffer';
         xhr.withCredentials = init.credentials === 'include';
         new Headers(init.headers).forEach((value, name) => xhr.setRequestHeader(name, value));
 
         const size = XhrTransport.bodySize(init.body ?? null);
+
         xhr.upload.onprogress = (event): void => {
             this.sent = event.loaded;
             this.upload(Meter.of(event.loaded, event.lengthComputable ? event.total : size));
@@ -87,6 +91,7 @@ export default class XhrTransport implements Transport {
 
         if (this.download) {
             const { download } = this;
+
             xhr.onprogress = (event): void => download(Meter.of(event.loaded, XhrTransport.size(event)));
         }
 

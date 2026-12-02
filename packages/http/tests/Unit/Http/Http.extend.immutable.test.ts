@@ -17,6 +17,7 @@ describe('Http.extend should leave the original client unchanged', () => {
         await http.get<string>('/users');
 
         const [[url, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(api).not.toBe(http);
         expect(url).toBe('/users');
         expect(new Headers(init.headers).has('Authorization')).toBe(false);

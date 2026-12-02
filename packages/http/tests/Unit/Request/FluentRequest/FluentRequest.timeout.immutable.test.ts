@@ -25,6 +25,7 @@ describe('FluentRequest.timeout should leave the original request without a time
         await request;
 
         const [[, , options]] = send.mock.calls;
+
         expect(linked).not.toBe(request);
         expect(options.timeout).toBeFalsy();
         expect(options.retry).toBeFalsy();

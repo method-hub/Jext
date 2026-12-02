@@ -50,6 +50,7 @@ describe('Dist should decode, stream and share requests with the minified names 
             api.get<unknown, { reason: string }>('/missing'),
             Promise.all([api.get<{ id: number }>('/users/1').dedupe(), api.get<{ id: number }>('/users/1').dedupe()]),
         ]);
+
         for await (const { data } of api.sse('/events')) {
             events.push(data);
         }

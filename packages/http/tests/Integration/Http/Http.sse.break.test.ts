@@ -16,6 +16,7 @@ describe('Http.sse should close the connection to a local server', () => {
             response.write('data: first\n\n');
             // The stream never ends on its own
             const timer = setInterval(() => response.write('data: more\n\n'), 10);
+
             request.socket.on('close', () => clearInterval(timer));
         });
 

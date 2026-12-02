@@ -61,6 +61,7 @@ describe('XhrTransport.send should reject without opening an XHR', () => {
     it('when the signal is already aborted', async () => {
         FakeXhr.last = null;
         const controller = new AbortController();
+
         controller.abort();
 
         const sending = new XhrTransport(vi.fn()).send('/x', {

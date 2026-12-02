@@ -18,6 +18,7 @@ describe('Http.extend should not limit the request', () => {
         await request;
 
         const [[, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(init.signal).toBeNull();
     });
 

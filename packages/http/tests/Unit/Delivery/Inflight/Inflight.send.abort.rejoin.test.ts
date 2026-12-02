@@ -9,6 +9,7 @@ describe('Inflight.send should start a new request', () => {
             .mockImplementationOnce(() => new Promise<Response>(() => {}));
         const controller = new AbortController();
         const first = inflight.send('k', controller.signal, start);
+
         controller.abort();
         await expect(first).rejects.toHaveProperty('name', 'AbortError');
 

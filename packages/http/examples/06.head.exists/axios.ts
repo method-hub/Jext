@@ -4,11 +4,13 @@ import { API } from '../api';
 async function exists(id: number): Promise<boolean> {
     try {
         await axios.head(`${API}/users/${id}`);
+
         return true;
     } catch (error) {
         if (axios.isAxiosError(error) && error.response?.status === 404) {
             return false;
         }
+
         throw error;
     }
 }

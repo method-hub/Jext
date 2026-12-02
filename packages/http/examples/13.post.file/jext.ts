@@ -7,6 +7,7 @@ interface Upload {
 
 export default async function run(): Promise<Upload> {
     const form = new FormData();
+
     form.append('file', new Blob(['Hello, jext!'], { type: 'text/plain' }), 'hello.txt');
     const { data, error } = await http.post<Upload>(`${API}/files`).body(form);
 

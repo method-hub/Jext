@@ -12,6 +12,7 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
     beforeAll(async () => {
         server = createServer((request, response) => {
             const lastId = request.headers['last-event-id'] as string | undefined;
+
             lastIds.push(lastId);
             response.writeHead(200, { 'Content-Type': 'text/event-stream' });
 
@@ -20,6 +21,7 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
                 response.write('retry: 10\nid: 1\ndata: first\n\n', () =>
                     setTimeout(() => response.socket?.destroy(), 20)
                 );
+
                 return;
             }
 

@@ -25,6 +25,7 @@ describe('FluentRequest.onUploadProgress should leave the original request witho
         await request;
 
         const [[, , options]] = send.mock.calls;
+
         expect(linked).not.toBe(request);
         expect(options.onUploadProgress).toBeFalsy();
         expect(options.onDownloadProgress).toBeFalsy();

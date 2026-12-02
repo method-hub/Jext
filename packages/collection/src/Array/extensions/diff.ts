@@ -9,5 +9,6 @@
  */
 export const diff = <T>(array: T[], other: T[]): T[] => {
     const otherSet = new Set(other);
+
     return array.filter((item) => !otherSet.has(item));
 };

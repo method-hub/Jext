@@ -23,6 +23,7 @@ describe('FluentRequest.dedupe should ask the sender to share the request', () =
         await request.dedupe();
 
         const [[, , options]] = send.mock.calls;
+
         expect(options.dedupe).toBe(true);
     });
 });

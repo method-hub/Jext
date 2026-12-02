@@ -27,6 +27,7 @@ describe('EventStream should merge the headers', () => {
 
         const [[, init]] = stream.mock.calls;
         const headers = new Headers(init.headers);
+
         expect(headers.get('Authorization')).toBe('Bearer b');
         expect(headers.get('X-Lang')).toBe('en');
     });

@@ -12,7 +12,9 @@ export const groupBy = <T, K>(array: T[], keySelector: (item: T) => K): Map<K, T
     array.reduce((map, item) => {
         const key = keySelector(item);
         const collection = map.get(key) || [];
+
         collection.push(item);
         map.set(key, collection);
+
         return map;
     }, new Map<K, T[]>());

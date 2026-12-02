@@ -24,7 +24,9 @@ describe('Http.get should send to a local server what the hooks set', () => {
                 beforeRequest: [
                     async ({ url: target, init }) => {
                         const headers = new Headers(init.headers);
+
                         headers.set('Authorization', await Promise.resolve('Bearer t'));
+
                         return { url: target, init: { ...init, headers } };
                     },
                 ],

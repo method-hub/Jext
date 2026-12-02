@@ -13,6 +13,7 @@ describe('Http.send should return an HttpError with status 0', () => {
         const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         const { data, error } = await http.send<string>('https://api.example.com/text');
+
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(0);

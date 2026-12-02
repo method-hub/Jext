@@ -47,6 +47,7 @@ describe('Http.sse should reconnect with Last-Event-ID and go on with the events
         }
 
         const [[, first], [, second]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(received).toEqual(['a', 'b']);
         expect(new Headers(first.headers).has('Last-Event-ID')).toBe(false);
         expect(new Headers(second.headers).get('Last-Event-ID')).toBe('1');

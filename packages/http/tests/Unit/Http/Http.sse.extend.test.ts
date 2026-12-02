@@ -31,6 +31,7 @@ describe('Http.sse should use the baseUrl, headers and hooks of the client', () 
         }
 
         const [[url, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(url).toBe('https://api.example.com/v1/events');
         expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t');
     });

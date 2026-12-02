@@ -20,6 +20,7 @@ describe('Http.post should send JSON to a local server', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             const chunks: Buffer[] = [];
+
             request.on('data', (chunk: Buffer) => chunks.push(chunk));
             request.on('end', () => {
                 const echo: Echo = {
@@ -28,6 +29,7 @@ describe('Http.post should send JSON to a local server', () => {
                     contentType: request.headers['content-type'] ?? null,
                     body: Buffer.concat(chunks).toString(),
                 };
+
                 response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(echo));
             });
         });

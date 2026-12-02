@@ -22,6 +22,7 @@ describe('FluentRequest.query should merge the parameters, the later value winni
         await request.query({ page: 1, sort: 'name' }).query({ page: 2 });
 
         const [[url]] = send.mock.calls;
+
         expect(url).toBe('https://api.example.com/users?page=2&sort=name');
     });
 });

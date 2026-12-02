@@ -147,6 +147,7 @@ export default class Subscription implements Streamer {
             return { ...event, data: JSON.parse(event.data) as T };
         } catch (cause: unknown) {
             const failure = { status: response.status, response, data: null, cause };
+
             throw new HttpError('The event data could not be decoded', failure);
         }
     }

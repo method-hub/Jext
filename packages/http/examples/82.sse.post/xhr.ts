@@ -32,6 +32,7 @@ function listen(xhr: XMLHttpRequest, onEvent: (event: ServerEvent) => void): () 
 
     return () => {
         const { events, rest } = parse(xhr.responseText.slice(offset));
+
         offset = xhr.responseText.length - rest.length;
         events.forEach(onEvent);
     };
@@ -45,18 +46,22 @@ export default function run(): Promise<string> {
         const take = listen(xhr, ({ data }) => {
             reply += (JSON.parse(data) as Delta).text;
         });
+
         xhr.open('POST', `${API}/chat`);
         xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.onprogress = take;
+
         xhr.onload = () => {
             if (xhr.status < 200 || xhr.status >= 300) {
                 reject(new Error(`${xhr.status} ${xhr.statusText}`));
+
                 return;
             }
 
             take();
             resolve(reply);
         };
+
         xhr.onerror = () => reject(new Error('Network error'));
         xhr.send(JSON.stringify({ prompt: 'Hello world' }));
     });

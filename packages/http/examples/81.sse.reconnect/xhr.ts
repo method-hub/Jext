@@ -32,6 +32,7 @@ function listen(xhr: XMLHttpRequest, onEvent: (event: ServerEvent) => void): () 
 
     return () => {
         const { events, rest } = parse(xhr.responseText.slice(offset));
+
         offset = xhr.responseText.length - rest.length;
         events.forEach(onEvent);
     };
@@ -44,24 +45,31 @@ function connect(events: ServerEvent[]): Promise<boolean> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         const take = listen(xhr, (event) => events.push(event));
+
         xhr.open('GET', `${API}/ticker`);
+
         if (lastId) {
             xhr.setRequestHeader('Last-Event-ID', lastId);
         }
+
         xhr.onprogress = take;
+
         xhr.onload = () => {
             if (xhr.status < 200 || xhr.status >= 300) {
                 reject(new Error(`${xhr.status} ${xhr.statusText}`));
+
                 return;
             }
 
             take();
             resolve(false);
         };
+
         xhr.onerror = () => {
             take();
             resolve(true);
         };
+
         xhr.send();
     });
 }

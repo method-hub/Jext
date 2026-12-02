@@ -68,6 +68,7 @@ export default class HookRunner {
             }
         } catch (cause: unknown) {
             const failure = { status: current.status, response: current, data: null, cause };
+
             throw new HttpError('An afterResponse hook failed', failure);
         }
 

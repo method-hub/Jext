@@ -13,6 +13,7 @@ const api = axios.create({ baseURL: API });
 
 api.interceptors.request.use((config) => {
     config.headers.set('Authorization', `Bearer ${token}`);
+
     return config;
 });
 
@@ -29,8 +30,10 @@ api.interceptors.response.use(null, async (error: unknown) => {
         `${API}/login`,
         new URLSearchParams({ username: 'alice', password: 'wonderland' })
     );
+
     ({ token } = data);
     config.retried = true;
+
     return api(config);
 });
 

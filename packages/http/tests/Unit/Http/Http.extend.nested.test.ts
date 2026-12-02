@@ -19,6 +19,7 @@ describe('Http.extend should keep the settings of the client it extends', () => 
 
         const [[url, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
         const headers = new Headers(init.headers);
+
         expect(url).toBe('https://api.example.com/orders/7');
         expect(headers.get('Authorization')).toBe('Bearer t');
         expect(headers.get('X-Role')).toBe('admin');

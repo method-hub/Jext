@@ -22,6 +22,7 @@ describe('Delivery.send should wait before the repeat', () => {
 
         await vi.advanceTimersByTimeAsync(299);
         const before = fetch.mock.calls.length;
+
         await vi.advanceTimersByTimeAsync(1);
         const response = await sending;
 

@@ -25,6 +25,7 @@ describe('FluentRequest.as should leave the original request without a format', 
         await request;
 
         const [[, , decoding]] = send.mock.calls;
+
         expect(linked).not.toBe(request);
         expect(decoding.format).toBeFalsy();
     });

@@ -23,6 +23,7 @@ describe('FluentRequest.headers should merge the headers, the later value winnin
 
         const [[, init]] = send.mock.calls;
         const headers = new Headers(init.headers);
+
         expect(headers.get('X-A')).toBe('1');
         expect(headers.get('X-B')).toBe('2');
     });

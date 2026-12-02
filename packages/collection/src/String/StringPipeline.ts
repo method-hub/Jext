@@ -13,6 +13,15 @@ import type StringExtensions from '@Collection/String/StringExtensions';
  */
 export default abstract class StringPipeline extends Pipeline<string, StringExtensions> {
     /**
+     * @summary Says whether the value is empty: a string is empty only when it is `''`; spaces count as content.
+     *
+     * @returns `true` for `''`.
+     */
+    protected blank(): boolean {
+        return this.value.length === 0;
+    }
+
+    /**
      * @summary Wraps a string into the concrete string wrapper.
      *
      * @param value - The string to wrap.

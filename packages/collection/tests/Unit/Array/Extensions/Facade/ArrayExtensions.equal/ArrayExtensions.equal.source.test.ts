@@ -6,7 +6,7 @@ describe('ArrayExtensions.equal should leave the source array unchanged', () => 
         const source = [1, 2];
         const original = source.slice();
 
-        const result = ArrayExtensions.of(source).equal([1, 2]);
+        const result = ArrayExtensions.of(source).equal([1, 2]).get();
 
         expect(result).toEqual(true);
         expect(source).toStrictEqual(original);

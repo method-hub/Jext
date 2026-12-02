@@ -3,6 +3,7 @@
 import ArrayRoot from '@Collection/Array/ArrayRoot';
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
 import type { ArrayCallback, ArrayReducer } from '@Collection/Array/arrayTypes';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 
 /**
  * @summary Wrappers over the native `Array.prototype` methods.
@@ -91,7 +92,11 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @see tests/Unit/Array/ArrayPrototype
      */
     public flatMap<U>(callback: ArrayCallback<T, U | readonly U[]>, thisArg?: unknown): ArrayExtensions<U> {
-        return this.wrap(this.value.flatMap(callback, thisArg));
+        try {
+            return this.wrap(this.value.flatMap(callback, thisArg));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -107,7 +112,11 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @see tests/Unit/Array/ArrayPrototype
      */
     public map<U>(callback: ArrayCallback<T, U>, thisArg?: unknown): ArrayExtensions<U> {
-        return this.wrap(this.value.map(callback, thisArg));
+        try {
+            return this.wrap(this.value.map(callback, thisArg));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -152,7 +161,11 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @see tests/Unit/Array/ArrayPrototype
      */
     public filter(callback: ArrayCallback<T, boolean>, thisArg?: unknown): ArrayExtensions<T> {
-        return this.wrap(this.value.filter(callback, thisArg));
+        try {
+            return this.wrap(this.value.filter(callback, thisArg));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -282,15 +295,19 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      *
      * @param callback - Called with the element, its index and the array.
      * @param thisArg - The value of `this` inside `callback`.
-     * @returns `true` when all match, and for an empty array.
+     * @returns A boolean wrapper, `true` when all match, and for an empty array.
      *
      * @example
-     * collection([1, 2]).every((n) => n > 0); // true
+     * collection([1, 2]).every((n) => n > 0).get(); // true
      *
      * @see tests/Unit/Array/ArrayPrototype
      */
-    public every(callback: ArrayCallback<T, boolean>, thisArg?: unknown): boolean {
-        return this.value.every(callback, thisArg);
+    public every(callback: ArrayCallback<T, boolean>, thisArg?: unknown): BooleanExtensions {
+        try {
+            return new BooleanExtensions(this.value.every(callback, thisArg));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -298,15 +315,19 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      *
      * @param callback - Called with the element, its index and the array.
      * @param thisArg - The value of `this` inside `callback`.
-     * @returns `true` when one matches; `false` for an empty array.
+     * @returns A boolean wrapper, `true` when one matches; `false` for an empty array.
      *
      * @example
-     * collection([1, 2]).some((n) => n > 1); // true
+     * collection([1, 2]).some((n) => n > 1).get(); // true
      *
      * @see tests/Unit/Array/ArrayPrototype
      */
-    public some(callback: ArrayCallback<T, boolean>, thisArg?: unknown): boolean {
-        return this.value.some(callback, thisArg);
+    public some(callback: ArrayCallback<T, boolean>, thisArg?: unknown): BooleanExtensions {
+        try {
+            return new BooleanExtensions(this.value.some(callback, thisArg));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -329,15 +350,15 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      *
      * @param value - The value to look for.
      * @param fromIndex - Where to start searching; a negative index counts from the end.
-     * @returns `true` when the value is there.
+     * @returns A boolean wrapper, `true` when the value is there.
      *
      * @example
-     * collection([1, NaN]).includes(NaN); // true
+     * collection([1, NaN]).includes(NaN).get(); // true
      *
      * @see tests/Unit/Array/ArrayPrototype
      */
-    public includes(value: T, fromIndex?: number): boolean {
-        return this.value.includes(value, fromIndex);
+    public includes(value: T, fromIndex?: number): BooleanExtensions {
+        return new BooleanExtensions(this.value.includes(value, fromIndex));
     }
 
     /**
@@ -537,7 +558,11 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @see tests/Unit/Array/ArrayPrototype
      */
     public toSorted(compare?: (left: T, right: T) => number): ArrayExtensions<T> {
-        return this.wrap(this.value.toSorted(compare));
+        try {
+            return this.wrap(this.value.toSorted(compare));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -755,8 +780,12 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @see tests/Unit/Array/ArrayPrototype
      */
     public sort(compare?: (left: T, right: T) => number): ArrayExtensions<T> {
-        return this.edit((target) => {
-            target.sort(compare);
-        });
+        try {
+            return this.edit((target) => {
+                target.sort(compare);
+            });
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 }

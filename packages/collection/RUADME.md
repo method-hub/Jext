@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-`collection(value)` оборачивает массив, строку, число, объект, `Set` или `Map` в типизированный объект
+`collection(value)` оборачивает массив, строку, число, boolean, объект, `Set` или `Map` в типизированный объект
 для цепочек. Операции записи в массив по умолчанию работают с копией.
 
 ```ts
@@ -50,12 +50,48 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 | -------- | --------------------------------------------- | -------------------------------------------------------- |
 | `Array`  | `push`, `map`, `filter`, `chunk`, `groupBy`           | `toString`, `toJson`, `toXML`, `toObject`, `toSet`       |
 | `Number` | `clamp`, `inRange`, `toFixed`, `toPrecision`  | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject` |
+| `Boolean` | `and`, `or`, `xor`, `not`, `choose`         | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `String` | `capitalize`, `palindrome`, `trim`, `split`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `Object` | `pick`, `omit`, `keys`, `entries`             | `toString`, `toJson`, `toXML`, `toArray`, `toMap`        |
 | `Set`    | `map`, `filter`, `add`, `has`                 | `toString`, `toJson`, `toXML`, `toArray`                 |
 | `Map`    | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
 
-У каждого типа также есть `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` и `cond`.
+У каждого типа также есть `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `tap`, `when`, `unless`, `alt`, `cond`,
+`whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `validate`, `catch` и `result`. Проверка (`is`, `every`, `has`, `inRange`…)
+возвращает `BooleanExtensions`, так что цепочка продолжается; ответ читайте через `get()`, потому что обёртка в
+`if (…)` всегда истинна. `pipe` подключает обычные функции, `fork` считает именованные результаты:
+
+```ts
+collection([1, 2, 3, 4])
+    .pipe((list) => list.filter((n) => n % 2 === 0), (list) => list.length) // NumberExtensions
+    .is((count) => count > 1)
+    .choose('many', 'few')
+    .get(); // 'many'
+
+if (collection(list).is((items) => items.length > 0).get()) { … } // .get() читает boolean
+```
+
+Callback, который бросил ошибку, не обрывает цепочку посередине: ошибка идёт дальше до `catch`, `result()` или конца
+цепочки ([ошибки](docs/ru/errors.md)):
+
+```ts
+collection(['1', 'x'])
+    .map((text) => parse(text)) // бросает на 'x'
+    .catch(() => [0])
+    .get(); // [0]
+
+collection('{bad').pipe(JSON.parse).result(); // { data: null, error: SyntaxError }
+```
+
+`validate(schema)` проверяет значение любой Standard Schema (Zod, Valibot, ArkType…) и продолжает цепочку с её
+типизированным результатом; значение, которое не прошло, роняет цепочку с `ValidationError`. `lazy()` выполняет шаги
+массива за один проход и останавливается раньше ([ленивые массивы](docs/ru/lazy.md)):
+
+```ts
+collection(million).lazy().map((n) => n * 2).filter((n) => n % 3 === 0).take(3).get(); // читает 7 элементов: [0, 6, 12]
+```
+
+Обёртки можно передавать прямо в `JSON.stringify`, `for…of` и spread: `JSON.stringify({ tags: collection(set) })`.
 
 - Как это устроено и что возвращает каждый метод: [docs/ru/README.md](docs/ru/README.md)
 - Решения: [adr/](adr/ru/README.md)

@@ -6,7 +6,7 @@ describe('ArrayExtensions.empty should leave the source array unchanged', () => 
         const source = [] as number[];
         const original = source.slice();
 
-        const result = ArrayExtensions.of(source).empty();
+        const result = ArrayExtensions.of(source).empty().get();
 
         expect(result).toEqual(true);
         expect(source).toStrictEqual(original);

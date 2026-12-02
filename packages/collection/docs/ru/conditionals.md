@@ -24,6 +24,18 @@ collection([3, 1, 2])
 | `cond(cases, otherwise?)`       | шаг первой пары `[condition, step]`, чьё условие выполнено       | `otherwise(self)`, а без него тот же экземпляр |
 | `chain(...steps)`               | всегда, от 1 до 5 шагов по порядку; может вернуть что угодно     | —                                      |
 | `tap(logger)`                   | `logger(value)` ради побочного эффекта                           | всегда тот же экземпляр                |
+| `whenEmpty(step)`               | `step`, когда значение пустое                                    | тот же экземпляр                       |
+| `whenNotEmpty(step)`            | `step`, когда значение не пустое                                 | тот же экземпляр                       |
+| `otherwise(fallback)`           | обёртку `fallback`, когда значение пустое                        | тот же экземпляр                       |
+
+«Пусто» определяет `blank()`, который реализует каждый `<T>Pipeline`: нет элементов у массива, Set и Map, нет
+собственных ключей у объекта, `''` у строки (пробелы считаются содержимым: пишите `.trim().whenEmpty(…)`), `NaN` у
+числа; boolean пустым не бывает.
+
+```ts
+collection(tags).filter(Boolean).otherwise(['untagged']).toString(', ');
+collection<string>([]).whenEmpty((self) => self.push('guest')).get(); // ['guest']
+```
 
 ```mermaid
 flowchart LR

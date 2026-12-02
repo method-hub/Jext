@@ -83,4 +83,18 @@ export default abstract class ObjectRoot<T extends object> extends ObjectPipelin
             new Map(Object.entries(this.value) as Array<[string, T[keyof T]]>)
         );
     }
+
+    /**
+     * @summary Iterates over the own enumerable `[key, value]` pairs, so the wrapper works in `for…of` and spread.
+     *
+     * @returns An iterator of the pairs, like `Object.entries`.
+     *
+     * @example
+     * [...collection({ a: 1 })]; // [['a', 1]]
+     *
+     * @see tests/Unit/Object/ObjectRoot
+     */
+    public [Symbol.iterator](): Iterator<[string, T[keyof T]]> {
+        return (Object.entries(this.value) as Array<[string, T[keyof T]]>)[Symbol.iterator]();
+    }
 }

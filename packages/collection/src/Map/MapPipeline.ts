@@ -16,6 +16,15 @@ import type MapExtensions from '@Collection/Map/MapExtensions';
  */
 export default abstract class MapPipeline<K, V> extends Pipeline<Map<K, V>, MapExtensions<K, V>> {
     /**
+     * @summary Says whether the value is empty: a map is empty when it has no entries.
+     *
+     * @returns `true` for an empty map.
+     */
+    protected blank(): boolean {
+        return this.value.size === 0;
+    }
+
+    /**
      * @summary Wraps a map into the concrete map wrapper.
      *
      * @param map - The map to wrap.

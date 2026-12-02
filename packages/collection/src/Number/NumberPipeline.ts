@@ -13,6 +13,15 @@ import type NumberExtensions from '@Collection/Number/NumberExtensions';
  */
 export default abstract class NumberPipeline extends Pipeline<number, NumberExtensions> {
     /**
+     * @summary Says whether the value is empty: a number is empty when it is `NaN`.
+     *
+     * @returns `true` for `NaN`.
+     */
+    protected blank(): boolean {
+        return Number.isNaN(this.value);
+    }
+
+    /**
      * @summary Wraps a number into the concrete number wrapper.
      *
      * @param value - The number to wrap.

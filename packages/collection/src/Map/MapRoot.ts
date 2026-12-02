@@ -101,4 +101,32 @@ export default abstract class MapRoot<K, V> extends MapPipeline<K, V> {
 
         return result;
     }
+
+    /**
+     * @summary Gives `JSON.stringify` the entries as an object, like `toJson`.
+     *
+     * @returns A plain object of the entries.
+     *
+     * @example
+     * JSON.stringify(collection(new Map([['a', 1]]))); // '{"a":1}'
+     *
+     * @see tests/Unit/Map/MapRoot
+     */
+    public toJSON(): Record<string, V> {
+        return this.plain();
+    }
+
+    /**
+     * @summary Iterates over the entries, so the wrapper works in `for…of` and spread.
+     *
+     * @returns An iterator of `[key, value]` pairs, in insertion order.
+     *
+     * @example
+     * [...collection(new Map([['a', 1]]))]; // [['a', 1]]
+     *
+     * @see tests/Unit/Map/MapRoot
+     */
+    public [Symbol.iterator](): Iterator<[K, V]> {
+        return this.value[Symbol.iterator]();
+    }
 }

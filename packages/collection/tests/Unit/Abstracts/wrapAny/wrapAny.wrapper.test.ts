@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ArrayExtensions from '@Collection/Array/ArrayExtensions';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 import MapExtensions from '@Collection/Map/MapExtensions';
 import NumberExtensions from '@Collection/Number/NumberExtensions';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
@@ -12,6 +13,7 @@ describe('wrapAny should pick the wrapper by the runtime type', () => {
         ['an array', [1], ArrayExtensions],
         ['a string', 'a', StringExtensions],
         ['a number', 1, NumberExtensions],
+        ['a boolean', false, BooleanExtensions],
         ['a set', new Set([1]), SetExtensions],
         ['a map', new Map([['a', 1]]), MapExtensions],
         ['a plain object', { a: 1 }, ObjectExtensions],

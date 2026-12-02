@@ -77,4 +77,18 @@ export default abstract class StringRoot extends StringPipeline {
     public toArray(): ArrayExtensions<string> {
         return new ArrayExtensions<string>([...this.value]);
     }
+
+    /**
+     * @summary Iterates over the characters (code points), so the wrapper works in `for…of` and spread.
+     *
+     * @returns An iterator of the characters.
+     *
+     * @example
+     * [...collection('ab')]; // ['a', 'b']
+     *
+     * @see tests/Unit/String/StringRoot
+     */
+    public [Symbol.iterator](): Iterator<string> {
+        return this.value[Symbol.iterator]();
+    }
 }

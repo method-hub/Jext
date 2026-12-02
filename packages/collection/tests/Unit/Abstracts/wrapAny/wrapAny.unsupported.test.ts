@@ -3,7 +3,7 @@ import wrapAny from '@Collection/Abstracts/wrapAny';
 
 describe('wrapAny should return undefined', () => {
     it.each([
-        ['a boolean', true],
+        ['a function', (): void => {}],
         ['null', null],
         ['a bigint', 1n],
     ])('when the value is %s', (_name: string, value: unknown) => {

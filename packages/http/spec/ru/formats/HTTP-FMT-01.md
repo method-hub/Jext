@@ -9,5 +9,5 @@
 
 Проверяют:
 
-- [Feature: Bootstrap](../../../tests/Feature/Bootstrap/)
+- [Feature: Http](../../../tests/Feature/Http/)
 - [Unit: Parsers](../../../tests/Unit/Parsers/)

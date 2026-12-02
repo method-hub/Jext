@@ -159,8 +159,8 @@ Types (ADR 0005, ADR 0014): **unit** checks one function or class with everythin
 checks a module against something outside the code: for http, real requests to a local `node:http` server started in
 the test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** runs a whole slice through the
 public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.mock` or fake globals): for http,
-`http` against a local `node:http` server started in the file; in the root, several packages together. The
-`Feature/Bootstrap` tests of http still mock `fetch` until their own pull request moves them; every new feature test
+`http` against a local `node:http` server started in the file; in the root, several packages together. The lesson
+tests of http still replace the lesson server address (`examples/api`) with `vi.mock`; every new feature test
 follows the rule. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
 **Performance** measures and logs timings and never gates CI.
@@ -170,13 +170,13 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
   to it.
 - Granular layout: a folder per subject, a file per scenario, one `it` per file:
   `tests/<Type>/<Subject>/<Subject>.<method>.<case>.test.ts` (`Unit/Parsers/JsonParser/JsonParser.parse.accept.test.ts`,
-  `Feature/Bootstrap/Bootstrap.csv.test.ts`, `Integration/Http/Http.send.connection-dropped.test.ts`). `it.each`
+  `Feature/Http/Http.csv.test.ts`, `Integration/Http/Http.send.connection-dropped.test.ts`). `it.each`
   is fine for one scenario over several inputs.
 - **A dot in a test file name means a scope.** Every segment between dots is one level, from the widest to the
   narrowest: subject, method, then each narrower case. A hyphen only joins the words of one segment.
-  `Bootstrap.attachment.csv.test.ts` is subject `Bootstrap` › scope `attachment` › case `csv`, next to
-  `Bootstrap.attachment.json.test.ts`; `Http.send.error.body.undecodable.test.ts` is `Http` › `send` › `error` ›
-  `body` › `undecodable`. So `Bootstrap.attachment-csv` is wrong: `csv` is a narrower scope of `attachment`, not
+  `Http.attachment.csv.test.ts` is subject `Http` › scope `attachment` › case `csv`, next to
+  `Http.attachment.json.test.ts`; `Http.send.error.body.undecodable.test.ts` is `Http` › `send` › `error` ›
+  `body` › `undecodable`. So `Http.attachment-csv` is wrong: `csv` is a narrower scope of `attachment`, not
   part of its name. `Http.send.connection-dropped` is right: one case named with two words. A lesson test is named
   after its folder without the number: `examples/20.error.not-found` → `Examples.error.not-found.test.ts`, one
   `it.each` over the six variants. Vitest only picks up names that end with `.test.ts`; performance

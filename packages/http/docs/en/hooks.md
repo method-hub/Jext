@@ -210,5 +210,5 @@ Two components ask for `/me` with `extend({ dedupe: true, hooks: { beforeRequest
 | `Inflight` | `tests/Unit/Delivery/Inflight/`: the key ignores order and case, differs by method, header and URL; shared, other keys, one after another, a failed request, one caller aborts, every caller aborts, a new request after that, aborted before |
 | the facade | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: shared, off, different headers, POST, progress, one caller aborted, the client setting and `.dedupe(false)`, hooks change the request and the response, failed hooks, hooks once with retries, the order of parent and child, the parent unchanged |
 | the request object | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |
-| the real chain | `tests/Feature/Bootstrap/Bootstrap.dedupe` (`.as('text')` and `.schema()` on one response), `Bootstrap.hooks.refresh` (401, a new token, the request sent again) |
+| `http` against a local server | `tests/Feature/Http/Http.dedupe` (`.as('text')` and `.schema()` on one response), `Http.hooks.refresh` (401, a new token, the request sent again) |
 | over the wire | `tests/Integration/Http/Http.get.dedupe` (three requests, one hit), `Http.get.hooks` (the token reaches the server) |

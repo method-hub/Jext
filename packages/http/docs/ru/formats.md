@@ -163,7 +163,7 @@ const { data: raw } = await report.as('text'); // string: второй запр�
 | `Picker` | `tests/Unit/Root/Picker/`: выбранный декодер важнее Content-Type, пустое тело даёт `null` без его вызова, его ошибка передаётся дальше |
 | `Http.send` с форматом | `tests/Unit/Http/Http.send.format.*`: разобрано, не разбирается, нет `Picker`, тело ошибки по-прежнему определяется само |
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: что доходит до `send()`, исходный объект не меняется, побеждает последний вызов, опции = цепочка, типы (`@ts-expect-error`) |
-| настоящие декодеры | `tests/Feature/Bootstrap/Bootstrap.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML в `json` |
+| `http` против локального сервера | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML в `json` |
 | по сети | `tests/Integration/Http/Http.get.as.json` |
 
 ## Порядок цепочки
@@ -207,7 +207,7 @@ flowchart TD
 | 11 | `SseParser` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
 | 12 | `MediaParser` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
 | 13 | `TextParser` | `text/*`, `application/javascript`, `application/sql` | `string` |
-| — | запасной вариант | всё остальное | `ArrayBuffer` |
+| — | запасной вариант | всё остальное | `ArrayBuffer`, `null` для пустого тела |
 
 Server-Sent Events читаются по мере поступления:
 
@@ -237,7 +237,7 @@ for await (const { event, data, id } of events) {
 2. Зарегистрировать его в `Bootstrap` на осознанной позиции: раньше всех декодеров, которые тоже приняли бы его
    ответы, и после `BlobParser`, если вложение должно остаться файлом.
 3. Unit-тест `parse()` и `wrap()` на настоящем `Response`, без `fetch`: `tests/Unit/Parsers/<Name>Parser.test.ts`.
-4. Feature-тест цепочки: `tests/Feature/Bootstrap.<case>.test.ts`.
+4. Feature-тест цепочки: `tests/Feature/Http/Http.<case>.test.ts`, `http` против локального сервера.
 5. Интеграционный тест: фикстура в `tests/Integration/__fixtures__/` и `tests/Integration/Http.<case>.test.ts` со
    своим локальным сервером.
 6. Обновить таблицу и схему выше (на обоих языках), CHANGELOG и написать ADR пакета, если парсер меняет то, что

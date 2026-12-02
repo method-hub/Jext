@@ -8,5 +8,5 @@
 
 Проверяют:
 
-- [Feature: Bootstrap.as.schema](../../../tests/Feature/Bootstrap/Bootstrap.as.schema.test.ts)
+- [Feature: Http.as.schema](../../../tests/Feature/Http/Http.as.schema.test.ts)
 - [Unit: Http.send.schema.error-status](../../../tests/Unit/Http/Http.send.schema.error-status.test.ts)

@@ -122,8 +122,8 @@ browser tests have their own config.
 - **Feature**: a whole slice through the public API, from the call to the result, without mocks
   ([ADR 0014](../adr/en/0014-feature-tests-without-mocks.md)). For http, `http` against a local `node:http` server
   started by the test file; for collection, `collection()` across value types; in the root, whole packages together
-  (http fetches data, collection processes it). The `Feature/Bootstrap` tests of http still mock `fetch` until they
-  are moved to a local server.
+  (http fetches data, collection processes it). The lesson tests of http still replace the lesson server address
+  with `vi.mock`.
 - **Browser**: what only a real browser shows: upload progress through `XMLHttpRequest`, streams, the UMD file in a
   `<script>` tag. These tests run on Vitest Browser Mode ([ADR 0009](../adr/en/0009-browser-tests-vitest.md)):
   Vitest serves each test file through Vite and Playwright opens it in Chromium, Firefox and WebKit, so the code under
@@ -186,14 +186,14 @@ packages/http/tests/
 │   ├── JsonParser.parse.accept.test.ts
 │   ├── JsonParser.parse.reject.test.ts
 │   └── JsonParser.wrap.reject.test.ts
-├── Feature/Bootstrap/Bootstrap.csv.test.ts
+├── Feature/Http/Http.csv.test.ts
 └── Integration/Http/Http.send.connection-dropped.test.ts
 ```
 
 Names form a sentence in the report: `describe('<Subject>.<method> should <result>')` plus `it('when <condition>')`
 gives "JsonParser.parse should accept the response › when Content-Type is application/json". Each dot in a file name
 means a scope: the segments go from wide to narrow (subject, method, then narrower cases), and a hyphen only joins
-the words of one segment. `Bootstrap.attachment.csv.test.ts` reads as `Bootstrap` › `attachment` › `csv`, and
+the words of one segment. `Http.attachment.csv.test.ts` reads as `Http` › `attachment` › `csv`, and
 `Http.send.connection-dropped.test.ts` as `Http` › `send` › one case `connection-dropped`. Every subject has
 negative cases next to the positive ones, and tests declare generic types explicitly (`send<{ id: number }>`).
 The full rules are in `AGENTS.md`, section Tests. `npm run tests:http` and `npm run tests:collection` run one

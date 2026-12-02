@@ -232,5 +232,5 @@ with both:
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` with a fake `XMLHttpRequest`: what is opened and sent, credentials, the `Response`, 204, upload with a known total, total from the body and the 100% at the end, unknown total, download, network error, abort, aborted before, a stream body |
 | choosing the transport | `tests/Unit/Delivery/Delivery/Delivery.send.transport.*`: XHR for an upload listener, `fetch` for a download listener, no XHR (Node), a `Request` object, retries report each attempt |
 | the request object | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (the compile-time check); `Http.send.download-progress` |
-| the real chain | `tests/Feature/Bootstrap/Bootstrap.download-progress`, `Bootstrap.upload-progress` |
+| `http` against a local server | `tests/Feature/Http/Http.download-progress`, `Http.upload-progress` |
 | over the wire | `tests/Integration/Http/Http.get.download-progress`, `Http.get.download-progress.unknown`, `Http.post.upload-progress` (jsdom's XHR to a local server) |

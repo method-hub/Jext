@@ -5,7 +5,7 @@
 | Type | Files | What they check |
 | --- | --- | --- |
 | Unit | `tests/Unit/Parsers/<Name>Parser/<Name>Parser.<method>.<case>.test.ts`, `Unit/Root/Root.<method>.<case>.test.ts`, `Unit/Root/Picker/…`, `Unit/Http/Http.<method>.<case>.test.ts`, `Unit/Request/<Class>/…`, `Unit/Error/<Class>/…`, `Unit/Delivery/<Class>/…`, `Unit/Transport/<Class>/…` | one decoder, the chain, `Picker`, the facade, the request object (with a stub `Sender`), `Encoder`, `QueryString`, the errors; no `fetch` except a `vi.spyOn` in `Unit/Http` |
-| Feature | `tests/Feature/Bootstrap/Bootstrap.<case>.test.ts` | the real chain from `Bootstrap` with `fetch` mocked in `beforeEach` |
+| Feature | `tests/Feature/Http/Http.<case>.test.ts` | `http` end to end against a `node:http` server started by the file, without mocks ([ADR 0014](../../../../.github/docs/adr/en/0014-feature-tests-without-mocks.md)) |
 | Feature | `tests/Feature/Examples/Examples.<subject>.<case>.test.ts` | each lesson in `examples/`: its six variants against the lesson server return the same value |
 | Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | real requests to a `node:http` server started by the file in `beforeAll` ([ADR 0003](../../adr/en/0003-local-test-server.md)); fixtures stay in `tests/Integration/__fixtures__` |
 

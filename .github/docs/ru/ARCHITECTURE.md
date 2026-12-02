@@ -120,8 +120,8 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 - **Feature**: целый срез через публичный API, от вызова до результата, без моков
   ([ADR 0014](../adr/ru/0014-feature-tests-without-mocks.md)). Для http это `http` против локального сервера на
   `node:http`, который поднимает тестовый файл; для collection — `collection()` с разными типами значений; в корне —
-  целые пакеты вместе (http получил данные, collection их обработала). Тесты `Feature/Bootstrap` в http пока мокают
-  `fetch`, пока их не переведут на локальный сервер.
+  целые пакеты вместе (http получил данные, collection их обработала). Тесты уроков http пока подменяют адрес
+  сервера уроков через `vi.mock`.
 - **Browser**: то, что видно только в настоящем браузере: прогресс загрузки через `XMLHttpRequest`, потоки, UMD-файл
   в теге `<script>`. Эти тесты работают на Vitest Browser Mode
   ([ADR 0009](../adr/ru/0009-browser-tests-vitest.md)): Vitest отдаёт каждый тестовый файл через Vite, а Playwright
@@ -185,14 +185,14 @@ packages/http/tests/
 │   ├── JsonParser.parse.accept.test.ts
 │   ├── JsonParser.parse.reject.test.ts
 │   └── JsonParser.wrap.reject.test.ts
-├── Feature/Bootstrap/Bootstrap.csv.test.ts
+├── Feature/Http/Http.csv.test.ts
 └── Integration/Http/Http.send.connection-dropped.test.ts
 ```
 
 Имена складываются в предложение в отчёте: `describe('<Subject>.<method> should <result>')` и `it('when <condition>')`
 дают «JsonParser.parse should accept the response › when Content-Type is application/json». Каждая точка в имени
 файла означает скоуп: сегменты идут от широкого к узкому (субъект, метод, потом всё более узкие случаи), а дефис
-только соединяет слова внутри одного сегмента. `Bootstrap.attachment.csv.test.ts` читается как `Bootstrap` ›
+только соединяет слова внутри одного сегмента. `Http.attachment.csv.test.ts` читается как `Http` ›
 `attachment` › `csv`, а `Http.send.connection-dropped.test.ts` как `Http` › `send` › один случай
 `connection-dropped`. У каждого субъекта рядом с позитивными есть негативные кейсы, а дженерики в тестах объявляются явно (`send<{ id: number }>`).
 Полные правила в `AGENTS.md`, раздел Tests. `npm run tests:http` и `npm run tests:collection` запускают тесты

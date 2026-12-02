@@ -204,5 +204,5 @@ The schema `User` checks `{ id: number, name: string }` and drops other keys.
 | `ValidationError` | `tests/Unit/Error/ValidationError/`: fields, the path in the message, `(and N more)`, no path, no issues |
 | `Http.send` with a schema | `tests/Unit/Http/Http.send.schema.*`: valid (the value of the schema is returned), issues, async `validate`, a throwing schema, not called for an error status or an undecodable body |
 | `FluentRequest.schema` | `tests/Unit/Request/FluentRequest/FluentRequest.schema.*`: what reaches `send()`, the inferred type (`@ts-expect-error`) |
-| the real chain | `tests/Feature/Bootstrap/Bootstrap.schema.*`, `Bootstrap.as.schema` |
+| `http` against a local server | `tests/Feature/Http/Http.schema.*`, `Http.as.schema` |
 | over the wire | `tests/Integration/Http/Http.get.schema.issues` |

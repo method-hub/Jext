@@ -231,7 +231,7 @@ Only four of the thirteen decoders are drawn; all of them implement `Decoder` th
 | `src/Request/EventStream.ts` | the stream object behind `sse()` |
 | `src/Request/Encoder.ts`, `QueryString.ts` | how `body()` and `query()` are encoded |
 | `src/Root/Hub.ts` | the registry: decoders by class name, in insertion order |
-| `src/Root/Root.ts` | the chain: asks decoders in order, falls back to `arrayBuffer()` |
+| `src/Root/Root.ts` | the chain: asks decoders in order, falls back to `arrayBuffer()` (`null` when it is empty) |
 | `src/Root/Picker.ts` | `.as(format)`: decodes with the decoder of the chosen format |
 | `src/Request/BaseUrl.ts` | joins the `baseUrl` of a client and a relative URL |
 | `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | each attempt through a transport with a timeout, and when and how long to wait before a repeat |

@@ -23,7 +23,19 @@ export const chunk = <T>(array: readonly T[], size: number): T[][] => {
         return [];
     }
 
-    return Array.from({ length: Math.ceil(array.length / size) }, (_, index) =>
-        array.slice(index * size, (index + 1) * size)
-    );
+    const { length } = array;
+    const result = new Array<T[]>(Math.ceil(length / size));
+
+    for (let index = 0, start = 0; start < length; index += 1, start += size) {
+        const end = Math.min(start + size, length);
+        const part = new Array<T>(end - start);
+
+        for (let offset = start; offset < end; offset += 1) {
+            part[offset - start] = array[offset];
+        }
+
+        result[index] = part;
+    }
+
+    return result;
 };

@@ -101,7 +101,8 @@ scopes:
 
   # The whole repository: tooling, several packages at once. Use it only when a person chose it for the task.
   main:
-    owns: ['**']
+    # `**` of node:path matchesGlob skips paths that start with a dot, so the dot folders and files are named too.
+    owns: ['**', '.*/**', '**/.*', '**/.*/**']
 
   other:
     owns: []

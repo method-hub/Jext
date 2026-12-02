@@ -10,6 +10,7 @@ export default class Meter {
      * @param loaded - The bytes sent or received so far.
      * @param total - The size of the whole body, `null` when it is not known.
      * @returns The progress.
+     * @see tests/Unit/Transport/Meter
      */
     public static of(loaded: number, total: number | null): Progress {
         if (total === null) {
@@ -29,12 +30,16 @@ export default class Meter {
      *
      * @param headers - The headers of the response.
      * @returns The size in bytes, `null` when it is not known.
+     * @see tests/Unit/Transport/Meter
      */
     public static total(headers: Headers): number | null {
         const encoding = (headers.get('content-encoding') ?? 'identity').trim().toLowerCase();
         const length = Number(headers.get('content-length') ?? Number.NaN);
 
-        return encoding === 'identity' && Number.isFinite(length) && length >= 0 ? length : null;
+        // A compressed body arrives bigger than Content-Length says, so its length is no total
+        const known = encoding === 'identity' && Number.isFinite(length) && length >= 0;
+
+        return known ? length : null;
     }
 
     /**
@@ -44,6 +49,7 @@ export default class Meter {
      * @param total - The size of the body, `null` when it is not known.
      * @param listener - Called after every chunk.
      * @returns The counted stream.
+     * @see tests/Unit/Transport/Meter
      */
     public static count(
         body: ReadableStream<Uint8Array>,

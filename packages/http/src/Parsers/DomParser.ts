@@ -12,6 +12,7 @@ export default class DomParser implements Decoder<Document> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/DomParser
      */
     public parse({ contentType }: Data): boolean {
         return contentType.startsWith('text/html');
@@ -22,6 +23,7 @@ export default class DomParser implements Decoder<Document> {
      *
      * @param response - The accepted response.
      * @returns The parsed HTML document.
+     * @see tests/Unit/Parsers/DomParser
      */
     public async wrap(response: Response): Promise<Document> {
         const html = await response.text();

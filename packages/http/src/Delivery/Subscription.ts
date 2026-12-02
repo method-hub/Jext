@@ -118,7 +118,10 @@ export default class Subscription implements Streamer {
             throw await this.kernel.failure(response);
         }
 
-        if (!(response.headers.get('Content-Type') ?? '').toLowerCase().startsWith('text/event-stream')) {
+        const type = (response.headers.get('Content-Type') ?? '').toLowerCase();
+        const stream = type.startsWith('text/event-stream');
+
+        if (!stream) {
             await response.body?.cancel();
             throw new HttpError('The response is not an event stream', {
                 status: response.status,

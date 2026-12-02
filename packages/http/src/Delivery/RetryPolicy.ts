@@ -32,6 +32,7 @@ export default class RetryPolicy {
      * @param attempt - The number of the attempt, from 1.
      * @param response - The response of the attempt.
      * @returns `true` when the attempt is repeated.
+     * @see tests/Unit/Delivery/RetryPolicy
      */
     public retries(attempt: number, response: Response): boolean {
         return this.allows(attempt) && this.statuses.includes(response.status);
@@ -43,11 +44,14 @@ export default class RetryPolicy {
      * @param attempt - The number of the attempt, from 1.
      * @param error - What the transport rejected with.
      * @returns `true` when the attempt is repeated.
+     * @see tests/Unit/Delivery/RetryPolicy
      */
     public recovers(attempt: number, error: unknown): boolean {
         const name = RetryPolicy.errorName(error);
+        // The caller or the timeout ended the attempt on purpose: repeating it would undo that
+        const stopped = name === 'AbortError' || name === 'TimeoutError';
 
-        return this.allows(attempt) && name !== 'AbortError' && name !== 'TimeoutError';
+        return this.allows(attempt) && !stopped;
     }
 
     /**
@@ -57,6 +61,7 @@ export default class RetryPolicy {
      * @param attempt - The number of the attempt, from 1.
      * @param response - The response of the attempt, `null` when it got none.
      * @returns The wait in ms.
+     * @see tests/Unit/Delivery/RetryPolicy
      */
     public wait(attempt: number, response: Response | null): number {
         const after = RetryPolicy.after(response?.headers.get('retry-after') ?? null);

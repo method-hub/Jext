@@ -22,6 +22,7 @@ export default class HookRunner {
      *
      * @param hooks - The hooks of the new client.
      * @returns The hooks to give to the new client.
+     * @see tests/Unit/Delivery/HookRunner
      */
     public concat(hooks: Hooks = {}): Hooks {
         return {
@@ -46,6 +47,7 @@ export default class HookRunner {
      * @param request - The request before the hooks.
      * @returns The request after the hooks.
      * @throws {HttpError} When a hook throws or rejects.
+     * @see tests/Unit/Delivery/HookRunner
      */
     public async request(request: Outgoing): Promise<Outgoing> {
         let current = request;
@@ -68,6 +70,7 @@ export default class HookRunner {
      * @param request - The request that got the response.
      * @returns The response after the hooks.
      * @throws {HttpError} When a hook throws or rejects.
+     * @see tests/Unit/Delivery/HookRunner
      */
     public async response(response: Response, request: Outgoing): Promise<Response> {
         let current = response;

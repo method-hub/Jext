@@ -34,6 +34,7 @@ export default class Picker {
      * @param response - The 2xx response.
      * @param format - The format given to `.as()`.
      * @returns The decoded body.
+     * @see tests/Unit/Root/Picker
      */
     public async decode(response: Response, format: Format): Promise<unknown> {
         const data: Data = {

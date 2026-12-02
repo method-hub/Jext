@@ -15,6 +15,7 @@ export default class EmptyParser implements Decoder<null> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/EmptyParser
      */
     public parse({ response }: Data): boolean {
         return (
@@ -28,6 +29,7 @@ export default class EmptyParser implements Decoder<null> {
      * @summary Gives `null` without reading the body.
      *
      * @returns `null`.
+     * @see tests/Unit/Parsers/EmptyParser
      */
     public wrap(): Promise<null> {
         return Promise.resolve(null);

@@ -25,6 +25,7 @@ export default class NdjsonParser<T> implements Decoder<T[]> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/NdjsonParser
      */
     public parse({ contentType }: Data): boolean {
         return NDJSON_TYPES.some((type) => contentType.startsWith(type));
@@ -35,6 +36,7 @@ export default class NdjsonParser<T> implements Decoder<T[]> {
      *
      * @param response - The accepted response.
      * @returns The values in the order of the lines.
+     * @see tests/Unit/Parsers/NdjsonParser
      */
     public async wrap(response: Response): Promise<T[]> {
         const text = await response.text();
@@ -53,6 +55,7 @@ export default class NdjsonParser<T> implements Decoder<T[]> {
      * @param response - The response; a response without a body has no values.
      * @returns The values in the order of the lines.
      * @throws {HttpError} When a line is not JSON.
+     * @see tests/Unit/Parsers/NdjsonParser
      */
     public async *values(response: Response): AsyncGenerator<T, void, undefined> {
         if (response.body === null) {

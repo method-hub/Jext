@@ -34,6 +34,7 @@ export default class Delivery {
      * @param options - The timeout and the retries.
      * @param transport - Sends each attempt.
      * @returns The response of the last attempt.
+     * @see tests/Unit/Delivery/Delivery
      */
     public static send({ url, init }: Outgoing, options: DeliveryOptions, transport: Transport): Promise<Response> {
         // One attempt without a timer: the transport answers for it, with no policy to build

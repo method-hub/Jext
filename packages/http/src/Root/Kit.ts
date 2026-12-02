@@ -47,6 +47,7 @@ export default class Kit {
      *
      * @param plugins - The plugins to install.
      * @returns A new kit, or this one when nothing is new.
+     * @see tests/Unit/Root/Kit
      */
     public with(plugins: readonly Extension[]): Kit {
         const names = new Set(this.extensions.map((extension) => extension.name));
@@ -60,6 +61,7 @@ export default class Kit {
      *
      * @param response - The response.
      * @returns The decoded body.
+     * @see tests/Unit/Root/Kit
      */
     public decode(response: Response): Promise<unknown> {
         return this.chain.decode(response);
@@ -72,6 +74,7 @@ export default class Kit {
      * @param format - The format.
      * @returns The decoded body.
      * @throws {HttpError} When no installed plugin decodes the format.
+     * @see tests/Unit/Root/Kit
      */
     public pick(response: Response, format: Format): Promise<unknown> {
         if (!this.picker.has(format)) {
@@ -89,6 +92,7 @@ export default class Kit {
      * @param options - The progress listeners.
      * @returns The transport.
      * @throws {HttpError} When the request has a progress listener and the progress plugin is not installed.
+     * @see tests/Unit/Root/Kit
      */
     public transport(url: string | Request, options: ProgressOptions): Transport {
         if (!options.onUploadProgress && !options.onDownloadProgress) {
@@ -102,6 +106,7 @@ export default class Kit {
      * @summary Creates the sharing of identical requests for a client, when the dedupe plugin is installed.
      *
      * @returns The sharing, `null` without the plugin.
+     * @see tests/Unit/Root/Kit
      */
     public share(): Sharing | null {
         return this.extensions.find((extension) => extension.share)?.share?.() ?? null;
@@ -115,6 +120,7 @@ export default class Kit {
      * @param options - The settings of the stream.
      * @returns The stream.
      * @throws {HttpError} When the sse plugin is not installed.
+     * @see tests/Unit/Root/Kit
      */
     public open(kernel: Kernel, url: string, options: StreamOptions): StreamRequest {
         return this.part('open', 'sse')(kernel, url, options);
@@ -128,6 +134,7 @@ export default class Kit {
      * @param options - The settings of the stream.
      * @returns The stream.
      * @throws {HttpError} When the ndjson plugin is not installed.
+     * @see tests/Unit/Root/Kit
      */
     public feed(kernel: Kernel, url: string, options: NdjsonOptions): NdjsonRequest {
         return this.part('feed', 'ndjson')(kernel, url, options);

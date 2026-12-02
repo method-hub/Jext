@@ -15,6 +15,7 @@ import StreamInit from '@Http/Request/StreamInit';
  * through `fetch`, not `EventSource`, so it can be a POST with a body and carry any header.
  *
  * @template T - The type of `data` of each event: a string, or the type given to `.json()`.
+ * @see tests/Unit/Request/EventStream
  */
 export default class EventStream<T = string> implements StreamRequest<T> {
     private readonly streamer: Streamer;
@@ -69,6 +70,7 @@ export default class EventStream<T = string> implements StreamRequest<T> {
      * throws an `HttpError` with status `0` from the first `next()`.
      *
      * @returns The iterator of the events of one connection.
+     * @see tests/Unit/Request/EventStream
      */
     public [Symbol.asyncIterator](): AsyncIterator<ServerEvent<T>> {
         let init: RequestInit;
@@ -82,7 +84,9 @@ export default class EventStream<T = string> implements StreamRequest<T> {
         const { reconnect, json } = this.options;
         const url = StreamInit.target(this.url, this.options);
 
-        return this.streamer.stream<T>(url, init, { reconnect, json })[Symbol.asyncIterator]();
+        const events = this.streamer.stream<T>(url, init, { reconnect, json });
+
+        return events[Symbol.asyncIterator]();
     }
 
     /**

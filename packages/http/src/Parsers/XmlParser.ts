@@ -15,6 +15,7 @@ export default class XmlParser<T> implements Decoder<T> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/XmlParser
      */
     public parse({ contentType }: Data): boolean {
         return (
@@ -32,6 +33,7 @@ export default class XmlParser<T> implements Decoder<T> {
      *
      * @param response - The accepted response.
      * @returns The parsed document.
+     * @see tests/Unit/Parsers/XmlParser
      */
     public async wrap(response: Response): Promise<T> {
         const xmlText = await response.text();

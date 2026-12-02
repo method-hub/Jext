@@ -14,6 +14,7 @@ export default class TextParser implements Decoder<string> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/TextParser
      */
     public parse({ contentType }: Data): boolean {
         return (
@@ -33,6 +34,7 @@ export default class TextParser implements Decoder<string> {
      *
      * @param response - The accepted response.
      * @returns The body as a string.
+     * @see tests/Unit/Parsers/TextParser
      */
     public wrap(response: Response): Promise<string> {
         return response.text();

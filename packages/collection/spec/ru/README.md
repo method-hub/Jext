@@ -4,5 +4,5 @@
 
 | ID | Область | Требований | Сделано |
 | --- | --- | --- | --- |
-| [COL-ARR](array/README.md) | Массив | 2 | 2 |
-| [COL-PIPE](pipeline/README.md) | Конвейер | 6 | 6 |
+| [COL-ARR](array/README.md) | Массив | 3 | 3 |
+| [COL-PIPE](pipeline/README.md) | Конвейер | 7 | 7 |

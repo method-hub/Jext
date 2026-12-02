@@ -18,6 +18,7 @@ Decisions: [`adr/`](../../adr/en/README.md). Requirements: [`spec/`](../../spec/
 - [Method return table](returns.md)
 - [Pure functions and copies](functions.md)
 - [Array write modes: `mutable()` and `immutable()`](write-modes.md)
+- [Lazy arrays: one pass with `lazy()`](lazy.md)
 - [Performance tests](performance.md)
 
 ## In one paragraph

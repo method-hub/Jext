@@ -23,6 +23,21 @@ collection(['1', 'x', '3'])
   `pipe`, `fork`, `is`, `tap`, `whenEmpty`…).
 - `assert(predicate, error)` when the value does not pass: the error is `new Error(message)` or what `error(value)`
   builds. Nothing is thrown.
+- `validate(schema)` when the value does not pass a Standard Schema (Zod, Valibot, ArkType…): the error is a
+  `ValidationError` with `issues` (what and where) and `value`. A schema that validates asynchronously fails the chain
+  with a `TypeError`. A value that passes goes on as the output of the schema, typed by it:
+
+  ```ts
+  const { data, error } = collection(text)
+      .pipe((raw) => JSON.parse(raw) as object)
+      .validate(User)          // ObjectExtensions<User>, or a failed chain
+      .pick(['id', 'name'])
+      .result();
+  error?.name;                 // 'ValidationError' or 'SyntaxError'
+  ```
+
+  The package exports only `collection()`, so recognise the error by its `name`. Decision:
+  [ADR 0008](../../adr/en/0008-lazy-arrays-and-validate.md).
 
 A method that ends the chain with a raw value and runs a callback (`find`, `reduce`, `sumBy`, `groupBy`…) lets the
 error out as it is: there is no chain after it to carry the error.

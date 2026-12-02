@@ -20,12 +20,17 @@
 | `Pipeline`           | `fork(calls)`                                        | `ObjectExtensions<{ [K]: R }>`         | другая обёртка               |
 | `Pipeline`           | `is(predicate)`                                      | `BooleanExtensions`                    | другая обёртка               |
 | `Pipeline`           | `assert(predicate, error)`                           | `W`                                    | тот же экземпляр или упавшая цепочка |
+| `Pipeline`           | `validate(schema)`                                   | `Wrapped<InferOutput<S>>`              | другой тип или упавшая цепочка |
 | `Pipeline`           | `catch(handler)`                                     | `W`                                    | тот же экземпляр             |
 | `Pipeline`           | `result()`                                           | `{ data, error }`                      | сырое                        |
 | `Pipeline`           | `whenEmpty(step), whenNotEmpty(step)`                | `W`                                    | результат шага или тот же экземпляр |
 | `Pipeline`           | `otherwise(fallback)`                                | `W`                                    | новый, тот же тип или тот же экземпляр |
 | `ArrayPipeline`      | `mutable()`                                          | `ArrayExtensions<T>`                   | новый, тот же тип (тот же экземпляр, если уже mutable) |
 | `ArrayPipeline`      | `immutable()`                                        | `ArrayExtensions<T>`                   | новый, тот же тип            |
+| `ArrayPipeline`      | `lazy()`                                             | `ArrayLazy<T>`                         | другой тип: ленивая цепочка  |
+| `ArrayLazy`          | `map, filter, take, drop, takeWhile, dropWhile`      | `ArrayLazy<U>`                         | новая ленивая цепочка, ничего не выполняется |
+| `ArrayLazy`          | `toArray()`                                          | `ArrayExtensions<T>`                   | другой тип или упавшая цепочка |
+| `ArrayLazy`          | `get(), first(), find(predicate), toJSON(), [Symbol.iterator]` | `T[]`, `T \| undefined`, итератор | сырое значение (выполняет шаги) |
 | `ArrayRoot`          | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | сырое                        |
 | `ArrayRoot`          | `toObject()`                                         | `ObjectExtensions<Record<number, T>>`  | другая обёртка               |
 | `ArrayRoot`          | `toSet()`                                            | `SetExtensions<T>`                     | другая обёртка               |

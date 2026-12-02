@@ -23,6 +23,21 @@ collection(['1', 'x', '3'])
   `fork`, `is`, `tap`, `whenEmpty`…).
 - `assert(predicate, error)`, если значение не прошло проверку: ошибка это `new Error(message)` или то, что построил
   `error(value)`. Ничего не бросается.
+- `validate(schema)`, если значение не прошло Standard Schema (Zod, Valibot, ArkType…): ошибка это `ValidationError`
+  с `issues` (что и где не так) и `value`. Асинхронная схема роняет цепочку с `TypeError`. Значение, которое прошло
+  проверку, идёт дальше как результат схемы, с её типом:
+
+  ```ts
+  const { data, error } = collection(text)
+      .pipe((raw) => JSON.parse(raw) as object)
+      .validate(User)          // ObjectExtensions<User> или упавшая цепочка
+      .pick(['id', 'name'])
+      .result();
+  error?.name;                 // 'ValidationError' или 'SyntaxError'
+  ```
+
+  Пакет экспортирует только `collection()`, поэтому ошибку узнают по `name`. Решение:
+  [ADR 0008](../../adr/ru/0008-lazy-arrays-and-validate.md).
 
 Метод, который завершает цепочку сырым значением и вызывает колбэк (`find`, `reduce`, `sumBy`, `groupBy`…), выпускает
 ошибку как есть: после него нет цепочки, которая бы её понесла.

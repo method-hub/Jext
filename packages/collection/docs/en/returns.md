@@ -20,12 +20,17 @@ another `*Extensions`; **raw** — a plain value.
 | `Pipeline`           | `fork(calls)`                                        | `ObjectExtensions<{ [K]: R }>`         | other wrapper                |
 | `Pipeline`           | `is(predicate)`                                      | `BooleanExtensions`                    | other wrapper                |
 | `Pipeline`           | `assert(predicate, error)`                           | `W`                                    | same instance or failed chain |
+| `Pipeline`           | `validate(schema)`                                   | `Wrapped<InferOutput<S>>`              | other type, or failed chain  |
 | `Pipeline`           | `catch(handler)`                                     | `W`                                    | same instance                |
 | `Pipeline`           | `result()`                                           | `{ data, error }`                      | raw                          |
 | `Pipeline`           | `whenEmpty(step), whenNotEmpty(step)`                | `W`                                    | step result or same instance |
 | `Pipeline`           | `otherwise(fallback)`                                | `W`                                    | new, same type or same instance |
 | `ArrayPipeline`      | `mutable()`                                          | `ArrayExtensions<T>`                   | new, same type (same instance if already mutable) |
 | `ArrayPipeline`      | `immutable()`                                        | `ArrayExtensions<T>`                   | new, same type               |
+| `ArrayPipeline`      | `lazy()`                                             | `ArrayLazy<T>`                         | other type: a lazy chain     |
+| `ArrayLazy`          | `map, filter, take, drop, takeWhile, dropWhile`      | `ArrayLazy<U>`                         | new lazy chain, nothing runs |
+| `ArrayLazy`          | `toArray()`                                          | `ArrayExtensions<T>`                   | other type, or failed chain  |
+| `ArrayLazy`          | `get(), first(), find(predicate), toJSON(), [Symbol.iterator]` | `T[]`, `T \| undefined`, iterator | raw value (runs the steps) |
 | `ArrayRoot`          | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | raw                          |
 | `ArrayRoot`          | `toObject()`                                         | `ObjectExtensions<Record<number, T>>`  | other wrapper                |
 | `ArrayRoot`          | `toSet()`                                            | `SetExtensions<T>`                     | other wrapper                |

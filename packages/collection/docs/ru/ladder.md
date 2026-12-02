@@ -29,6 +29,7 @@ classDiagram
         +whenEmpty(step) W
         +whenNotEmpty(step) W
         +otherwise(fallback) W
+        +validate(schema) Wrapped
         #self()* W
         #blank()* boolean
         #wrapAny(value)* unknown
@@ -37,6 +38,7 @@ classDiagram
     class ArrayPipeline~T~ {
         +mutable() ArrayExtensions
         +immutable() ArrayExtensions
+        +lazy() ArrayLazy
         #blank() boolean
         #edit(change) ArrayExtensions
         #wrap(array, inPlace)* ArrayExtensions
@@ -75,8 +77,8 @@ classDiagram
 | Слой            | Файл                       | Что в нём                                                                    |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `Value`         | `src/Value.ts`             | Значение, `get()`, `value` и `toJSON()`                                      |
-| `Pipeline`      | `src/Pipeline.ts`          | Для всех типов: условия, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, модель ошибок (`assert`, `catch`, `result`) |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | Типизированный `wrap()`, `blank()` (что значит «пусто» для типа) и методы, которые есть только у этого типа (Array: `mutable`, `immutable`) |
+| `Pipeline`      | `src/Pipeline.ts`          | Для всех типов: условия, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, `validate`, модель ошибок (`assert`, `catch`, `result`) |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | Типизированный `wrap()`, `blank()` (что значит «пусто» для типа) и методы, которые есть только у этого типа (Array: `mutable`, `immutable`, `lazy`) |
 | `<T>Root`       | `src/<T>/<T>Root.ts`       | Преобразования: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…, и `[Symbol.iterator]` там, где есть элементы |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Нативные методы типа, которые возвращают обёртку                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Методы Jext; единственный конкретный класс, его и возвращает `collection()`  |

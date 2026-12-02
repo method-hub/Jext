@@ -1,5 +1,6 @@
 import Pipeline from '@Collection/Pipeline';
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
+import ArrayLazy from '@Collection/Array/ArrayLazy';
 
 /**
  * @summary The pipeline layer of arrays: the typed `wrap` and the write modes `mutable` and `immutable`.
@@ -41,6 +42,24 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
         }
 
         return this.wrap(this.value.slice(), true);
+    }
+
+    /**
+     * @summary Starts a lazy chain: the next `map`, `filter`, `take`, `drop`, `takeWhile` and `dropWhile` run in one
+     * pass, without intermediate arrays, only when the result is read.
+     *
+     * @description Does not copy the array. `toArray()` on the lazy chain comes back to a wrapper in the write mode
+     * of this one. Worth it for long arrays and for chains that end with `take`, `first` or `find`.
+     *
+     * @returns A lazy chain over the array.
+     *
+     * @example
+     * collection(million).lazy().map((n) => n * 2).filter((n) => n % 3 === 0).take(10).get(); // [0, 6, …, 54], read 28 items
+     *
+     * @see tests/Unit/Array/ArrayPipeline
+     */
+    public lazy(): ArrayLazy<T> {
+        return new ArrayLazy<T>(this.value, (array) => this.wrap(array));
     }
 
     /**

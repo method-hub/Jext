@@ -10,7 +10,7 @@ the same five-layer ladder in `src/<Type>/`:
 | Layer           | File               | Holds                                                                             |
 | --------------- | ------------------ | --------------------------------------------------------------------------------- |
 | `Value`         | `src/Value.ts`     | The wrapped value, `get()` / `value`, `toJSON()`                                  |
-| `Pipeline<T,W>` | `src/Pipeline.ts`  | For every type: conditionals, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `catch`, `result` |
+| `Pipeline<T,W>` | `src/Pipeline.ts`  | For every type: conditionals, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `validate`, `catch`, `result` |
 | `<T>Pipeline`   | `<T>Pipeline.ts`   | Abstract typed `wrap()`, `blank()` (what empty means); methods only that type has |
 | `<T>Root`       | `<T>Root.ts`       | Conversions to other types (`toString`, `toArray`, …), `[Symbol.iterator]`        |
 | `<T>Prototype`  | `<T>Prototype.ts`  | Wrappers over native prototype methods (`map`, …)                                 |
@@ -20,7 +20,7 @@ Pure functions behind the methods live in `src/<Type>/extensions/<name>.ts` and 
 `extensions/index.ts`. A method in `<T>Extensions` copies the value, calls the function and wraps the result.
 
 Architecture: `docs/en/README.md` and one chapter per subject (RU: `docs/ru/`); the method return table is
-`docs/{en,ru}/returns.md`, the Array write modes `docs/{en,ru}/write-modes.md`.
+`docs/{en,ru}/returns.md`, the Array write modes `docs/{en,ru}/write-modes.md`, lazy arrays `docs/{en,ru}/lazy.md`.
 
 Only `<T>Extensions` is concrete: it implements `self()` (returns `this`), `wrap(value)` (a new wrapper of its type)
 and `wrapAny(value)` (any wrapper, through `src/Abstracts/wrapAny.ts`, the same function `collection()` uses), so the layers
@@ -48,6 +48,8 @@ WeakMap, WeakSet, Math) were removed and come back only after discussion.
 - A lower layer imports its own `<T>Extensions` with `import type` only. Wrappers of other types are runtime
   imports, which form a cycle across types: start loading from `index.ts` or a `<T>Extensions` file, never from an
   abstract layer (`tests/Feature/Imports` guards this).
+- `ArrayLazy` (`lazy()`) is outside the ladder: it gets `wrap` from `ArrayPipeline` and must stay one loop of maps
+  and filters; measure any change with `tests/Performance/ArrayLazy.*` ([ADR 0008](adr/en/0008-lazy-arrays-and-validate.md)).
 - `Map` has no `get` wrapper: it would clash with `Value.get()`.
 - Public API is every ladder class plus `index.ts`, `Value.ts` and `Pipeline.ts`: each needs JSDoc with `@example`
   (`eslint.config.cjs`).

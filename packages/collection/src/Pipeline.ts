@@ -5,6 +5,8 @@ import type BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
 import type ReadonlyValue from '@Collection/Abstracts/ReadonlyValue';
 import type Wrapped from '@Collection/Abstracts/Wrapped';
+import type { InferOutput, StandardSchema } from '@Collection/Abstracts/StandardSchema';
+import ValidationError from '@Collection/Abstracts/ValidationError';
 
 /**
  * @summary A condition of `when`, `unless`, `alt` and `cond`: a boolean or a predicate over the wrapped value.
@@ -398,6 +400,44 @@ export default abstract class Pipeline<T, W> extends Value<T> {
             return this.failed(reason);
         } catch (thrown) {
             return this.failed(thrown);
+        }
+    }
+
+    /**
+     * @summary Checks the value against a Standard Schema (Zod, Valibot, ArkType…) and goes on with what the schema
+     * returns.
+     *
+     * @description The schema may parse or transform the value: the chain continues with its output, in the wrapper
+     * `collection()` would give it. When the value does not pass, nothing is thrown: the chain fails with a
+     * `ValidationError` that lists the issues, and `catch` or `result()` receive it. A schema that validates
+     * asynchronously fails the chain with a `TypeError`: asynchronous chains are not supported yet.
+     *
+     * @template S - The schema.
+     * @param schema - Any object with the `~standard` property of Standard Schema v1.
+     * @returns A wrapper of the validated value, or a failed chain.
+     *
+     * @example
+     * const { data, error } = collection(JSON.parse(text)).validate(User).result(); // data is typed by User
+     *
+     * @see tests/Unit/Pipeline/validate
+     */
+    public validate<S extends StandardSchema>(schema: S): Wrapped<InferOutput<S>> {
+        try {
+            const outcome = schema['~standard'].validate(this.value);
+
+            if (outcome instanceof Promise) {
+                outcome.catch(() => null);
+
+                return this.failed(new TypeError('validate() needs a synchronous schema'));
+            }
+
+            if (outcome.issues) {
+                return this.failed(new ValidationError(outcome.issues, this.value));
+            }
+
+            return (this.wrapAny(outcome.value) ?? outcome.value) as Wrapped<InferOutput<S>>;
+        } catch (error) {
+            return this.failed(error);
         }
     }
 

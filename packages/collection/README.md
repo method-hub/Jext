@@ -55,7 +55,7 @@ The Array functions can be imported individually from the package, for example v
 | `Map`    | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
 
 Every type also has `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `tap`, `when`, `unless`, `alt`, `cond`,
-`whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `catch` and `result`. A check (`is`, `every`, `has`, `inRange`…)
+`whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `validate`, `catch` and `result`. A check (`is`, `every`, `has`, `inRange`…)
 returns a `BooleanExtensions`, so the chain goes on; read the answer with `get()`, because a wrapper in `if (…)` is
 always true. `pipe` plugs in ordinary functions, `fork` computes named results:
 
@@ -79,6 +79,14 @@ collection(['1', 'x'])
     .get(); // [0]
 
 collection('{bad').pipe(JSON.parse).result(); // { data: null, error: SyntaxError }
+```
+
+`validate(schema)` checks a value with any Standard Schema (Zod, Valibot, ArkType…) and goes on with its typed output;
+a value that does not pass fails the chain with a `ValidationError`. `lazy()` runs the Array steps in one pass and
+stops early ([lazy arrays](docs/en/lazy.md)):
+
+```ts
+collection(million).lazy().map((n) => n * 2).filter((n) => n % 3 === 0).take(3).get(); // reads 7 items: [0, 6, 12]
 ```
 
 Wrappers go straight into `JSON.stringify`, `for…of` and spread: `JSON.stringify({ tags: collection(set) })`.

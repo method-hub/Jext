@@ -13,3 +13,4 @@
 | [0005](0005-boolean-wrapper.md)                        | У булевых своя обёртка, и каждая проверка возвращает её         | принято |
 | [0006](0006-errors-travel-the-chain.md)                | Ошибка едет по цепочке до `catch`                               | принято |
 | [0007](0007-pipe-fork-and-empty-values.md)             | `pipe`, `fork`, пустые значения, перебор и JSON                 | принято |
+| [0008](0008-lazy-arrays-and-validate.md)               | Ленивые массивы и `validate` по Standard Schema                 | принято |

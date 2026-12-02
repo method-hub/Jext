@@ -57,7 +57,7 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 | `Map`    | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
 
 У каждого типа также есть `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `tap`, `when`, `unless`, `alt`, `cond`,
-`whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `catch` и `result`. Проверка (`is`, `every`, `has`, `inRange`…)
+`whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `validate`, `catch` и `result`. Проверка (`is`, `every`, `has`, `inRange`…)
 возвращает `BooleanExtensions`, так что цепочка продолжается; ответ читайте через `get()`, потому что обёртка в
 `if (…)` всегда истинна. `pipe` подключает обычные функции, `fork` считает именованные результаты:
 
@@ -81,6 +81,14 @@ collection(['1', 'x'])
     .get(); // [0]
 
 collection('{bad').pipe(JSON.parse).result(); // { data: null, error: SyntaxError }
+```
+
+`validate(schema)` проверяет значение любой Standard Schema (Zod, Valibot, ArkType…) и продолжает цепочку с её
+типизированным результатом; значение, которое не прошло, роняет цепочку с `ValidationError`. `lazy()` выполняет шаги
+массива за один проход и останавливается раньше ([ленивые массивы](docs/ru/lazy.md)):
+
+```ts
+collection(million).lazy().map((n) => n * 2).filter((n) => n % 3 === 0).take(3).get(); // читает 7 элементов: [0, 6, 12]
 ```
 
 Обёртки можно передавать прямо в `JSON.stringify`, `for…of` и spread: `JSON.stringify({ tags: collection(set) })`.

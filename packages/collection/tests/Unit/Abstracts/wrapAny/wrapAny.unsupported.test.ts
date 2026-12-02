@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 describe('wrapAny should return undefined', () => {
     it.each([

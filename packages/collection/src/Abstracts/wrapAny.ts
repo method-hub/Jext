@@ -20,7 +20,7 @@ import { isArray, isMap, isNumber, isObject, isSet, isString } from '@Collection
  * @example
  * wrapAny([1, 2]); // ArrayExtensions<number>
  *
- * @see tests/Unit/wrapAny
+ * @see tests/Unit/Abstracts/wrapAny
  */
 export default function wrapAny(value: unknown): unknown {
     if (isArray(value)) {

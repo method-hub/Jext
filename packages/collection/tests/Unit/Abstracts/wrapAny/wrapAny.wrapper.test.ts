@@ -5,7 +5,7 @@ import NumberExtensions from '@Collection/Number/NumberExtensions';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
 import SetExtensions from '@Collection/Set/SetExtensions';
 import StringExtensions from '@Collection/String/StringExtensions';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 describe('wrapAny should pick the wrapper by the runtime type', () => {
     it.each([

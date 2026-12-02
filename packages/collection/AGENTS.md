@@ -23,7 +23,7 @@ Architecture: `docs/en/README.md` and one chapter per subject (RU: `docs/ru/`); 
 `docs/{en,ru}/returns.md`, the Array write modes `docs/{en,ru}/write-modes.md`.
 
 Only `<T>Extensions` is concrete: it implements `self()` (returns `this`), `wrap(value)` (a new wrapper of its type)
-and `wrapAny(value)` (any wrapper, through `src/wrapAny.ts`, the same function `collection()` uses), so the layers
+and `wrapAny(value)` (any wrapper, through `src/Abstracts/wrapAny.ts`, the same function `collection()` uses), so the layers
 below never import their own Extensions at runtime ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md),
 [ADR 0004](adr/en/0004-shared-pipeline-methods.md)).
 

@@ -98,7 +98,7 @@ methods, and the lower layers call them:
 | `wrap(value)` | `<T>Pipeline` | Returns `new <T>Extensions(value)`; may change the element type (`wrap<U>(array: U[])`) |
 | `wrapAny(value)` | `Pipeline` | Wraps a value of any type, like `collection()`: for `transform` (same type) and `up` (an array) |
 
-`wrapAny` calls the function `src/wrapAny.ts`, which `collection()` uses too: it picks the wrapper by the type of the
+`wrapAny` calls the function `src/Abstracts/wrapAny.ts`, which `collection()` uses too: it picks the wrapper by the type of the
 value at runtime. `Pipeline` cannot have a typed `wrap` for every type (TypeScript has no higher-kinded types), so
 `transform` casts the result to `W` and `up` to `ArrayExtensions<R>`; the typed `wrap()` stays in `<T>Pipeline` for
 the methods that need it. `ArrayExtensions` wraps an array through `wrap()`, so the result keeps the write mode of

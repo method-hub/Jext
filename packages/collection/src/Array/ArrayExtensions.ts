@@ -3,7 +3,7 @@ import * as extensions from '@Collection/Array/extensions';
 import ArrayPrototype from '@Collection/Array/ArrayPrototype';
 import { anchorIndex } from '@Collection/Array/insert';
 import type { ArrayCallback, ArrayGuard, ArrayLeaf, ZipRow } from '@Collection/Array/arrayTypes';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The array wrapper that `collection()` returns.

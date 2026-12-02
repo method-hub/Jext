@@ -1,6 +1,6 @@
 import { omit, pick } from '@Collection/Object/extensions';
 import ObjectPrototype from '@Collection/Object/ObjectPrototype';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The object wrapper that `collection()` returns.

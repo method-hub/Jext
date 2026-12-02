@@ -1,6 +1,6 @@
 import { filter, map } from '@Collection/Set/extensions';
 import SetPrototype from '@Collection/Set/SetPrototype';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The set wrapper that `collection()` returns.

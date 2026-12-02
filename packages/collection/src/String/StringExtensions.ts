@@ -1,6 +1,6 @@
 import { capitalize, palindrome } from '@Collection/String/extensions';
 import StringPrototype from '@Collection/String/StringPrototype';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The string wrapper that `collection()` returns.

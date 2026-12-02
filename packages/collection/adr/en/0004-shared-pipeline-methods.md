@@ -18,7 +18,7 @@ The next methods (`pipe`, `fork`, `is`, `catch`, `otherwise`) would have needed 
 ## Decision
 
 `Pipeline` declares one more abstract method, `wrapAny(value)`, and every `<T>Extensions` implements it with one
-line through `src/wrapAny.ts`, the function that picks the wrapper by the runtime type (`collection()` now calls it
+line through `src/Abstracts/wrapAny.ts`, the function that picks the wrapper by the runtime type (`collection()` now calls it
 too). With it, the shared methods live once in `Pipeline`:
 
 - `transform(callback)` keeps the type: `(value: ReadonlyValue<T>) => T`. Another element type or shape goes through
@@ -41,7 +41,7 @@ only that type has.
   returns what its last step returns instead of requiring the same wrapper kind.
 - No copies in `transform` and `up`: a callback that casts the read-only type away can change the user's value.
 - `wrapAny` checks the type at runtime, slightly slower than `new`; hot methods (`map`, `filter`…) still use `wrap()`.
-- `src/wrapAny.ts` imports every wrapper; it is safe to load first (`tests/Feature/Imports`).
+- `src/Abstracts/wrapAny.ts` imports every wrapper; it is safe to load first (`tests/Feature/Imports`).
 - Write modes (ADR 0003): `ArrayExtensions` wraps an array through `wrap()`, so the result of `transform` and `up`
   keeps the mode of the chain. In a mutable chain `transform` no longer receives the array to edit in place: the
   write methods (`push`, `sort`, `splice`…) do that.

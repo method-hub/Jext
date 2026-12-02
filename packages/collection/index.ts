@@ -4,7 +4,7 @@ import type NumberExtensions from '@Collection/Number/NumberExtensions';
 import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
 import type SetExtensions from '@Collection/Set/SetExtensions';
 import type StringExtensions from '@Collection/String/StringExtensions';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary Wraps a string.
@@ -73,7 +73,7 @@ export default function collection<A extends object>(value: A): ObjectExtensions
 /**
  * @summary Picks the wrapper for a value by its runtime type.
  *
- * @description Delegates to `src/wrapAny.ts`, the one place that picks the wrapper. Arrays, sets and maps are
+ * @description Delegates to `src/Abstracts/wrapAny.ts`, the one place that picks the wrapper. Arrays, sets and maps are
  * checked before plain objects, because they are objects too.
  *
  * @param value - The value to wrap.

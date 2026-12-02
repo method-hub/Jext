@@ -1,6 +1,6 @@
 import { filter, mapValues } from '@Collection/Map/extensions';
 import MapPrototype from '@Collection/Map/MapPrototype';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The map wrapper that `collection()` returns.

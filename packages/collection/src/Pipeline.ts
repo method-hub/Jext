@@ -1,5 +1,6 @@
 import Value from '@Collection/Value';
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
+import type ReadonlyValue from '@Collection/Abstracts/ReadonlyValue';
 
 /**
  * @summary A condition of `when`, `unless`, `alt` and `cond`: a boolean or a predicate over the wrapped value.
@@ -22,26 +23,6 @@ export type Step<W> = (self: W) => W;
  * @template W - The wrapper type.
  */
 export type Case<T, W> = readonly [Condition<T>, Step<W>];
-
-/**
- * @summary The wrapped value as the callbacks of `transform` and `up` see it: read-only.
- *
- * @description The value is passed without a copy, so the type forbids changing it: arrays become `readonly T[]`,
- * maps `ReadonlyMap`, sets `ReadonlySet`, objects `Readonly<T>`. A callback builds a new value instead. Maps are
- * checked before sets, because a map has every member of `ReadonlySet`.
- *
- * @template T - The type of the wrapped value.
- */
-export type ReadonlyValue<T> =
-    T extends ReadonlyArray<infer E>
-        ? readonly E[]
-        : T extends ReadonlyMap<infer K, infer V>
-          ? ReadonlyMap<K, V>
-          : T extends ReadonlySet<infer E>
-            ? ReadonlySet<E>
-            : T extends object
-              ? Readonly<T>
-              : T;
 
 /**
  * @summary Abstract base class of every typed pipeline.
@@ -240,7 +221,7 @@ export default abstract class Pipeline<T, W> extends Value<T> {
     /**
      * @summary Wraps a value of any supported type into its wrapper.
      *
-     * @description Implemented by every `<T>Extensions` through `src/wrapAny.ts`, which picks the wrapper the same
+     * @description Implemented by every `<T>Extensions` through `src/Abstracts/wrapAny.ts`, which picks the wrapper the same
      * way `collection()` does. This lets shared methods create wrappers without importing them at runtime.
      *
      * @param value - The value to wrap.

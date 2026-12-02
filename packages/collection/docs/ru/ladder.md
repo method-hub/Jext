@@ -98,7 +98,7 @@ classDiagram
 | `wrap(value)` | `<T>Pipeline` | Возвращает `new <T>Extensions(value)`; может поменять тип элементов (`wrap<U>(array: U[])`) |
 | `wrapAny(value)` | `Pipeline` | Заворачивает значение любого типа, как `collection()`: для `transform` (тот же тип) и `up` (массив) |
 
-`wrapAny` вызывает функцию `src/wrapAny.ts`, которой пользуется и `collection()`: она выбирает обёртку по типу
+`wrapAny` вызывает функцию `src/Abstracts/wrapAny.ts`, которой пользуется и `collection()`: она выбирает обёртку по типу
 значения в рантайме. У `Pipeline` не может быть типизированного `wrap` для каждого типа (в TypeScript нет типов
 высшего порядка), поэтому `transform` приводит результат к `W`, а `up` к `ArrayExtensions<R>`; типизированный
 `wrap()` остаётся в `<T>Pipeline` для методов, которым он нужен. `ArrayExtensions` заворачивает массив через

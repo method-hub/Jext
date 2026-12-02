@@ -1,6 +1,6 @@
 import { clamp, inRange } from '@Collection/Number/extensions';
 import NumberPrototype from '@Collection/Number/NumberPrototype';
-import wrapAny from '@Collection/wrapAny';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The number wrapper that `collection()` returns.

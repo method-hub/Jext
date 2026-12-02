@@ -17,26 +17,45 @@ The root (`jext-monorepo`) and `website/` (`jext-website`) are private and never
 itself with `vite build` (`npm run packages:build` builds all three, the aggregator last because its types come from
 the other two). `prepack` copies the root `LICENSE` into the package; the copy is ignored by git.
 
+## Branches
+
+Work goes to `develop`, releases go to `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). `develop` is
+the default branch: every pull request targets it. `main` receives only the pull request `develop` → `main`, so
+`main`, npm and the site always show the same released version.
+
+```mermaid
+flowchart LR
+    T[feat/http-…<br/>short-lived branch] -->|PR, squash| D[develop]
+    D -->|release.yml| RP[PR chore main: release packages<br/>into develop]
+    RP -->|merge| D
+    D -->|PR develop → main,<br/>merge commit| M[main]
+    M -->|release.yml| P[npm publish + tags<br/>+ GitHub releases]
+    M -->|docs.yml| S[site on Pages]
+```
+
 ## The three workflows
 
 ```mermaid
 flowchart LR
-    PR[pull request] --> CI[main.yml<br/>lint, prettier, typecheck,<br/>tests, pack:dry]
+    PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, typecheck, tests,<br/>browser, build]
     PR --> DB[docs.yml<br/>docs:build]
+    D[push to develop] --> CI
+    D --> DB
+    D --> V{release.yml<br/>files in .changeset/?}
+    V -- yes --> RP[opens or updates the pull request<br/>chore main: release packages<br/>into develop]
     M[push to main] --> CI
     M --> DD[docs.yml<br/>docs:build + deploy to Pages]
-    M --> R{release.yml<br/>files in .changeset/?}
-    R -- yes --> RP[opens or updates the pull request<br/>chore main: release packages]
-    R -- no --> P[changeset publish:<br/>versions not on npm yet<br/>+ git tag + GitHub release]
+    M --> P[release.yml<br/>changeset publish:<br/>versions not on npm yet<br/>+ git tag + GitHub release]
 ```
 
-- `.github/workflows/main.yml`: every pull request and push to `main`. ESLint, Prettier, the type check
-  (`npm run typecheck`), unit, integration, feature and browser tests (Vitest) and `npm run pack:dry`, which builds
-  the three packages and lists the files npm would publish.
-- `.github/workflows/docs.yml`: on a pull request it only builds the site (`npm run docs:build`, which fails on a
-  dead link or an undocumented export); on `main` it also deploys it to GitHub Pages at `/<repository>/`.
-- `.github/workflows/release.yml`: only on `main` and only in `method-hub/Jext`. It runs
-  [changesets/action](https://github.com/changesets/action), described below.
+- `.github/workflows/main.yml`: every pull request and push to `develop` and `main`. ESLint, Prettier, the type
+  check (`npm run typecheck`), unit, integration, feature and browser tests (Vitest) and `npm run pack:dry`, which
+  builds the three packages and lists the files npm would publish.
+- `.github/workflows/docs.yml`: builds the site (`npm run docs:build`, which fails on a dead link or an
+  undocumented export) on every pull request and push to `develop` and `main`; only on `main` it also deploys it to
+  GitHub Pages at `/<repository>/`.
+- `.github/workflows/release.yml`: only in `method-hub/Jext`. Its `version` job runs on `develop`, its `publish` job
+  on `main`; both use [changesets/action](https://github.com/changesets/action), described below.
 
 ### The jobs of CI
 
@@ -57,21 +76,25 @@ in browsers and do not depend on the Node version.
 
 ## Releasing step by step
 
-1. **In a pull request**, for every change users notice, run `npm run changeset`. It asks which packages changed and
-   how (patch, minor, major) and writes a short markdown file in `.changeset/`; the text becomes the CHANGELOG line.
-   Commit it with the change. Internal changes (tests, docs, tooling) need no changeset.
-2. **Merge the pull request.** `release.yml` sees pending changesets and opens the pull request
-   "chore(main): release packages" (or updates it). It runs `npm run release:version`: changesets bumps the
-   versions, raises the dependencies of `@metapraxis/jext` on the bumped packages, writes the CHANGELOG sections,
-   deletes the used changeset files, and npm refreshes `package-lock.json`.
-3. **Review and merge the release pull request** when you want to release. Several merged changes collect in it
-   until then.
-4. **`release.yml` publishes.** With no changesets left it runs `npm run release`: `packages:build`, then
-   `changeset publish`, which publishes every package whose version is not on npm yet, with
+1. **In a pull request to `develop`**, for every change users notice, run `npm run changeset`. It asks which
+   packages changed and how (patch, minor, major) and writes a short markdown file in `.changeset/`; the text becomes
+   the CHANGELOG line. Commit it with the change. Internal changes (tests, docs, tooling) need no changeset.
+2. **Merge the pull request into `develop`.** `release.yml` sees pending changesets and opens the pull request
+   "chore(main): release packages" into `develop` (or updates it). It runs `npm run release:version`: changesets
+   bumps the versions, raises the dependencies of `@metapraxis/jext` on the bumped packages, writes the CHANGELOG
+   sections, deletes the used changeset files, and npm refreshes `package-lock.json`. Several merged changes collect
+   in it until you release.
+3. **Merge the release pull request into `develop`** when you want to release.
+4. **Open the pull request `develop` → `main` and merge it with a merge commit**, not a squash, so the two branches
+   keep one history.
+5. **`release.yml` publishes from `main`.** It runs `npm run release`: `packages:build`, then `changeset publish`,
+   which publishes every package whose version is not on npm yet, with
    [provenance](https://docs.npmjs.com/generating-provenance-statements), creates the git tag
-   (`@metapraxis/jext-http@0.1.0`) and a GitHub release with the CHANGELOG section.
+   (`@metapraxis/jext-http@0.1.0`) and a GitHub release with the CHANGELOG section. `docs.yml` deploys the site.
 
-A push to `main` without a version change publishes nothing: `changeset publish` skips versions npm already has.
+If changesets reach `main` unreleased (step 3 was skipped), the publish job fails and names the step. A push to
+`main` without a version change publishes nothing: `changeset publish` skips versions npm already has. A fix that
+cannot wait takes the same path, only faster.
 
 `npm run release:status` shows which packages the pending changesets will bump.
 
@@ -82,6 +105,9 @@ A push to `main` without a version change publishes nothing: `changeset publish`
   still works and publishing is skipped with a warning.
 - Settings › Actions › General › Workflow permissions: allow GitHub Actions to create and approve pull requests.
 - Settings › Pages › Source: GitHub Actions.
+- Settings › General › Default branch: `develop`. Settings › Rules › Rulesets: protect `develop` and `main` (pull
+  request required, no force push, no deletion, the CI and Docs checks required); allow only squash merges into
+  `develop` and merge commits into `main`.
 - The release pull request is opened with `GITHUB_TOKEN`, so GitHub does not run CI on it by itself; push to its
   branch if you want the checks there. Its changes are only versions and CHANGELOGs.
 

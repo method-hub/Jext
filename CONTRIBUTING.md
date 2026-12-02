@@ -26,12 +26,13 @@ npm run tests:guardian
 ## Pull Request Process
 
 1. Start from an [issue](https://github.com/method-hub/Jext/issues): describe the bug or idea, or pick an open one.
-2. Create a branch from `main`, for example `feat/collection-shuffle`.
+2. Create a branch from `develop`, for example `feat/collection-shuffle`. `develop` collects the work, `main` holds
+   only released code.
 3. Write the code together with its tests.
 4. Update the docs the change touches (`ARCHITECTURE.md` in `en/` and `ru/`, JSDoc), add a changeset for a
    user-visible change (`npm run changeset`) and an ADR if you made an architectural decision.
 5. Run `npm run prettier`, `npm run lint` and `npm run tests:guardian`.
-6. Commit with [Conventional Commits](https://www.conventionalcommits.org/) and open a Pull Request to `main` using
+6. Commit with [Conventional Commits](https://www.conventionalcommits.org/) and open a Pull Request to `develop` using
    the template.
 
 ## Commit messages

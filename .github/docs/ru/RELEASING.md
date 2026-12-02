@@ -17,26 +17,45 @@
 сам через `vite build` (`npm run packages:build` собирает все три, агрегатор последним, потому что его типы берутся
 из двух других). `prepack` копирует корневой `LICENSE` в пакет; копия игнорируется git.
 
+## Ветки
+
+Работа идёт в `develop`, релизы выходят из `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). `develop`
+это ветка по умолчанию: все pull request направляются в неё. В `main` попадает только pull request `develop` → `main`,
+поэтому `main`, npm и сайт всегда показывают одну и ту же выпущенную версию.
+
+```mermaid
+flowchart LR
+    T[feat/http-…<br/>short-lived branch] -->|PR, squash| D[develop]
+    D -->|release.yml| RP[PR chore main: release packages<br/>into develop]
+    RP -->|merge| D
+    D -->|PR develop → main,<br/>merge commit| M[main]
+    M -->|release.yml| P[npm publish + tags<br/>+ GitHub releases]
+    M -->|docs.yml| S[site on Pages]
+```
+
 ## Три workflow
 
 ```mermaid
 flowchart LR
-    PR[pull request] --> CI[main.yml<br/>lint, prettier, typecheck,<br/>tests, pack:dry]
+    PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, typecheck, tests,<br/>browser, build]
     PR --> DB[docs.yml<br/>docs:build]
+    D[push to develop] --> CI
+    D --> DB
+    D --> V{release.yml<br/>files in .changeset/?}
+    V -- yes --> RP[opens or updates the pull request<br/>chore main: release packages<br/>into develop]
     M[push to main] --> CI
     M --> DD[docs.yml<br/>docs:build + deploy to Pages]
-    M --> R{release.yml<br/>files in .changeset/?}
-    R -- yes --> RP[opens or updates the pull request<br/>chore main: release packages]
-    R -- no --> P[changeset publish:<br/>versions not on npm yet<br/>+ git tag + GitHub release]
+    M --> P[release.yml<br/>changeset publish:<br/>versions not on npm yet<br/>+ git tag + GitHub release]
 ```
 
-- `.github/workflows/main.yml`: каждый pull request и push в `main`. ESLint, Prettier, проверка типов
+- `.github/workflows/main.yml`: каждый pull request и push в `develop` и `main`. ESLint, Prettier, проверка типов
   (`npm run typecheck`), unit-, integration-, feature- и браузерные тесты (Vitest) и `npm run pack:dry`, который
   собирает три пакета и показывает файлы, которые опубликовал бы npm.
-- `.github/workflows/docs.yml`: в pull request только собирает сайт (`npm run docs:build` падает на мёртвой ссылке
-  или недокументированном экспорте); в `main` ещё и выкладывает его на GitHub Pages по адресу `/<репозиторий>/`.
-- `.github/workflows/release.yml`: только в `main` и только в `method-hub/Jext`. Запускает
-  [changesets/action](https://github.com/changesets/action), как описано ниже.
+- `.github/workflows/docs.yml`: собирает сайт (`npm run docs:build` падает на мёртвой ссылке или
+  недокументированном экспорте) на каждый pull request и push в `develop` и `main`; только в `main` ещё и выкладывает
+  его на GitHub Pages по адресу `/<репозиторий>/`.
+- `.github/workflows/release.yml`: только в `method-hub/Jext`. Его задача `version` работает в `develop`, задача
+  `publish` в `main`; обе используют [changesets/action](https://github.com/changesets/action), как описано ниже.
 
 ### Задачи CI
 
@@ -57,22 +76,26 @@ flowchart LR
 
 ## Релиз по шагам
 
-1. **В pull request** на каждое изменение, которое заметят пользователи, запустите `npm run changeset`. Он спросит,
-   какие пакеты изменились и как (patch, minor, major), и запишет короткий markdown-файл в `.changeset/`; его текст
-   станет строкой CHANGELOG. Закоммитьте его вместе с изменением. Внутренним изменениям (тесты, документация,
-   инструменты) changeset не нужен.
-2. **Смёржите pull request.** `release.yml` видит ожидающие changeset и открывает pull request
-   «chore(main): release packages» (или обновляет его). Он запускает `npm run release:version`: changesets поднимает
-   версии, поднимает зависимости `@metapraxis/jext` на поднятые пакеты, пишет разделы CHANGELOG, удаляет
-   использованные файлы changeset, а npm обновляет `package-lock.json`.
-3. **Проверьте и смёржите релизный pull request**, когда хотите выпустить релиз. До тех пор в нём копятся все
+1. **В pull request в `develop`** на каждое изменение, которое заметят пользователи, запустите `npm run changeset`.
+   Он спросит, какие пакеты изменились и как (patch, minor, major), и запишет короткий markdown-файл в `.changeset/`;
+   его текст станет строкой CHANGELOG. Закоммитьте его вместе с изменением. Внутренним изменениям (тесты,
+   документация, инструменты) changeset не нужен.
+2. **Смёржите pull request в `develop`.** `release.yml` видит ожидающие changeset и открывает pull request
+   «chore(main): release packages» в `develop` (или обновляет его). Он запускает `npm run release:version`:
+   changesets поднимает версии, поднимает зависимости `@metapraxis/jext` на поднятые пакеты, пишет разделы CHANGELOG,
+   удаляет использованные файлы changeset, а npm обновляет `package-lock.json`. До релиза в нём копятся все
    смёрженные изменения.
-4. **`release.yml` публикует.** Когда changeset не осталось, он запускает `npm run release`: `packages:build`, затем
+3. **Смёржите релизный pull request в `develop`**, когда хотите выпустить релиз.
+4. **Откройте pull request `develop` → `main` и смёржите его merge-коммитом**, не squash, чтобы у веток осталась
+   одна история.
+5. **`release.yml` публикует из `main`.** Он запускает `npm run release`: `packages:build`, затем
    `changeset publish`, который публикует каждый пакет, чьей версии ещё нет в npm, с
    [provenance](https://docs.npmjs.com/generating-provenance-statements), создаёт git-тег
-   (`@metapraxis/jext-http@0.1.0`) и GitHub release с разделом CHANGELOG.
+   (`@metapraxis/jext-http@0.1.0`) и GitHub release с разделом CHANGELOG. `docs.yml` выкладывает сайт.
 
+Если changeset попали в `main` невыпущенными (шаг 3 пропущен), задача публикации падает и называет пропущенный шаг.
 Push в `main` без смены версии ничего не публикует: `changeset publish` пропускает версии, которые уже есть в npm.
+Срочный фикс идёт тем же путём, только быстрее.
 
 `npm run release:status` показывает, какие пакеты поднимут ожидающие changeset.
 
@@ -83,6 +106,9 @@ Push в `main` без смены версии ничего не публикуе
   равно работает, а публикация пропускается с предупреждением.
 - Settings › Actions › General › Workflow permissions: разрешить GitHub Actions создавать и одобрять pull requests.
 - Settings › Pages › Source: GitHub Actions.
+- Settings › General › Default branch: `develop`. Settings › Rules › Rulesets: защитить `develop` и `main` (только
+  через pull request, без force push и удаления, обязательные проверки CI и Docs); в `develop` разрешить только
+  squash-мердж, в `main` только merge-коммит.
 - Релизный pull request открывается с `GITHUB_TOKEN`, поэтому GitHub сам не запускает на нём CI; запушьте в
   его ветку, если нужны проверки. В нём меняются только версии и CHANGELOG.
 

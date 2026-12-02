@@ -1,13 +1,14 @@
-# Checks every push and pull request: code style, types, all tests, the builds and what npm would publish.
-# Five jobs run in parallel, so one failure does not hide the others; each is a required check of the branch rules.
+# Checks every push to develop and main and every pull request to them: code style, types, all tests, the builds
+# and what npm would publish. Five jobs run in parallel, so one failure does not hide the others; each is a required
+# check of the branch rules.
 # How CI/CD fits together: .github/docs/en/RELEASING.md
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   pull_request:
-    branches: [main]
+    branches: [develop, main]
 
 permissions:
   contents: read

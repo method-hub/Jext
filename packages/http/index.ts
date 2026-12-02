@@ -21,7 +21,7 @@ export type { Failure } from '@Http/Contract/Failure';
 export type { Sender } from '@Http/Contract/Sender';
 export type { Streamer, StreamSettings } from '@Http/Contract/Streamer';
 export type { ServerEvent } from '@Http/Contract/ServerEvent';
-export type { Format, Formats } from '@Http/Contract/Format';
+export type { Format, Formats, FormatName, FormatData } from '@Http/Contract/Format';
 export type {
     StandardSchema,
     StandardProps,
@@ -40,13 +40,17 @@ export type { Hooks, Outgoing, BeforeRequest, AfterResponse } from '@Http/Contra
 export type { Http, Client, Streaming, Feeding, ExtendOptions } from '@Http/Contract/Client';
 export type { Plugin, Installs } from '@Http/Contract/Plugin';
 export type { Feature, Core, Installed } from '@Http/Contract/Feature';
+export type { CustomFormat } from '@Http/Contract/CustomFormat';
+export type { DecoderOptions } from '@Http/Contract/DecoderOptions';
+export type { Data } from '@Http/Contract/Data';
 
 /**
  * @summary Pre-configured fluent HTTP client with automatic content-type detection: the core, JSON and text.
  *
  * @description `http.get/post/put/patch/delete/head()` prepare a request that is sent when awaited, `http.extend()`
  * makes a client with shared settings and installs plugins (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`,
- * `html`, `form`, `binary`, or `all`), each from its own subpath. Nothing is thrown: every request resolves with
+ * `html`, `form`, `binary`, or `all`), each from its own subpath; `decoder()` makes a plugin for a format of the
+ * application. Nothing is thrown: every request resolves with
  * `{ data, error }`.
  *
  * @example

@@ -196,7 +196,8 @@ flowchart TD
     N -->|no| C["CsvParser · 90 · csv"]
     C -->|no| S["SseParser · 100 · sse"]
     S -->|no| MD["MediaParser · 110 · binary"]
-    MD -->|no| T["TextParser · 120"]
+    MD -->|no| CU["CustomParser · 115 · decoder()"]
+    CU -->|no| T["TextParser · 120"]
     T -->|no| F([ArrayBuffer])
 ```
 
@@ -218,7 +219,8 @@ whatever plugins are installed and in what order. Without a plugin its boxes are
 | 10 | `CsvParser` · 90 · `csv` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (RFC 4180 quoting) |
 | 11 | `SseParser` · 100 · `sse` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
 | 12 | `MediaParser` · 110 · `binary` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
-| 13 | `TextParser` · 120 · core | `text/*`, `application/javascript`, `application/sql`; also XML, NDJSON and urlencoded when their plugin is not installed | `string` |
+| 13 | `CustomParser` · 115 · `decoder()` | what `accepts()` of the application answers `true` to | what `read()` returns |
+| 14 | `TextParser` · 120 · core | `text/*`, `application/javascript`, `application/sql`; also XML, NDJSON and urlencoded when their plugin is not installed | `string` |
 | — | fallback | anything else | `ArrayBuffer`, `null` for an empty body |
 
 Server-Sent Events are read while they arrive:
@@ -242,6 +244,10 @@ for await (const { event, data, id } of events) {
 To reconnect, POST a body or parse JSON, use `http.sse()`: see [Server events](streams.md#server-events-httpsse).
 
 ## Adding a parser
+
+An application adds a format without changing the package, with `decoder()`: see
+[Plugins › A format of the application](plugins.md#a-format-of-the-application-decoder). The steps below add a parser
+to the package itself.
 
 1. Create `src/Parsers/<Name>Parser.ts` implementing `Decoder<T>`, following an existing parser. Keep `parse()`
    synchronous unless it has to read the body.

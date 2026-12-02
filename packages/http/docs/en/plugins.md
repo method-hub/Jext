@@ -25,20 +25,21 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-02). The core is 3.94 KB, the core with every plugin 7.46 KB.
+(measured on 2026-12-02). The core is 3.94 KB, the core with every plugin 7.47 KB.
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
 | `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1.32 |
 | `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` and the options of the same name | — (a transport) | 0.91 |
-| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` and `dedupe: true` | — (a sharing) | 0.33 |
+| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` and `dedupe: true` | — (a sharing) | 0.34 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.78 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
-| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 3.52 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 3.53 |
+| `decoder()` | `@metapraxis/jext-http/decoder` | a format of the application: `decoder({ name, accepts, read })` makes a plugin, `.as(name)` ([below](#a-format-of-the-application-decoder)) | `CustomParser` · 115 | 0.15 |
 
 The core keeps `EmptyParser` (rank 0), `JsonParser` (10) and `TextParser` (120). `fast-xml-parser` is an optional
 peer dependency: an app that imports the xml plugin installs it. The UMD file (`index.umd.js`, for a `<script>`
@@ -180,8 +181,72 @@ core.get(url).as('csv'); // does not compile
 - A request carries the features too: `HttpRequest<T, E, F>` is `Chained<T, E, F, false>`, an intersection of
   `RequestBase` (always) with `RequestDedupe` when `F` has `'dedupe'` and `RequestDownload` when it has
   `'progress'`; `BodyRequest` adds `RequestBody` and, with `'progress'`, `RequestUpload`.
-- `.as<K extends Extract<F, Format>>(format: K)` takes only installed formats.
+- `.as<K extends FormatName<F>>(format: K)` takes only installed formats: the built-in ones and the names of the
+  `decoder()` plugins; `FormatData<F, K, T>` is the type of the data for that format.
 - `Installed<'progress', F, ProgressListener>` makes `onUploadProgress` of the options `never` without the plugin.
+
+## A format of the application: `decoder()`
+
+An app that reads YAML, TOML, MessagePack or its own `application/vnd.company+text` does not read the body by hand
+after `.as('text')`. `decoder()` from `@metapraxis/jext-http/decoder` turns two functions into a plugin: `accepts`
+says when a response is in this format, `read` reads it. The plugin goes into the same chain as the built-in
+decoders, so it works on every request of the client, in `.as()` and with `.schema()`
+([ADR 0016](../../adr/en/0016-custom-decoders.md), requirement [HTTP-FMT-08](../../spec/en/formats/HTTP-FMT-08.md)).
+
+```ts
+import { http } from '@metapraxis/jext-http';
+import { decoder } from '@metapraxis/jext-http/decoder';
+import YAML from 'yaml';
+
+const yaml = decoder<'yaml', Config>({
+    name: 'yaml',
+    accepts: ({ contentType }) => contentType.includes('yaml'),
+    read: async (response) => YAML.parse(await response.text()),
+});
+
+const api = http.extend({ use: [yaml] });
+
+const { data } = await api.get<Config>('/config.yaml'); // by Content-Type: application/yaml
+const { data: forced } = await api.get('/config').as('yaml'); // Config, even when it came as text/plain
+const { data: checked } = await api.get('/config.yaml').schema(Config); // and checked by a schema
+```
+
+| Option | What it is |
+| --- | --- |
+| `name` | the name of the format and of the plugin, the argument of `.as()` |
+| `accepts(data)` | `true` when the response is in this format; `data` has `contentType`, `status`, `headers` and the rest of `Data` |
+| `read(response)` | reads the body of a `Response`; what it returns becomes `data` |
+| `rank` | the place in the chain, 115 by default: after every built-in decoder (`MediaParser` of the binary plugin is 110), before `TextParser` (120). A smaller rank wins over a built-in decoder, for example a JSON with `BigInt` before `JsonParser` (10) |
+
+```mermaid
+sequenceDiagram
+    participant R as Root
+    participant C as CustomParser
+    participant A as accepts()
+    participant D as read()
+    R->>C: parse(data)
+    C->>A: accepts(data)
+    A-->>C: true
+    C-->>R: true
+    R->>C: wrap(response)
+    C->>D: read(response)
+    D-->>C: Config
+    C-->>R: Config
+```
+
+- **Types.** `decoder<'yaml', Config>()` returns `Plugin<CustomFormat<'yaml', Config>>`. `CustomFormat` is a feature
+  like `'csv'`, so `.as('yaml')` compiles only on a client with this plugin and returns `Config`. Without the type
+  arguments `name` is inferred and the data is `unknown`.
+- **Errors.** What `accepts` or `read` throws becomes the result `{ data: null, error }` with
+  `HttpError('The yaml decoder could not decode the response body')`, its `status`, `response` and the thrown error
+  in `cause`: the name says whose decoder failed.
+- **Several decoders.** `decoder()` makes a class of its own for each call (`class extends CustomParser`), and the
+  chain keeps one decoder per class, so two plugins from `decoder()` never replace each other.
+- **Without the plugin** a response in this format is read by the core: `text/*` as a string, anything else as an
+  `ArrayBuffer`.
+
+The lesson [Read a format of your application](../../examples/36.format.custom/en.md) shows the same task with fetch, XHR, axios
+(`transformResponse`), ky and ofetch (`parseResponse`).
 
 ## Adding a plugin
 

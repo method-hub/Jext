@@ -51,6 +51,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` and `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` and `dedupe: true` |
+| `decoder` | `decoder({ name, accepts, read })`: a format of your app (YAML, TOML…) in the same chain, by Content-Type and in `.as(name)` |
 
 The format comes from Content-Type unless you choose it, and any Standard Schema (Zod, Valibot, ArkType…) checks
 the data and gives it a type:
@@ -117,7 +118,7 @@ await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 ## Size and speed
 
 The core is 3.94 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (22.04); with every plugin it is
-7.46 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+7.47 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

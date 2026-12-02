@@ -259,9 +259,10 @@ classDiagram
     Decoder <|.. CsvParser
     Decoder <|.. SseParser
     Decoder <|.. TextParser
+    Decoder <|.. CustomParser
 ```
 
-Only four of the thirteen decoders are drawn; all of them implement `Decoder` the same way. Three are in the core,
+Only five of the fourteen decoders are drawn; all of them implement `Decoder` the same way. Three are in the core,
 the others come with plugins.
 
 | File | Holds |
@@ -269,7 +270,7 @@ the others come with plugins.
 | `index.ts` | the ready client `http`, `HttpError`, `ValidationError`, the `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` and other types |
 | `src/Bootstrap.ts` | the core: `EmptyParser`, `JsonParser`, `TextParser` with their ranks, in a `Kit` |
 | `src/Root/Kit.ts` | the decoders of the core and of the installed plugins sorted by rank into `Root` and `Picker`; the transport, the sharing and the stream opener of the plugins; the `HttpError` of a missing plugin |
-| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`) and `all`; each is a subpath export |
+| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` and `decoder()`, which makes a plugin of a format of the app; each is a subpath export |
 | `umd.ts` | the entry of the UMD file: the core and every plugin |
 | `src/Http.ts` | `send()`: the client settings, the hooks, the sharing of the dedupe plugin or `Delivery`, then `kit.decode()` or `kit.pick()`, then the schema, wrapped into `Result`; `extend()` with `use`; `sse()` through the kit; `exchange()` and `failure()` for plugins |
 | `src/Error/HttpError.ts` | the error of a request that produced no data |

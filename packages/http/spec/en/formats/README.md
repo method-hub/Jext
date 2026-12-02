@@ -13,3 +13,4 @@ How the body of a response becomes a value, by Content-Type or by the format the
 | [HTTP-FMT-05](HTTP-FMT-05.md) | `.as()` chooses the format | `MUST` | `done` |
 | [HTTP-FMT-06](HTTP-FMT-06.md) | XML is a plugin | `MUST` | `done` |
 | [HTTP-FMT-07](HTTP-FMT-07.md) | CSV and TSV are a plugin | `SHOULD` | `done` |
+| [HTTP-FMT-08](HTTP-FMT-08.md) | Formats of the application | `SHOULD` | `done` |

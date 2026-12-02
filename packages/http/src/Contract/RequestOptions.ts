@@ -1,7 +1,7 @@
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
 import type { Feature, Installed } from '@Http/Contract/Feature';
-import type { Format } from '@Http/Contract/Format';
+import type { FormatName } from '@Http/Contract/Format';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
@@ -29,7 +29,7 @@ export interface RequestOptions<F extends Feature = Feature> {
     /** Same as `.onDownloadProgress()`: called while the body of the response is received. */
     onDownloadProgress?: Installed<'progress', F, ProgressListener>;
     /** Same as `.as()`; the type is not inferred from the options object, use `.as()` for that. */
-    as?: Extract<F, Format>;
+    as?: FormatName<F>;
     /** Same as `.schema()`; the type is not inferred from the options object, use `.schema()` for that. */
     schema?: StandardSchema;
 }

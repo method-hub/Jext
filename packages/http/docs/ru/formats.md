@@ -199,7 +199,8 @@ flowchart TD
     N -->|no| C["CsvParser · 90 · csv"]
     C -->|no| S["SseParser · 100 · sse"]
     S -->|no| MD["MediaParser · 110 · binary"]
-    MD -->|no| T["TextParser · 120"]
+    MD -->|no| CU["CustomParser · 115 · decoder()"]
+    CU -->|no| T["TextParser · 120"]
     T -->|no| F([ArrayBuffer])
 ```
 
@@ -221,7 +222,8 @@ flowchart TD
 | 10 | `CsvParser` · 90 · `csv` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (кавычки по RFC 4180) |
 | 11 | `SseParser` · 100 · `sse` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
 | 12 | `MediaParser` · 110 · `binary` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
-| 13 | `TextParser` · 120 · ядро | `text/*`, `application/javascript`, `application/sql`; ещё XML, NDJSON и urlencoded, если их плагин не стоит | `string` |
+| 13 | `CustomParser` · 115 · `decoder()` | то, на что `accepts()` приложения отвечает `true` | то, что возвращает `read()` |
+| 14 | `TextParser` · 120 · ядро | `text/*`, `application/javascript`, `application/sql`; ещё XML, NDJSON и urlencoded, если их плагин не стоит | `string` |
 | — | запасной вариант | всё остальное | `ArrayBuffer`, `null` для пустого тела |
 
 Server-Sent Events читаются по мере поступления:
@@ -246,6 +248,9 @@ for await (const { event, data, id } of events) {
 [События сервера](streams.md#события-сервера-httpsse).
 
 ## Как добавить парсер
+
+Приложение добавляет формат, не меняя пакет, через `decoder()`: см.
+[Плагины › Формат приложения](plugins.md#формат-приложения-decoder). Шаги ниже добавляют парсер в сам пакет.
 
 1. Создать `src/Parsers/<Name>Parser.ts`, реализующий `Decoder<T>`, по образцу существующего. `parse()` оставить
    синхронным, если ему не нужно читать тело.

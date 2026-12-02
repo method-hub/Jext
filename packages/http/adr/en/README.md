@@ -21,3 +21,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0013](0013-private-names.md) | The build shortens private member names, the Size tests measure the built package | accepted |
 | [0014](0014-ndjson-stream.md) | `http.ndjson()` reads NDJSON line by line, without reconnects | accepted |
 | [0015](0015-request-fast-path.md) | A fast path for plain requests, paid for with 70 bytes of the core | accepted |
+| [0016](0016-custom-decoders.md) | `decoder()`, a public API for the formats of an application | accepted |

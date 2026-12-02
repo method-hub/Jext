@@ -1,5 +1,4 @@
 import type { Decoder } from '@Http/Contract/Decoder';
-import type { Format } from '@Http/Contract/Format';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { ProgressOptions } from '@Http/Contract/Progress';
 import type { Sharing } from '@Http/Contract/Sharing';
@@ -16,7 +15,7 @@ export interface Placed {
     /** Its place in the chain: a lower rank is asked first; no rank keeps it out of the chain. */
     rank?: number;
     /** The formats of `.as()` it decodes. */
-    formats?: Format[];
+    formats?: string[];
 }
 
 /**

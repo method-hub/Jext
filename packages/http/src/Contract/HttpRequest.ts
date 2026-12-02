@@ -2,7 +2,7 @@ import type { Result } from '@Http/Contract/Result';
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
 import type { Feature } from '@Http/Contract/Feature';
-import type { Format, Formats } from '@Http/Contract/Format';
+import type { FormatData, FormatName } from '@Http/Contract/Format';
 import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
@@ -121,7 +121,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * const { data: rows } = await http.extend({ use: [csv] }).get('/report').as('csv'); // string[][]
      * @see tests/Unit/Request/FluentRequest
      */
-    as<K extends Extract<F, Format>>(format: K): Chained<Formats<T>[K], E, F, B>;
+    as<K extends FormatName<F>>(format: K): Chained<FormatData<F, K, T>, E, F, B>;
 
     /**
      * @summary Validates the decoded data with a Standard Schema; the data type is the schema's output.

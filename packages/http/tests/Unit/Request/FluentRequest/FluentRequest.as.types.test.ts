@@ -25,8 +25,8 @@ describe('FluentRequest.as should change the type of the data', () => {
         const json: HttpRequest<{ id: number }> = request.as('json');
         // @ts-expect-error: csv decodes to string[][], not to the type given to the request
         const wrong: HttpRequest<{ id: number }> = request.as('csv');
-        // @ts-expect-error: there is no such format
-        const unknown = request.as('yaml');
+        // @ts-expect-error: a format is named by a string
+        const unknown = request.as(42);
 
         expect([rows, json, wrong, unknown]).toHaveLength(4);
     });

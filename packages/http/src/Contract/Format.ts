@@ -1,3 +1,4 @@
+import type { CustomFormat } from '@Http/Contract/CustomFormat';
 import type { ServerEvent } from '@Http/Contract/ServerEvent';
 
 /**
@@ -37,3 +38,20 @@ export interface Formats<T = unknown> {
  * @summary The name of a response format: `'json'`, `'csv'`, `'blob'` and so on.
  */
 export type Format = keyof Formats;
+
+/**
+ * @summary The names `.as()` accepts on a client with features `F`: the installed built-in formats and the names of
+ * the formats added with `decoder()`.
+ *
+ * @template F - The features of the client.
+ */
+export type FormatName<F> = Extract<F, Format> | Extract<F, CustomFormat>['~format'];
+
+/**
+ * @summary The type of the data `.as(K)` gives: the type of a built-in format, or the type a custom format reads.
+ *
+ * @template F - The features of the client.
+ * @template K - The name given to `.as()`.
+ * @template T - The type given to the request, kept by `json`, `ndjson` and `xml`.
+ */
+export type FormatData<F, K, T> = K extends Format ? Formats<T>[K] : Extract<F, CustomFormat<K & string>>['~data'];

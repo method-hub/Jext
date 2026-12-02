@@ -259,9 +259,10 @@ classDiagram
     Decoder <|.. CsvParser
     Decoder <|.. SseParser
     Decoder <|.. TextParser
+    Decoder <|.. CustomParser
 ```
 
-На схеме нарисованы четыре декодера из тринадцати, остальные реализуют `Decoder` так же. Три из них в ядре,
+На схеме нарисованы пять декодеров из четырнадцати, остальные реализуют `Decoder` так же. Три из них в ядре,
 остальные приходят с плагинами.
 
 | Файл | Что в нём |
@@ -269,7 +270,7 @@ classDiagram
 | `index.ts` | готовый клиент `http`, `HttpError`, `ValidationError`, типы `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` и другие |
 | `src/Bootstrap.ts` | ядро: `EmptyParser`, `JsonParser`, `TextParser` с их рангами, в `Kit` |
 | `src/Root/Kit.ts` | декодеры ядра и установленных плагинов, отсортированные по рангу в `Root` и `Picker`; транспорт, общий доступ к запросам и открытие потока от плагинов; `HttpError` про отсутствующий плагин |
-| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`) и `all`; каждый это subpath-экспорт |
+| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` и `decoder()`, который делает плагин из формата приложения; каждый это subpath-экспорт |
 | `umd.ts` | вход UMD-файла: ядро и все плагины |
 | `src/Http.ts` | `send()`: настройки клиента, хуки, общий доступ плагина dedupe или `Delivery`, потом `kit.decode()` или `kit.pick()`, потом схема, результат заворачивается в `Result`; `extend()` с `use`; `sse()` через kit; `exchange()` и `failure()` для плагинов |
 | `src/Error/HttpError.ts` | ошибка запроса, который не дал данных |

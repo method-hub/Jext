@@ -23,7 +23,7 @@ Requirements for every package of the repository: [.github/docs/spec](../../../.
 | --- | --- | --- | --- |
 | [HTTP-REQ](requests/README.md) | Requests | 8 | 8 |
 | [HTTP-RES](results/README.md) | Results and errors | 5 | 5 |
-| [HTTP-FMT](formats/README.md) | Response formats | 7 | 7 |
+| [HTTP-FMT](formats/README.md) | Response formats | 8 | 8 |
 | [HTTP-SCH](schema/README.md) | Validation | 4 | 4 |
 | [HTTP-CLI](client/README.md) | Clients | 6 | 6 |
 | [HTTP-REL](reliability/README.md) | Timeouts, retries, abort, dedupe | 6 | 6 |

@@ -59,17 +59,35 @@ flowchart LR
 
 ### The jobs of CI
 
-`main.yml` runs five jobs in parallel, each with its own `npm ci` from the npm cache, so a failure in one does not
-hide the others. Each job is a required status check in the branch rules: a pull request cannot be merged while one
-is red.
+A change runs only the checks it needs. The first job, `changes`, runs `.github/scripts/changes.sh`: it compares a
+pull request with its base (a push with the commit before it) and sorts the changed files into areas.
+
+| Changed files | Runs |
+| --- | --- |
+| `packages/http/**` | all checks; the tests of collection are left out |
+| `packages/collection/**` | all checks; the tests of http are left out |
+| `packages/jext/**` | all checks; the tests of http and collection are left out, the root tests (which use the packages together) run |
+| shared files: `package*.json`, `tsconfig.json`, the Vitest and ESLint configs, `tests/**`, `.github/workflows/**`, `.github/scripts/**` | everything |
+| docs only: `*.md`, `.github/docs/**`, `website/**`, `adr/`, lessons' texts | no checks of `main.yml`; only the site build of `docs.yml` |
+
+An unknown base (a new branch, a forced push) counts as "everything changed". http and collection do not import each
+other, so a change to one cannot break the tests of the other; jext re-exports both and has no tests of its own.
+
+The checks then run in parallel, each with its own `npm ci` from the npm cache, so a failure in one does not hide
+the others:
 
 | Job | What it runs | Node |
 | --- | --- | --- |
 | `lint` | `npm run lint`, `npm run prettier` | 24 |
 | `typecheck` | `npm run typecheck` | 24 |
-| `tests (node 24)`, `tests (node 26)` | `npm run tests:guardian` (unit, integration, feature) | 24 and 26 |
-| `browser` | `npm run tests:browser` in Chromium, Firefox and WebKit (builds the packages first) | 24 |
+| `tests (node 24)`, `tests (node 26)` | `npm run tests:guardian` (unit, integration, feature) without the skipped packages | 24 and 26 |
+| `browser` | `npm run tests:browser` in Chromium, Firefox and WebKit, in the `mcr.microsoft.com/playwright` image of the version in `package-lock.json` | 24 |
 | `build` | `npm run pack:dry`: the package builds and the files npm would publish | 24 |
+
+The last job, `ci`, waits for all of them and fails if one failed; a check that was not needed is skipped and counts
+as passed. The branch rules of `develop` and `main` require only two checks: `ci` from `main.yml` and `docs` from
+`docs.yml` (which builds the site when the docs, the lessons or the sources it takes JSDoc from changed, and always
+on `main`). A new or renamed job therefore needs no change to the rules.
 
 Development needs Node 24 or newer: 24 is the oldest supported LTS line, 26 the newest. The packages themselves run
 in browsers and do not depend on the Node version.

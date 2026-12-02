@@ -1,5 +1,5 @@
-# Builds the documentation site on every push and pull request to develop and main; deploys it to GitHub Pages only
-# from main, so the site always matches the released packages.
+# Builds the documentation site on every push and pull request to develop and main that touches what the site is
+# built from; deploys it to GitHub Pages only from main, so the site always matches the released packages.
 # Pages must use "GitHub Actions" as the source (Settings › Pages). How it works: .github/docs/en/RELEASING.md
 name: Docs
 
@@ -23,7 +23,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether the change touches anything the site is built from: .github/scripts/changes.sh
+  changes:
+    name: docs changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.changes.outputs.docs }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: changes
+        run: .github/scripts/changes.sh "$BASE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  # The required check of the branch rules: skipped (and so passed) when nothing the site uses changed. main always
+  # builds, because it deploys.
   build:
+    name: docs
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     env:

@@ -37,7 +37,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, typecheck, tests,<br/>browser, build]
+    PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, typecheck, tests,<br/>size, browser, build]
     PR --> DB[docs.yml<br/>docs:build]
     PR --> SC[scope.yml<br/>scope:check]
     D[push to develop] --> CI
@@ -85,6 +85,7 @@ the others:
 | `lint` | `npm run lint`, `npm run prettier` | 24 |
 | `typecheck` | `npm run typecheck` | 24 |
 | `tests (node 24)`, `tests (node 26)` | `npm run tests:guardian` (unit, integration, feature) without the skipped packages | 24 and 26 |
+| `size` | `npm run tests:size`: each package against its competitors, min + gzip ([ADR 0016](../adr/en/0016-size-tests.md)), without the skipped packages | 24 |
 | `browser` | `npm run tests:browser` in Chromium, Firefox and WebKit, in the `mcr.microsoft.com/playwright` image of the version in `package-lock.json` | 24 |
 | `build` | `npm run pack:dry`: the package builds and the files npm would publish | 24 |
 

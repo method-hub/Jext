@@ -37,7 +37,7 @@
 │   ├── Browser/              # браузерные тесты между пакетами (Vitest + Playwright)
 │   └── support/              # общее окружение тестов: jsdom с fetch, сервер браузерных тестов
 ├── examples/                 # как пакеты работают вместе вместо стандартного API (пока пусто)
-├── vitest.config.ts          # unit, integration, feature, performance: по проекту Vitest на каждый
+├── vitest.config.ts          # unit, integration, feature, performance, size: по проекту Vitest на каждый
 ├── eslint.config.cjs         # flat config ESLint 9
 ├── .prettierrc.cjs, .editorconfig
 ├── commitlint.config.cjs
@@ -57,7 +57,7 @@ packages/<pkg>/
 ├── docs/{en,ru}/             # как устроен: README.md (обзор, главы) + файл на главу
 ├── examples/                 # уроки: одна задача через jext, fetch, XHR, axios, ky, ofetch (см. доки пакета)
 ├── src/
-├── tests/{Unit,Integration,Feature,Browser,Performance}/
+├── tests/{Unit,Integration,Feature,Browser,Performance,Size}/
 ├── package.json, tsconfig.json, vite.config.ts
 ```
 
@@ -101,8 +101,8 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 
 ## Тесты
 
-Видов тестов пять ([ADR 0005](../adr/ru/0005-test-taxonomy.md)), все на Vitest
-([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Четыре из них — проекты корневого `vitest.config.ts`, они идут в Node;
+Видов тестов шесть ([ADR 0005](../adr/ru/0005-test-taxonomy.md), [ADR 0016](../adr/ru/0016-size-tests.md)), все на
+Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Пять из них — проекты корневого `vitest.config.ts`, они идут в Node;
 у браузерных тестов свой конфиг.
 
 | Вид         | Конфиг                                    | Где ищет                                      |
@@ -112,6 +112,7 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 | Feature     | `vitest.config.ts`, проект `feature`      | `tests/Feature`, `packages/*/tests/Feature`   |
 | Browser     | `vitest.browser.config.ts`                | `tests/Browser`, `packages/*/tests/Browser`   |
 | Performance | `vitest.config.ts`, проект `performance`  | `packages/*/tests/Performance/*.perf.test.ts` |
+| Size        | `vitest.config.ts`, проект `size`         | `packages/*/tests/Size/**/*.size.test.ts`     |
 
 - **Unit**: одна функция или класс в изоляции. Только внутри пакетов.
 - **Integration**: пакет вместе с чем-то внешним. Для http это реальный запрос к локальному серверу на
@@ -142,6 +143,21 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
   unpkg. Локально `npx playwright install` один раз скачивает браузеры; `-- --project chromium` запускает один.
 - **Performance**: замеряет и логирует время, чтобы сравнивать версии. Не входит в `npm run tests` и никогда не
   валит CI: на общих раннерах замеры шумные.
+- **Size**: сколько пакет добавляет к приложению, рядом с конкурентами ([ADR 0016](../adr/ru/0016-size-tests.md)).
+  Size-тест собирает точку входа через esbuild так, как приложение собирает её для браузера (bundle, minify, ESM),
+  сжимает gzip с уровнем 9 и падает, если пакет не меньше конкурента. Пакет собирается из исходников через алиасы, а
+  каждый конкурент — из `node_modules` тем импортом, который написало бы приложение, так что сборка не нужна. Файл
+  выводит таблицу всех размеров, которые измерил. Размер точен на любом раннере, поэтому эти тесты валят CI (job
+  `size`) и входят в `npm run tests`; `npm run tests:size` запускает только их, `tests:size:http` — для одного пакета.
+
+  ```mermaid
+  flowchart LR
+      E["entry: export { http } from '@metapraxis/jext-http'"] --> B[esbuild<br/>bundle, minify, ESM, browser]
+      C["entry: export { default } from 'ky'"] --> B
+      B --> G[gzip level 9]
+      G --> X{"ours < theirs?"}
+      X -- no --> F[test fails, CI red]
+  ```
 
 Vitest сам компилирует TypeScript и ES-модули (ky, ofetch) через Vite, поэтому настроек трансформации у тестов нет.
 Тестовый файл импортирует `describe`, `it`, `expect` и `vi` из `'vitest'`; глобальных функций нет.

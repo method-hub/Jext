@@ -4,7 +4,7 @@
 
 - Status: accepted; the Browser runner superseded by [0009](0009-browser-tests-vitest.md), the Jest runner by
   [0010](0010-all-tests-vitest.md), the meaning of Feature by
-  [0014](0014-feature-tests-without-mocks.md)
+  [0014](0014-feature-tests-without-mocks.md); the type Size added by [0016](0016-size-tests.md)
 - Date: 2026-10-23
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Agent: Gemini

@@ -8,6 +8,7 @@
 | Feature | `tests/Feature/Http/Http.<case>.test.ts` | `http` целиком против `node:http`-сервера, запущенного в файле, без моков ([ADR 0014](../../../../.github/docs/adr/ru/0014-feature-tests-without-mocks.md)) |
 | Feature | `tests/Feature/Examples/Examples.<subject>.<case>.test.ts` | каждый урок из `examples/`: шесть вариантов против сервера уроков возвращают одно значение |
 | Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | настоящие запросы к серверу `node:http`, который файл поднимает в `beforeAll` ([ADR 0003](../../adr/ru/0003-local-test-server.md)); фикстуры лежат в `tests/Integration/__fixtures__` |
+| Size | `tests/Size/Http/Http.core.size.test.ts` | ядро (`http` без `fast-xml-parser`), собранное esbuild для браузера, минифицированное и сжатое gzip, меньше ky и axios; ofetch и размер с `fast-xml-parser` тест тоже выводит ([ADR 0016](../../../../.github/docs/adr/ru/0016-size-tests.md), [HTTP-NFR-01](../../spec/ru/quality/HTTP-NFR-01.md)) |
 
 Один файл это один сценарий. Рядом с позитивными лежат негативные кейсы: парсер не принимает чужой тип, `wrap`
 отклоняет битое тело (невалидный JSON или NDJSON, чужой boundary в multipart), поток SSE падает посередине,
@@ -16,4 +17,5 @@
 упала по таймауту, повторы закончились, вызывающий код отменил запрос во время паузы перед повтором, `http.sse()` получил статус
 ошибки, ответ не в формате потока событий или данные не в JSON, поток оборвался без переподключений или они
 закончились, хук бросил ошибку, один из вызывающих кодов общего запроса отменил его. Тесты `EventStream` используют
-заглушку `Streamer`. `npm run tests:http` запускает всё из корня.
+заглушку `Streamer`. `npm run tests:http` запускает всё из корня; `npm run tests:size:http` запускает size-тест и
+выводит все размеры, которые он измерил.

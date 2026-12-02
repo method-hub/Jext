@@ -37,7 +37,7 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 │   ├── Browser/              # browser tests across packages (Vitest + Playwright)
 │   └── support/              # shared test environment: jsdom with fetch, the browser test server
 ├── examples/                 # how the packages work together instead of the standard API (empty for now)
-├── vitest.config.ts          # unit, integration, feature, performance: one Vitest project each
+├── vitest.config.ts          # unit, integration, feature, performance, size: one Vitest project each
 ├── eslint.config.cjs         # ESLint 9 flat config
 ├── .prettierrc.cjs, .editorconfig
 ├── commitlint.config.cjs
@@ -57,7 +57,7 @@ packages/<pkg>/
 ├── docs/{en,ru}/             # how it is built: README.md (overview, chapters) + a file per chapter
 ├── examples/                 # lessons: one task with jext, fetch, XHR, axios, ky, ofetch (see the package docs)
 ├── src/
-├── tests/{Unit,Integration,Feature,Browser,Performance}/
+├── tests/{Unit,Integration,Feature,Browser,Performance,Size}/
 ├── package.json, tsconfig.json, vite.config.ts
 ```
 
@@ -103,8 +103,8 @@ its name, as its users do, works without a build: the lessons in `packages/http/
 
 ## Tests
 
-There are five test types ([ADR 0005](../adr/en/0005-test-taxonomy.md)), all on Vitest
-([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Four are projects of the root `vitest.config.ts` and run in Node;
+There are six test types ([ADR 0005](../adr/en/0005-test-taxonomy.md), [ADR 0016](../adr/en/0016-size-tests.md)), all on
+Vitest ([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Five are projects of the root `vitest.config.ts` and run in Node;
 browser tests have their own config.
 
 | Type        | Config                                    | Looks in                                      |
@@ -114,6 +114,7 @@ browser tests have their own config.
 | Feature     | `vitest.config.ts`, project `feature`     | `tests/Feature`, `packages/*/tests/Feature`   |
 | Browser     | `vitest.browser.config.ts`                | `tests/Browser`, `packages/*/tests/Browser`   |
 | Performance | `vitest.config.ts`, project `performance` | `packages/*/tests/Performance/*.perf.test.ts` |
+| Size        | `vitest.config.ts`, project `size`        | `packages/*/tests/Size/**/*.size.test.ts`     |
 
 - **Unit**: one function or class in isolation. Only inside packages.
 - **Integration**: a package against something outside the code. For http that is a real request to a local
@@ -143,6 +144,22 @@ browser tests have their own config.
   unpkg serves it. Locally `npx playwright install` downloads the browsers once; `-- --project chromium` runs one.
 - **Performance**: measures and logs timings to compare versions. Not part of `npm run tests` and never a CI
   gate, because timings on shared runners are noisy.
+- **Size**: how much a package adds to an app, next to its competitors
+  ([ADR 0016](../adr/en/0016-size-tests.md)). A size test bundles an entry with esbuild the way an app does for the
+  browser (bundle, minify, ESM), gzips it at level 9 and fails when the package is not smaller than the competitor.
+  The package is built from source through its aliases, each competitor from `node_modules` with the import an app
+  would write, so no build is needed. The file logs every size it measured as a table. A size is exact on any
+  runner, so these tests gate CI (job `size`) and are part of `npm run tests`; `npm run tests:size` runs them alone,
+  `tests:size:http` for one package.
+
+  ```mermaid
+  flowchart LR
+      E["entry: export { http } from '@metapraxis/jext-http'"] --> B[esbuild<br/>bundle, minify, ESM, browser]
+      C["entry: export { default } from 'ky'"] --> B
+      B --> G[gzip level 9]
+      G --> X{"ours < theirs?"}
+      X -- no --> F[test fails, CI red]
+  ```
 
 Vitest compiles TypeScript and ES modules (ky, ofetch) through Vite, so tests need no transform settings. A test file
 imports `describe`, `it`, `expect` and `vi` from `'vitest'`; there are no globals. `npm run tests:guardian` runs the

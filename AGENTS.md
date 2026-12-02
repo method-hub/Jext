@@ -214,6 +214,19 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 - Copy `.github/docs/adr/0000-template.md`, keep it to one page, add the ADR to the index (`README.md`) of its
   folder. Accepted ADRs are not edited: a new ADR supersedes the old one, which gets `Superseded by …`.
 
+## Branches and pull requests
+
+ADR: `.github/docs/adr/0011-develop-and-main-branches.md`; the steps: `.github/docs/en/RELEASING.md`.
+
+- `develop` is the default branch and collects all work. `main` holds only released code: it receives only the pull
+  request `develop` → `main`, and pushing to it publishes to npm and deploys the site.
+- Start every task on a fresh short-lived branch from the latest `develop` (`git fetch origin develop`), named
+  `<type>/<scope>-<task>` (`feat/http-retry-jitter`, `docs/repo-skills-readme`), unless your harness names the branch.
+  Open the pull request against `develop`, never against `main`, and write its title as a Conventional Commit: it is
+  squash-merged and the title becomes the commit.
+- Never push to `develop` or `main` directly, never open or merge the pull request `develop` → `main` and never merge
+  the release pull request "chore(main): release packages": releasing is the maintainer's call.
+
 ## Commits and changes
 
 - Conventional Commits, checked by commitlint. Types: `feat fix docs style refactor test chore ci perf`.
@@ -224,7 +237,8 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 
 ## Versions and releases
 
-How it works step by step: `.github/docs/en/RELEASING.md`; the decision: `.github/docs/adr/0008-versioning-and-releases.md`.
+How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.github/docs/adr/0008-versioning-and-releases.md`,
+`.github/docs/adr/0011-develop-and-main-branches.md`.
 
 - Every user-visible change comes with a changeset in the same pull request: `npm run changeset`, or write
   `.changeset/<short-name>.md` by hand (front matter `'@metapraxis/jext-http': patch`, then one line for the

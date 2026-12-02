@@ -238,8 +238,9 @@ flowchart LR
 - `commitlint` enforces Conventional Commits with the type and scope lists in `commitlint.config.cjs`.
 - `tests:guardian` is unit + integration + feature: fast enough for every push.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, tests, `pack:dry`) and `docs.yml` (site build) run on
-  pushes and pull requests to `main`; on `main`, `docs.yml` also deploys the site to Pages and `release.yml` opens the
-  release pull request or publishes to npm. Details: [RELEASING.md](RELEASING.md).
+  pushes and pull requests to `develop` and `main`. On `develop`, `release.yml` opens the release pull request; on
+  `main`, it publishes to npm and `docs.yml` deploys the site to Pages. Branches: work goes to `develop`, releases to
+  `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). Details: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

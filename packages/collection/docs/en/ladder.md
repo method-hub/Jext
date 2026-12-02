@@ -20,12 +20,24 @@ classDiagram
         +transform(callback) W
         +up(calls) ArrayExtensions
         +chain(steps) unknown
+        +pipe(steps) Wrapped
+        +fork(calls) ObjectExtensions
+        +is(predicate) BooleanExtensions
+        +assert(predicate, error) W
+        +catch(handler) W
+        +result() Result
+        +whenEmpty(step) W
+        +whenNotEmpty(step) W
+        +otherwise(fallback) W
         #self()* W
+        #blank()* boolean
         #wrapAny(value)* unknown
+        #failed(error) Failure
     }
     class ArrayPipeline~T~ {
         +mutable() ArrayExtensions
         +immutable() ArrayExtensions
+        #blank() boolean
         #edit(change) ArrayExtensions
         #wrap(array, inPlace)* ArrayExtensions
     }
@@ -62,10 +74,10 @@ From bottom to top:
 
 | Layer           | File                       | Holds                                                                        |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `Value`         | `src/Value.ts`             | The value, `get()` and `value`                                               |
-| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` for every type |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | The typed `wrap()` and the methods only that type has (Array: `mutable`, `immutable`) |
-| `<T>Root`       | `src/<T>/<T>Root.ts`       | Conversions: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…            |
+| `Value`         | `src/Value.ts`             | The value, `get()`, `value` and `toJSON()`                                   |
+| `Pipeline`      | `src/Pipeline.ts`          | For every type: conditionals, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, the error model (`assert`, `catch`, `result`) |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | The typed `wrap()`, `blank()` (what "empty" means for the type) and the methods only that type has (Array: `mutable`, `immutable`) |
+| `<T>Root`       | `src/<T>/<T>Root.ts`       | Conversions: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…, and `[Symbol.iterator]` where there are items |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Native methods of the type that return a wrapper                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Jext methods; the only concrete class, the one `collection()` returns        |
 
@@ -76,6 +88,7 @@ layers with their own methods:
 | --------------------- | ---------------------------------------------------------- | ------------------------ | ----------------------- |
 | `ArrayExtensions<T>`  | `toString`, `toJson`, `toXML`, `toObject`, `toSet`         | `map`, `filter`          | `after`, `extract`      |
 | `NumberExtensions`    | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject`   | `toFixed`, `toPrecision` | `clamp`, `inRange`      |
+| `BooleanExtensions`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | — (none in `Boolean.prototype`) | `and`, `or`, `xor`, `not`, `choose` |
 | `StringExtensions`    | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | `trim`, `split`          | `capitalize`, `palindrome` |
 | `ObjectExtensions<T>` | `toString`, `toJson`, `toXML`, `toArray`, `toMap`          | `keys`, `entries`        | `pick`, `omit`          |
 | `SetExtensions<T>`    | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |

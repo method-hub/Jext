@@ -5,7 +5,7 @@ describe('NumberRoot.toBoolean should return false', () => {
     it('when the number is NaN', () => {
         const sut = NumberExtensions.of(Number.NaN);
 
-        const result = sut.toBoolean();
+        const result = sut.toBoolean().get();
 
         expect(result).toEqual(false);
     });

@@ -52,4 +52,21 @@ export default class Value<T> {
     public get(): T {
         return this.source;
     }
+
+    /**
+     * @summary Gives `JSON.stringify` the value instead of the wrapper.
+     *
+     * @description Lets a wrapper go straight into `JSON.stringify` or a request body. Sets and maps override it,
+     * because `JSON.stringify` writes them as `{}`.
+     *
+     * @returns The value to serialize.
+     *
+     * @example
+     * JSON.stringify({ ids: collection([1, 2]) }); // '{"ids":[1,2]}'
+     *
+     * @see tests/Unit/Value
+     */
+    public toJSON(): unknown {
+        return this.get();
+    }
 }

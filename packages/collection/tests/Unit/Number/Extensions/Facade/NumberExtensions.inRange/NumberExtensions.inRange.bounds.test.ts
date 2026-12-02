@@ -5,7 +5,7 @@ describe('NumberExtensions.inRange should include both bounds', () => {
     it('when the number equals a bound', () => {
         const sut = NumberExtensions.of(10);
 
-        const result = sut.inRange(1, 10);
+        const result = sut.inRange(1, 10).get();
 
         expect(result).toEqual(true);
     });

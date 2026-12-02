@@ -25,6 +25,18 @@ collection([3, 1, 2])
 | `cond(cases, otherwise?)`       | the step of the first `[condition, step]` pair that holds | `otherwise(self)`, or the same instance without it |
 | `chain(...steps)`               | always, 1 to 5 steps in order; may return anything       | —                         |
 | `tap(logger)`                   | `logger(value)` for a side effect                         | always the same instance  |
+| `whenEmpty(step)`               | `step` when the value is empty                            | the same instance         |
+| `whenNotEmpty(step)`            | `step` when the value is not empty                        | the same instance         |
+| `otherwise(fallback)`           | a wrapper of `fallback` when the value is empty           | the same instance         |
+
+"Empty" is `blank()`, which every `<T>Pipeline` implements: no elements for an array, a set and a map, no own keys
+for an object, `''` for a string (spaces are content: write `.trim().whenEmpty(…)`), `NaN` for a number; a boolean is
+never empty.
+
+```ts
+collection(tags).filter(Boolean).otherwise(['untagged']).toString(', ');
+collection<string>([]).whenEmpty((self) => self.push('guest')).get(); // ['guest']
+```
 
 ```mermaid
 flowchart LR

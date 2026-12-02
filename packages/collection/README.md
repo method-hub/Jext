@@ -2,7 +2,7 @@
 
 [Русская версия](RUADME.md)
 
-`collection(value)` wraps an array, string, number, object, `Set` or `Map` into a typed chainable object. Array writes use copy-on-write by default.
+`collection(value)` wraps an array, string, number, boolean, object, `Set` or `Map` into a typed chainable object. Array writes use copy-on-write by default.
 
 ```ts
 import collection from '@metapraxis/jext-collection';
@@ -48,12 +48,40 @@ The Array functions can be imported individually from the package, for example v
 | -------- | --------------------------------------------- | -------------------------------------------------------- |
 | `Array`  | `push`, `map`, `filter`, `chunk`, `groupBy`           | `toString`, `toJson`, `toXML`, `toObject`, `toSet`       |
 | `Number` | `clamp`, `inRange`, `toFixed`, `toPrecision`  | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject` |
+| `Boolean` | `and`, `or`, `xor`, `not`, `choose`         | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `String` | `capitalize`, `palindrome`, `trim`, `split`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `Object` | `pick`, `omit`, `keys`, `entries`             | `toString`, `toJson`, `toXML`, `toArray`, `toMap`        |
 | `Set`    | `map`, `filter`, `add`, `has`                 | `toString`, `toJson`, `toXML`, `toArray`                 |
 | `Map`    | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
 
-Every type also has `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` and `cond`.
+Every type also has `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `tap`, `when`, `unless`, `alt`, `cond`,
+`whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `catch` and `result`. A check (`is`, `every`, `has`, `inRange`…)
+returns a `BooleanExtensions`, so the chain goes on; read the answer with `get()`, because a wrapper in `if (…)` is
+always true. `pipe` plugs in ordinary functions, `fork` computes named results:
+
+```ts
+collection([1, 2, 3, 4])
+    .pipe((list) => list.filter((n) => n % 2 === 0), (list) => list.length) // NumberExtensions
+    .is((count) => count > 1)
+    .choose('many', 'few')
+    .get(); // 'many'
+
+if (collection(list).is((items) => items.length > 0).get()) { … } // .get() reads the boolean
+```
+
+A callback that throws does not break the chain in the middle: the error travels on to `catch`, `result()` or the
+end of the chain ([errors](docs/en/errors.md)):
+
+```ts
+collection(['1', 'x'])
+    .map((text) => parse(text)) // throws on 'x'
+    .catch(() => [0])
+    .get(); // [0]
+
+collection('{bad').pipe(JSON.parse).result(); // { data: null, error: SyntaxError }
+```
+
+Wrappers go straight into `JSON.stringify`, `for…of` and spread: `JSON.stringify({ tags: collection(set) })`.
 
 - How it works and what each method returns: [docs/en/README.md](docs/en/README.md)
 - Decisions: [adr/](adr/en/README.md)

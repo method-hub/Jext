@@ -38,7 +38,11 @@ export default class MapExtensions<K, V> extends MapPrototype<K, V> {
      * collection(new Map([['a', 1]])).mapValues((n) => n * 10).get(); // Map { a => 10 }
      */
     public mapValues<U>(callback: (value: V, key: K) => U): MapExtensions<K, U> {
-        return new MapExtensions<K, U>(mapValues(this.value, callback));
+        try {
+            return new MapExtensions<K, U>(mapValues(this.value, callback));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -51,7 +55,11 @@ export default class MapExtensions<K, V> extends MapPrototype<K, V> {
      * collection(new Map([['a', 1], ['b', 2]])).filter((n) => n > 1).get(); // Map { b => 2 }
      */
     public filter(predicate: (value: V, key: K) => boolean): MapExtensions<K, V> {
-        return new MapExtensions<K, V>(filter(this.value, predicate));
+        try {
+            return new MapExtensions<K, V>(filter(this.value, predicate));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /** @inheritDoc */

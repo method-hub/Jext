@@ -1,6 +1,7 @@
 import { clamp, inRange } from '@Collection/Number/extensions';
 import NumberPrototype from '@Collection/Number/NumberPrototype';
 import wrapAny from '@Collection/Abstracts/wrapAny';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 
 /**
  * @summary The number wrapper that `collection()` returns.
@@ -45,14 +46,14 @@ export default class NumberExtensions extends NumberPrototype {
      *
      * @param min - The lower bound, inclusive.
      * @param max - The upper bound, inclusive.
-     * @returns `true` when `min <= value <= max`.
+     * @returns A boolean wrapper, `true` when `min <= value <= max`.
      * @throws RangeError when `min` is greater than `max`.
      *
      * @example
-     * collection(5).inRange(1, 10); // true
+     * collection(5).inRange(1, 10).get(); // true
      */
-    public inRange(min: number, max: number): boolean {
-        return inRange(this.value, min, max);
+    public inRange(min: number, max: number): BooleanExtensions {
+        return new BooleanExtensions(inRange(this.value, min, max));
     }
 
     /** @inheritDoc */

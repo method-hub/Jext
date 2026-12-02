@@ -4,19 +4,24 @@
 
 ## Преобразования (`<T>Root`) и XML-сериализатор
 
-| Метод                  | Array                     | Number                | String               | Object               | Set                  | Map                         |
-| ---------------------- | ------------------------- | --------------------- | -------------------- | -------------------- | -------------------- | --------------------------- |
-| `toString(…)`          | join, `', '`              | основание, 10         | сама строка          | `key: value`, `', '` | join, `', '`         | `key: value`, `', '`        |
-| `toJson()`             | `JSON.stringify`          | `JSON.stringify`      | строка в кавычках    | `JSON.stringify`     | как массив           | как объект                  |
-| `toXML(…)`             | `<items><item>`           | —                     | `<value>`            | `<object><key>`      | `<items><item>`      | `<map><key>`                |
-| `toArray()`            | —                         | `[value]`             | символы              | значения             | значения             | пары `[key, value]`         |
-| `toObject()`           | `{ 0: a, 1: b }`          | `{ value }`           | —                    | —                    | —                    | свойства `String(key)`      |
-| другое                 | `toSet()`                 | `toBoolean()`         | `toNumber()`         | `toMap()`            | —                    | —                           |
+| Метод                  | Array                     | Number                | String               | Object               | Set                  | Map                         | Boolean          |
+| ---------------------- | ------------------------- | --------------------- | -------------------- | -------------------- | -------------------- | --------------------------- | ---------------- |
+| `toString(…)`          | join, `', '`              | основание, 10         | сама строка          | `key: value`, `', '` | join, `', '`         | `key: value`, `', '`        | `'true'`         |
+| `toJson()`             | `JSON.stringify`          | `JSON.stringify`      | строка в кавычках    | `JSON.stringify`     | как массив           | как объект                  | `'true'`         |
+| `toJSON()`             | сам массив                | само число            | сама строка          | сам объект           | массив               | обычный объект              | сам boolean      |
+| `toXML(…)`             | `<items><item>`           | —                     | `<value>`            | `<object><key>`      | `<items><item>`      | `<map><key>`                | `<value>`        |
+| `toArray()`            | —                         | `[value]`             | символы              | значения             | значения             | пары `[key, value]`         | `[value]`        |
+| `toObject()`           | `{ 0: a, 1: b }`          | `{ value }`           | —                    | —                    | —                    | свойства `String(key)`      | —                |
+| `[Symbol.iterator]`    | элементы                  | —                     | кодовые точки        | пары `[key, value]`  | значения             | пары `[key, value]`         | —                |
+| другое                 | `toSet()`                 | `toBoolean()`         | `toNumber()`         | `toMap()`            | —                    | —                           | `toNumber()`     |
 
-Текст и boolean возвращаются сырыми; массивы, объекты, Set и Map приходят обёртками, так что цепочка продолжается:
+Текст возвращается сырым; массивы, объекты, Set, Map, числа и boolean приходят обёртками, так что цепочка
+продолжается. `toJSON()` позволяет передать обёртку прямо в `JSON.stringify`, а итератор в `for…of` и spread:
 
 ```ts
 collection(['a', 'b']).toObject().toMap().toArray().map(([key, item]) => `${key}=${item}`).get(); // ['0=a', '1=b']
+JSON.stringify({ tags: collection(new Set(['a'])) }); // '{"tags":["a"]}'
+[...collection(new Map([['a', 1]]))]; // [['a', 1]]
 ```
 
 Детали, которые легко упустить:
@@ -62,6 +67,8 @@ flowchart LR
     OE["ObjectExtensions"]
     STE["SetExtensions"]
     ME["MapExtensions"]
+    BE["BooleanExtensions"]
+    ANY["any wrapper"]
     R[["raw value<br/>(end of chain)"]]
     AE -- toObject --> OE
     AE -- toSet --> STE
@@ -75,8 +82,50 @@ flowchart LR
     STE -- "toArray, up" --> AE
     ME -- "toArray, up" --> AE
     ME -- toObject --> OE
-    AE & NE & SE & OE & STE & ME -- "get, toString, toJson, toXML, …" --> R
+    NE -- toBoolean --> BE
+    BE -- toNumber --> NE
+    BE -- toArray --> AE
+    BE -- choose --> ANY
+    AE & NE & SE & OE & STE & ME -- "is, every, has, inRange, …" --> BE
+    AE & NE & SE & OE & STE & ME & BE -- fork --> OE
+    AE & NE & SE & OE & STE & ME & BE -- pipe --> ANY
+    AE & NE & SE & OE & STE & ME & BE -- "get, toString, toJson, toXML, result, …" --> R
+```
+
+## Смена типа внутри цепочки: `pipe`, `fork`, `is`
+
+`pipe(...steps)` принимает от одной до восьми обычных функций: из этого пакета, из lodash или свои. Каждая получает
+предыдущий результат, а последний результат получает ту обёртку, которую дал бы ему `collection()` (какую именно,
+говорит тип `Wrapped<R>` в `src/Abstracts/Wrapped.ts`). Значение не копируется, поэтому функции не должны его менять.
+
+```ts
+const sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
+
+collection([1, 2, 3, 4])
+    .pipe((list) => list.filter((n) => n % 2 === 0), sum) // NumberExtensions
+    .clamp(0, 5)
+    .get(); // 5
+```
+
+`fork({ name: callback })` это `up` с именами: `ObjectExtensions`, поля которого сохраняют типы своих callback'ов.
+`is(predicate)` отвечает на вопрос обёрткой `BooleanExtensions`, которая продолжается через `and`, `or`, `not` или
+`choose`:
+
+```ts
+collection(orders)
+    .fork({ count: (list) => list.length, total: (list) => sum(list.map((order) => order.price)) })
+    .is((summary) => summary.total > 100)
+    .choose('big', 'small')
+    .get(); // 'big' или 'small'
+```
+
+Обёртка это объект, а объект всегда истинный. `if (collection(list).is(isEmpty))` всегда `true`, даже для пустого
+списка; сначала прочитайте boolean через `get()`:
+
+```ts
+if (collection(list).is((items) => items.length > 0)) { … }       // всегда true
+if (collection(list).is((items) => items.length > 0).get()) { … } // правильно
 ```
 
 Каждый тип также возвращает новые экземпляры себя (`map`, `filter`, `after`, `clamp`, `trim`, `pick`, `add`, `set`,
-`mapValues`, `transform`, `chain`…), см. [таблицу возвращаемых значений](returns.md).
+`mapValues`, `transform`, `otherwise`…), см. [таблицу возвращаемых значений](returns.md).

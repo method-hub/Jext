@@ -4,7 +4,7 @@
 
 `MUST` · `done`
 
-The Array wrapper offers native operations and Jext extensions. Operations that compute an array return its wrapper. Element lookups return the element or `undefined`. Predicates return booleans. Standalone extensions return native values and preserve their input.
+The Array wrapper offers native operations and Jext extensions. Operations that compute an array return its wrapper. Element lookups return the element or `undefined`. Checks return a `BooleanExtensions` (COL-PIPE-01). Standalone extensions return native values and preserve their input.
 
 `same` compares corresponding positions using SameValueZero. `equal` compares nested values structurally and handles cycles. Both distinguish holes from explicit `undefined`. `zip` and `zipWith` use the longest input and supply `undefined` at missing positions.
 
@@ -16,7 +16,7 @@ The Array wrapper offers native operations and Jext extensions. Operations that 
 | `partition`, `splitAt` | [`ArrayExtensions`, `ArrayExtensions`] |
 | `sum`, `avg`, `median`, `min`, `max`, `sumBy`, `avgBy` | `number` |
 | `groupBy`, `keyBy`, `tally`, `tallyBy` | `Map` |
-| `empty`, `equal`, `same` | `boolean` |
+| `empty`, `equal`, `same` | `BooleanExtensions` |
 | `first`, `last`, `minBy`, `maxBy`, `findMap`, `random` | `T \| undefined` |
 
 ### ArrayPrototype
@@ -27,7 +27,7 @@ The Array wrapper offers native operations and Jext extensions. Operations that 
 | `push`, `unshift`, `pop`, `shift`, `splice`, `fill`, `copyWithin`, `reverse`, `sort` | `ArrayExtensions<T>` |
 | `at`, `find`, `findLast` | `T \| undefined` |
 | `findIndex`, `findLastIndex`, `indexOf`, `lastIndexOf` | `number` |
-| `every`, `some`, `includes` | `boolean` |
+| `every`, `some`, `includes` | `BooleanExtensions` |
 | `entries`, `keys`, `values` | `IterableIterator` |
 | `join` | `string` |
 | `reduce`, `reduceRight` | Accumulator |

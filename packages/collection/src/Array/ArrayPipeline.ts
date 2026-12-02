@@ -80,6 +80,15 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
     }
 
     /**
+     * @summary Says whether the value is empty: an array is empty when it has no elements.
+     *
+     * @returns `true` for `[]`.
+     */
+    protected blank(): boolean {
+        return this.value.length === 0;
+    }
+
+    /**
      * @summary Wraps an array into the concrete array wrapper.
      *
      * @param array - The array to wrap.

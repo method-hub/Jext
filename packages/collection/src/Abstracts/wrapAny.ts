@@ -1,10 +1,12 @@
 import ArrayExtensions from '@Collection/Array/ArrayExtensions';
+import Failure from '@Collection/Abstracts/Failure';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 import MapExtensions from '@Collection/Map/MapExtensions';
 import NumberExtensions from '@Collection/Number/NumberExtensions';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
 import SetExtensions from '@Collection/Set/SetExtensions';
 import StringExtensions from '@Collection/String/StringExtensions';
-import { isArray, isMap, isNumber, isObject, isSet, isString } from '@Collection/types';
+import { isArray, isBoolean, isMap, isNumber, isObject, isSet, isString } from '@Collection/types';
 
 /**
  * @summary Picks the wrapper for a value by its runtime type.
@@ -15,7 +17,7 @@ import { isArray, isMap, isNumber, isObject, isSet, isString } from '@Collection
  * cycle with the wrapper classes is safe once any `<T>Extensions` or `index.ts` is loaded.
  *
  * @param value - The value to wrap.
- * @returns The matching wrapper, or `undefined` for a value of another type (boolean, `null`, bigint…).
+ * @returns The matching wrapper, or `undefined` for a value of another type (`null`, a function, a bigint…).
  *
  * @example
  * wrapAny([1, 2]); // ArrayExtensions<number>
@@ -35,6 +37,10 @@ export default function wrapAny(value: unknown): unknown {
         return new NumberExtensions(value);
     }
 
+    if (isBoolean(value)) {
+        return new BooleanExtensions(value);
+    }
+
     if (isSet(value)) {
         return new SetExtensions(value);
     }
@@ -47,3 +53,16 @@ export default function wrapAny(value: unknown): unknown {
         return new ObjectExtensions(value);
     }
 }
+
+Failure.install(
+    () => [
+        ArrayExtensions,
+        BooleanExtensions,
+        MapExtensions,
+        NumberExtensions,
+        ObjectExtensions,
+        SetExtensions,
+        StringExtensions,
+    ],
+    wrapAny
+);

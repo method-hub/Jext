@@ -9,10 +9,10 @@ the same five-layer ladder in `src/<Type>/`:
 
 | Layer           | File               | Holds                                                                             |
 | --------------- | ------------------ | --------------------------------------------------------------------------------- |
-| `Value`         | `src/Value.ts`     | The wrapped value, `get()` / `value`                                              |
-| `Pipeline<T,W>` | `src/Pipeline.ts`  | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` for every type |
-| `<T>Pipeline`   | `<T>Pipeline.ts`   | Abstract typed `wrap()`; methods only that type has                               |
-| `<T>Root`       | `<T>Root.ts`       | Conversions to other types (`toString`, `toArray`, …)                             |
+| `Value`         | `src/Value.ts`     | The wrapped value, `get()` / `value`, `toJSON()`                                  |
+| `Pipeline<T,W>` | `src/Pipeline.ts`  | For every type: conditionals, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `catch`, `result` |
+| `<T>Pipeline`   | `<T>Pipeline.ts`   | Abstract typed `wrap()`, `blank()` (what empty means); methods only that type has |
+| `<T>Root`       | `<T>Root.ts`       | Conversions to other types (`toString`, `toArray`, …), `[Symbol.iterator]`        |
 | `<T>Prototype`  | `<T>Prototype.ts`  | Wrappers over native prototype methods (`map`, …)                                 |
 | `<T>Extensions` | `<T>Extensions.ts` | Jext methods; the class `collection()` returns                                    |
 
@@ -27,18 +27,24 @@ and `wrapAny(value)` (any wrapper, through `src/Abstracts/wrapAny.ts`, the same 
 below never import their own Extensions at runtime ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md),
 [ADR 0004](adr/en/0004-shared-pipeline-methods.md)).
 
-Wired into `collection()`: Array, String, Number, Object, Set, Map. Other types (Bigint, Date, Json, RegExp, Symbol,
+Wired into `collection()`: Array, String, Number, Boolean, Set, Map, Object ([ADR 0005](adr/en/0005-boolean-wrapper.md)). Other types (Bigint, Date, Json, RegExp, Symbol,
 WeakMap, WeakSet, Math) were removed and come back only after discussion.
 
 ## Rules
 
 - A method returns one of: a new instance of the same wrapper, `this` (for `tap`, unmatched conditionals, and Array writes in mutable mode), another wrapper, or a raw value. Keep the return table in `docs/` in sync.
+- A check returns `BooleanExtensions`, never a raw `boolean` ([ADR 0005](adr/en/0005-boolean-wrapper.md)).
+- A method that runs a callback and returns a wrapper catches what the callback throws and returns
+  `this.failed(error)`, a failed chain (`src/Abstracts/Failure.ts`, [ADR 0006](adr/en/0006-errors-travel-the-chain.md)).
+  A new method whose return type is not a wrapper goes into `TERMINAL_NAMES`; the test in
+  `tests/Unit/Abstracts/Failure/terminals` fails to compile until it does.
 - Never change the value passed to `collection()`. Copy before writing by default. An Array write goes through
   `ArrayPipeline.edit`, which writes to the wrapper's own array in mutable mode (`mutable()` made that copy) and to a
   copy otherwise. Exactly one layer copies: a function in `extensions/` that already builds a new value is not wrapped
   in another copy.
 - Conditions receive the raw value, steps (`when`, `unless`, `alt`, `cond`, `chain`) receive the wrapper. A step
-  returns the same wrapper type; only `chain`, `up` and `<T>Root` conversions change the type.
+  returns the same wrapper type; only `chain`, `up`, `pipe`, `fork`, `is`, checks and `<T>Root` conversions change
+  the type.
 - A lower layer imports its own `<T>Extensions` with `import type` only. Wrappers of other types are runtime
   imports, which form a cycle across types: start loading from `index.ts` or a `<T>Extensions` file, never from an
   abstract layer (`tests/Feature/Imports` guards this).

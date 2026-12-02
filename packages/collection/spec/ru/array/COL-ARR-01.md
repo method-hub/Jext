@@ -4,7 +4,7 @@
 
 `MUST` · `сделано`
 
-Обёртка массива предоставляет стандартные операции и расширения Jext. Операции, вычисляющие массив, возвращают его обёртку. Поиск возвращает элемент или `undefined`, проверки — булево значение. Отдельные функции возвращают нативные значения и сохраняют входной массив.
+Обёртка массива предоставляет стандартные операции и расширения Jext. Операции, вычисляющие массив, возвращают его обёртку. Поиск возвращает элемент или `undefined`, проверки возвращают `BooleanExtensions` (COL-PIPE-01). Отдельные функции возвращают нативные значения и сохраняют входной массив.
 
 `same` сравнивает позиции по правилу SameValueZero. `equal` сравнивает структуру вложенных значений и обрабатывает циклы. Обе операции отличают пропуск от явного `undefined`. `zip` и `zipWith` ориентируются на самый длинный вход и подставляют `undefined` в пропуски.
 
@@ -16,7 +16,7 @@
 | `partition`, `splitAt` | [`ArrayExtensions`, `ArrayExtensions`] |
 | `sum`, `avg`, `median`, `min`, `max`, `sumBy`, `avgBy` | `number` |
 | `groupBy`, `keyBy`, `tally`, `tallyBy` | `Map` |
-| `empty`, `equal`, `same` | `boolean` |
+| `empty`, `equal`, `same` | `BooleanExtensions` |
 | `first`, `last`, `minBy`, `maxBy`, `findMap`, `random` | `T \| undefined` |
 
 ### ArrayPrototype
@@ -27,7 +27,7 @@
 | `push`, `unshift`, `pop`, `shift`, `splice`, `fill`, `copyWithin`, `reverse`, `sort` | `ArrayExtensions<T>` |
 | `at`, `find`, `findLast` | `T \| undefined` |
 | `findIndex`, `findLastIndex`, `indexOf`, `lastIndexOf` | `number` |
-| `every`, `some`, `includes` | `boolean` |
+| `every`, `some`, `includes` | `BooleanExtensions` |
 | `entries`, `keys`, `values` | `IterableIterator` |
 | `join` | `string` |
 | `reduce`, `reduceRight` | Аккумулятор |

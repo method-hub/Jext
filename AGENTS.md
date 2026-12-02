@@ -97,7 +97,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Performance tests                     | `packages/<pkg>/tests/Performance/*.perf.test.ts`                  |
 | Shared test environment               | `tests/support` (jsdom with fetch, the browser test server; no test helpers) |
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
-| Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`                      |
+| Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/`: `README.md` (overview, list of chapters) + one file per chapter; collection still has one `ARCHITECTURE.md` |
 | Package decisions (ADR)               | `packages/<pkg>/adr/{en,ru}/NNNN-title.md` (same file name in both) |
 | Package specification (requirements)  | `packages/<pkg>/spec/{en,ru}/<area>/<PKG>-<AREA>-NN.md`, indexes in `README.md` |
 | Lessons (one task, six tools)         | `packages/<pkg>/examples/NN.<subject>.<case>/{jext,fetch,xhr,axios,ky,ofetch}.ts`, `en.md`, `ru.md` |
@@ -150,7 +150,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 - Do not change public method names or return types without an ADR.
 
 Before touching a package, read in this order: its `AGENTS.md`; `spec/en/` (what it must do: the requirements of the
-area you change); `docs/en/ARCHITECTURE.md` (how it is built); `adr/en/` (why, when you change a decision);
+area you change); `docs/en/README.md` and the chapter you change (how it is built); `adr/en/` (why, when you change a decision);
 `README.md` and `examples/` (how people use it).
 
 ## Tests
@@ -213,24 +213,24 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
   Agent files (`AGENTS.md`, `packages/<pkg>/AGENTS.md`, `.cursor/rules/`) are English only.
 - Diagrams are Mermaid code blocks with class and method names exactly as in code, identical in both languages.
 - The documentation site is built from these files, so the source is the only place to edit: `README.md` and
-  generated JSDoc become `/api/<pkg>/`, `RUADME.md` becomes `/ru/api/<pkg>/`, `docs/{en,ru}/ARCHITECTURE.md` and
+  generated JSDoc become `/api/<pkg>/`, `RUADME.md` becomes `/ru/api/<pkg>/`, `docs/{en,ru}/` (one page per chapter) and
   `adr/` become `/dev/<pkg>/`, `.github/docs/` becomes the home page and `/dev/repo/`. Link between docs with
   relative paths to files (`../adr/en/README.md`; a Russian document links to `adr/ru/`); the site turns them into
   routes and fails the build on a dead one.
   The API reference exists in English only. How it works: `.github/docs/en/ARCHITECTURE.md#documentation-site`.
 - A package appears on the site when it is listed in `website/site.config.mjs` and has `index.ts`, `README.md`,
-  `RUADME.md`, `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` and `spec/{en,ru}/README.md`.
+  `RUADME.md`, `docs/{en,ru}/README.md`, `adr/{en,ru}/README.md` and `spec/{en,ru}/README.md`.
   `packages/collection` is not on the site yet.
 - Lessons (`packages/<pkg>/examples/`) become `/api/<pkg>/guide/`: the line `<!-- @variants -->` of `en.md` /
   `ru.md` turns into six tabs. Every variant returns the same value, checked by the lesson's feature test; a claim
   about another tool in a lesson text must be checked against its documentation or source. How lessons work:
-  `packages/http/docs/en/ARCHITECTURE.md#lessons-examples`.
+  `packages/http/docs/en/lessons.md`.
 - After a change to code or docs, `npm run docs:build` must pass: TypeDoc fails on an exported type that is not
   exported from `index.ts`, on a broken `{@link}` and on a public member without a comment.
 - **If you change an architectural concept** (class hierarchy, the parser chain, how packages fit together,
-  aliases, test layout, build), update the matching `ARCHITECTURE.md` in the same change, in both languages:
-  `.github/docs/{en,ru}/ARCHITECTURE.md` for the repository, `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md` for a
-  package.
+  aliases, test layout, build), update the matching architecture docs in the same change, in both languages:
+  `.github/docs/{en,ru}/ARCHITECTURE.md` for the repository, the chapter in `packages/<pkg>/docs/{en,ru}/` for a
+  package (a new subject gets a new chapter and a line in the list of `docs/{en,ru}/README.md`).
 
 ## Specifications
 

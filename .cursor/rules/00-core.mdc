@@ -5,7 +5,7 @@ alwaysApply: true
 
 - `AGENTS.md` in the repository root is the source of truth. Read it before the first change; do not copy its
   content into Cursor rules.
-- Package specifics: `packages/<pkg>/AGENTS.md` and `packages/<pkg>/docs/en/ARCHITECTURE.md`.
+- Package specifics: `packages/<pkg>/AGENTS.md` and `packages/<pkg>/docs/en/` (`README.md`, then the chapter you change).
 - Answer the user in the language they write in. Code, comments, commit messages and agent files are English.
 - Do not add runtime dependencies without an ADR.
 - Work inside one scope (`scopes.yaml`, the scope of the pull request title): never edit another package or a

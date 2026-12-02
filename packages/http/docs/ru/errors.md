@@ -1,0 +1,38 @@
+# Ошибки
+
+[English version](../en/errors.md)
+
+`send<T, E>()` возвращает `Result<T, E>`: `{ data: T, error: null }` или `{ data: null, error: HttpError<E> }`.
+Исключений нет, поэтому один `if (error)` обрабатывает любой сбой, а после него TypeScript (со `strictNullChecks`)
+знает, что `data` это `T`.
+
+| Что случилось | `error.status` | `error.data` | `error.response` | `error.cause` |
+| --- | --- | --- | --- | --- |
+| 2xx, тело разобрано | ошибки нет | | | |
+| 4xx, 5xx | статус | тело ошибки, разобранное той же цепочкой, `null`, если разобрать нельзя | `Response` | — |
+| ответа нет: сеть, CORS, отмена | `0` | `null` | `null` | отказ `fetch` (последний после повторов) |
+| попытка дольше `.timeout()` | `0`, сообщение `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
+| 2xx, но тело не читается или не разбирается (в том числе в формате из `.as()`) | статус | `null` | `Response` | ошибка (`SyntaxError`, `TypeError`) |
+| `.as()` у `Http`, собранного без `Picker` | статус | `null` | `Response` | `TypeError` |
+| 2xx, данные не прошли `.schema()`: `ValidationError` | статус | `null` | `Response` | — (вместо него `issues` и `value`) |
+| 2xx, `validate()` схемы бросает | статус | `null` | `Response` | брошенная ошибка |
+| хук `beforeRequest` бросил ошибку, сообщение `A beforeRequest hook failed` | `0` | `null` | `null` | ошибка хука |
+| хук `afterResponse` бросил ошибку, сообщение `An afterResponse hook failed` | статус | `null` | `Response` | ошибка хука |
+| общий запрос (`.dedupe()`) отменён сигналом этого вызывающего кода | `0` | `null` | `null` | `AbortError` |
+
+`http.sse()` бросает такой же `HttpError` из своего `for await`, потому что у потока нет результата, который можно
+вернуть: каждый случай описан в разделе [Переподключение](streams.md#переподключение).
+
+```ts
+const { data, error } = await http.send<User, { message: string }>('/api/users/42');
+
+if (error) {
+    return error.status === 404 ? showNotFound(error.data?.message) : showOffline();
+}
+
+render(data.name);
+```
+
+`HttpError` наследует `Error`, его `name` это `HttpError`, так что его можно бросить или залогировать как обычно.
+Тело `error.response` к этому моменту уже прочитано. `ValidationError` наследует `HttpError`, поэтому
+`if (error)` ловит и его, а `error instanceof ValidationError` позволяет его отличить.

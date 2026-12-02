@@ -74,8 +74,8 @@ const api = http.extend({ dedupe: true, hooks: { beforeRequest: [sign] } });
 await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, два результата
 ```
 
-- Как это работает и что возвращает каждый тип содержимого: [docs/ru/ARCHITECTURE.md](docs/ru/ARCHITECTURE.md)
-  ([in English](docs/en/ARCHITECTURE.md))
+- Как это работает и что возвращает каждый тип содержимого: [docs/ru/](docs/ru/README.md)
+  ([in English](docs/en/README.md))
 - Уроки, каждый рядом с fetch, XMLHttpRequest, axios, ky и ofetch: [examples/](examples/RUADME.md)
 - Что пакет обязан уметь: [spec/](spec/ru/README.md)
 - Решения: [adr/](adr/ru/README.md)

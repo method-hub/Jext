@@ -54,7 +54,7 @@ packages/<pkg>/
 ├── CHANGELOG.md
 ├── adr/{en,ru}/              # решения, которые касаются только этого пакета (появляется с первым)
 ├── spec/{en,ru}/             # что пакет обязан уметь: папка на область, файл на требование
-├── docs/{en,ru}/ARCHITECTURE.md
+├── docs/{en,ru}/             # как устроен: README.md (обзор, главы) + файл на главу
 ├── examples/                 # уроки: одна задача через jext, fetch, XHR, axios, ky, ofetch (см. доки пакета)
 ├── src/
 ├── tests/{Unit,Integration,Feature,Browser,Performance}/
@@ -307,7 +307,7 @@ API, перечисленных там же: ESLint не знает, что эк
 
 | Документ | Отвечает на вопрос | Где лежит |
 | --- | --- | --- |
-| `ARCHITECTURE.md` | как устроено сейчас: структура, классы, поток данных, диаграммы | `.github/docs/{en,ru}/` для репозитория, `packages/<pkg>/docs/{en,ru}/` для пакета |
+| `ARCHITECTURE.md` | как устроено сейчас: структура, классы, поток данных, диаграммы | `.github/docs/{en,ru}/` для репозитория, `packages/<pkg>/docs/{en,ru}/` для пакета (`README.md` и файл на главу) |
 | Спецификация | что пакет обязан уметь: требования `<PKG>-<AREA>-NN` с уровнем, статусом и тестами, которые их доказывают | `.github/docs/spec/{en,ru}/` для всех пакетов, `packages/<pkg>/spec/{en,ru}/` для пакета |
 | ADR | почему устроено именно так, что отвергли и кто за это отвечает | `.github/docs/adr/{en,ru}/` для репозитория, `packages/<pkg>/adr/{en,ru}/` для пакета |
 | `CHANGELOG.md` | что изменилось для пользователей пакета | `packages/<pkg>/CHANGELOG.md` |
@@ -331,8 +331,8 @@ ADR не получают. Решение, которое касается бо�
 номером в имени, так что у требования есть своя страница и ссылка на сайте. Как её писать: `AGENTS.md` ›
 Specifications.
 
-Если изменение затрагивает архитектурный концепт, соответствующий `ARCHITECTURE.md` обновляется на обоих языках в
-том же изменении.
+Если изменение затрагивает архитектурный концепт, соответствующий документ об устройстве обновляется на обоих языках
+в том же изменении: `ARCHITECTURE.md` репозитория или глава пакета в `packages/<pkg>/docs/`.
 
 ## Сайт документации
 
@@ -347,7 +347,7 @@ Specifications.
 | `/ru/api/<pkg>/` | `packages/<pkg>/RUADME.md`, русский readme (название выбрано намеренно) |
 | `/api/<pkg>/guide/` (и `/ru/…`) | `packages/<pkg>/examples/`: `README.md` / `RUADME.md` как оглавление, `en.md` / `ru.md` каждого урока с шестью вариантами во вкладках |
 | `/api/<pkg>/reference/` | JSDoc всего, что экспортирует `packages/<pkg>/index.ts`, через TypeDoc; только на английском |
-| `/dev/<pkg>/` и `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md` вместе с диаграммами Mermaid |
+| `/dev/<pkg>/` и `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/`: `README.md` — сама страница, каждая глава — страница под ней (в порядке её списка), вместе с диаграммами Mermaid |
 | `/dev/<pkg>/spec/` и `/ru/dev/<pkg>/spec/` | `packages/<pkg>/spec/{en,ru}/` |
 | `/dev/<pkg>/adr/` и `/ru/dev/<pkg>/adr/` | `packages/<pkg>/adr/{en,ru}/` |
 | `/dev/repo/` и `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `.github/docs/spec/{en,ru}/` и `.github/docs/adr/{en,ru}/` |
@@ -374,7 +374,7 @@ flowchart LR
 ```
 
 1. **check** падает, если у пакета из `site.config.mjs` нет `index.ts`, `README.md`, `RUADME.md`,
-   `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` или `spec/{en,ru}/README.md`, если у файла из `en/` нет
+   `docs/{en,ru}/README.md`, `adr/{en,ru}/README.md` или `spec/{en,ru}/README.md`, если у файла из `en/` нет
    пары в `ru/` (в `.github/docs`, его `adr/` и `spec/` и в `docs/`, `adr/` и `spec/` каждого пакета, включая
    подпапки), если индекс спецификации не совпадает с её файлами (требования нет в таблице области, другие заголовок,
    уровень или статус, неверные счётчики в верхней таблице), или если у урока

@@ -18,8 +18,8 @@ The writes take their arguments as the native methods do: `push`, `unshift`, `sp
 array argument as one element. `pop` and `shift` return the wrapper of the remaining elements, not the removed element.
 Copying methods (`with`, `toSorted`, `toReversed`, `toSpliced`) give an independent array in both modes.
 
-`transform` receives the wrapper's own array in mutable mode and a shallow copy by default. Every branch of `up`
-receives its own shallow copy. A `readonly T[]` input is accepted, and `mutable()` makes it writable through the copy.
+`transform` and `up` receive the array without a copy and typed read-only in both modes (ADR 0004); a wrapper of the
+array they return keeps the mode of the chain. A `readonly T[]` input is accepted, and `mutable()` makes it writable through the copy.
 The standalone functions in `Array/extensions` never change their input.
 
 Proved by:

@@ -59,8 +59,8 @@ flowchart LR
 ```
 
 `wrap(array, inPlace = this.inPlace)` creates the next wrapper and carries the mode forward. `mutable()` is
-`wrap(this.value.slice(), true)`; `immutable()` is `wrap(this.value, false)`. `transform` gives its callback the
-wrapper's own array in mutable mode and a copy otherwise; every branch of `up` gets its own copy.
+`wrap(this.value.slice(), true)`; `immutable()` is `wrap(this.value, false)`. `transform` and `up` give their
+callbacks the array read-only in both modes, and their array results keep the mode of the chain.
 
 ## `pop` and `shift` return the wrapper
 

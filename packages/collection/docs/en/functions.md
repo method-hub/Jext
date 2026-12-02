@@ -31,8 +31,10 @@ Who copies, so that nothing is copied twice:
   wrapped as it is.
 - A native method that changes the value (`Set.prototype.add`, `Map.prototype.set`) runs on `new Set(this.value)` /
   `new Map(this.value)`.
-- `up` gives each callback a copy. `transform` uses a copy by default and receives the current array in mutable mode. Conditions,
-  `tap` and the steps of `when` get the value or the wrapper without a copy: they read, and wrapper methods copy.
+- `transform` and `up` give their callbacks the value without a copy, typed read-only (`ReadonlyValue<T>`:
+  `readonly T[]`, `ReadonlySet`, `ReadonlyMap`, `Readonly<T>`), so a callback that changes it does not compile.
+  Conditions, `tap` and the steps of `when` get the value or the wrapper without a copy too: they read, and wrapper
+  methods copy.
 - Copies are shallow: nested objects are shared between the original and the result.
 
 Array writes in mutable mode change the wrapper's own array instead: see [Array write modes](write-modes.md).

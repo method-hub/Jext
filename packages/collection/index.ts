@@ -1,10 +1,10 @@
-import ArrayExtensions from '@Collection/Array/ArrayExtensions';
-import MapExtensions from '@Collection/Map/MapExtensions';
-import NumberExtensions from '@Collection/Number/NumberExtensions';
-import ObjectExtensions from '@Collection/Object/ObjectExtensions';
-import SetExtensions from '@Collection/Set/SetExtensions';
-import StringExtensions from '@Collection/String/StringExtensions';
-import { isArray, isMap, isNumber, isObject, isSet, isString } from '@Collection/types';
+import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
+import type MapExtensions from '@Collection/Map/MapExtensions';
+import type NumberExtensions from '@Collection/Number/NumberExtensions';
+import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
+import type SetExtensions from '@Collection/Set/SetExtensions';
+import type StringExtensions from '@Collection/String/StringExtensions';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary Wraps a string.
@@ -73,33 +73,12 @@ export default function collection<A extends object>(value: A): ObjectExtensions
 /**
  * @summary Picks the wrapper for a value by its runtime type.
  *
- * @description Arrays, sets and maps are checked before plain objects, because they are objects too.
+ * @description Delegates to `src/Abstracts/wrapAny.ts`, the one place that picks the wrapper. Arrays, sets and maps are
+ * checked before plain objects, because they are objects too.
  *
  * @param value - The value to wrap.
  * @returns The matching wrapper, or `undefined` for a value of another type (boolean, `null`, bigint…).
  */
 export default function collection(value: unknown): unknown {
-    if (isArray(value)) {
-        return new ArrayExtensions(value);
-    }
-
-    if (isString(value)) {
-        return new StringExtensions(value);
-    }
-
-    if (isNumber(value)) {
-        return new NumberExtensions(value);
-    }
-
-    if (isSet(value)) {
-        return new SetExtensions(value);
-    }
-
-    if (isMap(value)) {
-        return new MapExtensions(value);
-    }
-
-    if (isObject(value)) {
-        return new ObjectExtensions(value);
-    }
+    return wrapAny(value);
 }

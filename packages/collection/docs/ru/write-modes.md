@@ -59,8 +59,8 @@ flowchart LR
 ```
 
 `wrap(array, inPlace = this.inPlace)` создаёт следующую обёртку и переносит режим. `mutable()` — это
-`wrap(this.value.slice(), true)`; `immutable()` — `wrap(this.value, false)`. `transform` передаёт callback'у собственный
-массив обёртки в изменяемом режиме и копию в остальных случаях; каждая ветка `up` получает свою копию.
+`wrap(this.value.slice(), true)`; `immutable()` — `wrap(this.value, false)`. `transform` и `up` в обоих режимах
+дают callback'ам массив только для чтения, а их результат-массив сохраняет режим цепочки.
 
 ## `pop` и `shift` возвращают обёртку
 

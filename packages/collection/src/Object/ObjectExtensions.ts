@@ -1,5 +1,6 @@
 import { omit, pick } from '@Collection/Object/extensions';
 import ObjectPrototype from '@Collection/Object/ObjectPrototype';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The object wrapper that `collection()` returns.
@@ -60,5 +61,10 @@ export default class ObjectExtensions<T extends object> extends ObjectPrototype<
     /** @inheritDoc */
     protected wrap<R extends object>(object: R): ObjectExtensions<R> {
         return new ObjectExtensions<R>(object);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

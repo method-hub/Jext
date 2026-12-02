@@ -17,14 +17,15 @@ classDiagram
         +unless(condition, step) W
         +alt(condition, left, right) W
         +cond(cases, otherwise) W
+        +transform(callback) W
+        +up(calls) ArrayExtensions
+        +chain(steps) unknown
         #self()* W
+        #wrapAny(value)* unknown
     }
     class ArrayPipeline~T~ {
         +mutable() ArrayExtensions
         +immutable() ArrayExtensions
-        +transform(callback) ArrayExtensions
-        +up(calls) ArrayExtensions
-        +chain(callback) ArrayExtensions
         #edit(change) ArrayExtensions
         #wrap(array, inPlace)* ArrayExtensions
     }
@@ -48,6 +49,7 @@ classDiagram
         +groupBy(selector) Map
         #self() ArrayExtensions
         #wrap(array, inPlace) ArrayExtensions
+        #wrapAny(value) unknown
     }
     Pipeline --|> Value
     ArrayPipeline --|> Pipeline
@@ -61,8 +63,8 @@ classDiagram
 | Слой            | Файл                       | Что в нём                                                                    |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `Value`         | `src/Value.ts`             | Значение, `get()` и `value`                                                  |
-| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, общие для всех типов                 |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | `transform`, `up`, `chain` для этого типа                                    |
+| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` для всех типов |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | Типизированный `wrap()` и методы, которые есть только у этого типа (Array: `mutable`, `immutable`) |
 | `<T>Root`       | `src/<T>/<T>Root.ts`       | Преобразования: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…        |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Нативные методы типа, которые возвращают обёртку                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Методы Jext; единственный конкретный класс, его и возвращает `collection()`  |
@@ -87,13 +89,20 @@ classDiagram
 
 Нижний слой должен вернуть конкретную обёртку (`map` в `ArrayPrototype` возвращает `ArrayExtensions<U>`), но не
 может импортировать `ArrayExtensions` в рантайме: `ArrayExtensions` наследует его, импорт получился бы циклом, и в
-момент объявления нижнего слоя класс был бы `undefined`. Поэтому каждый `<T>Extensions` реализует два защищённых
+момент объявления нижнего слоя класс был бы `undefined`. Поэтому каждый `<T>Extensions` реализует три защищённых
 метода, а нижние слои вызывают их:
 
 | Метод         | Где объявлен  | Что делает                                                                             |
 | ------------- | ------------- | -------------------------------------------------------------------------------------- |
 | `self()`      | `Pipeline`    | Возвращает `this` с типом конкретной обёртки `W` для `when`, `unless`, `alt`, `cond`, `chain` |
 | `wrap(value)` | `<T>Pipeline` | Возвращает `new <T>Extensions(value)`; может поменять тип элементов (`wrap<U>(array: U[])`) |
+| `wrapAny(value)` | `Pipeline` | Заворачивает значение любого типа, как `collection()`: для `transform` (тот же тип) и `up` (массив) |
+
+`wrapAny` вызывает функцию `src/Abstracts/wrapAny.ts`, которой пользуется и `collection()`: она выбирает обёртку по типу
+значения в рантайме. У `Pipeline` не может быть типизированного `wrap` для каждого типа (в TypeScript нет типов
+высшего порядка), поэтому `transform` приводит результат к `W`, а `up` к `ArrayExtensions<R>`; типизированный
+`wrap()` остаётся в `<T>Pipeline` для методов, которым он нужен. `ArrayExtensions` заворачивает массив через
+`wrap()`, поэтому результат сохраняет режим записи цепочки ([ADR 0004](../../adr/ru/0004-shared-pipeline-methods.md)).
 
 Свой `<T>Extensions` нижние слои импортируют через `import type`, который исчезает из скомпилированного кода.
 

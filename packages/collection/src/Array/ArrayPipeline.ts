@@ -2,15 +2,15 @@ import Pipeline from '@Collection/Pipeline';
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
 
 /**
- * @summary Pipeline methods of arrays: `transform`, `up` and `chain`.
+ * @summary The pipeline layer of arrays: the typed `wrap` and the write modes `mutable` and `immutable`.
  *
- * @description New wrappers are created through `wrap`, which `ArrayExtensions` implements, so this layer never
- * imports the class that extends it.
+ * @description `transform`, `up` and `chain` live in the shared `Pipeline`. New wrappers are created through `wrap`,
+ * which `ArrayExtensions` implements, so this layer never imports the class that extends it.
  *
  * @template T - The element type of the wrapped array.
  *
  * @example
- * collection([1, 2]).up([(array) => array.length]).get(); // [2]
+ * collection([1, 2]).mutable().push(3).get(); // [1, 2, 3]
  */
 export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtensions<T>> {
     protected readonly inPlace: boolean;
@@ -77,56 +77,6 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
         change(copy);
 
         return this.wrap(copy);
-    }
-
-    /**
-     * @summary Passes an editable array to `callback` and wraps the array it returns.
-     *
-     * @param callback - Receives the current array in mutable mode or a shallow copy in immutable mode.
-     * @returns A new wrapper of the returned array.
-     *
-     * @example
-     * collection([3, 1, 2]).transform((array) => array.sort()).get(); // [1, 2, 3]
-     *
-     * @see tests/Unit/Array/ArrayPipeline
-     */
-    public transform<R>(callback: (array: T[]) => R[]): ArrayExtensions<R> {
-        return this.wrap(callback(this.inPlace ? this.value : this.value.slice()));
-    }
-
-    /**
-     * @summary Runs several callbacks on the array and collects their results.
-     *
-     * @description Every callback receives its own copy of the array, so one callback cannot affect another.
-     *
-     * @param calls - Callbacks that compute a result from the array; results may be of any type.
-     * @returns A wrapper of the results, in the order of `calls`.
-     *
-     * @example
-     * collection([3, 1, 2]).up([(array) => array.length, (array) => Math.max(...array)]).get(); // [3, 3]
-     *
-     * @see tests/Unit/Array/ArrayPipeline
-     */
-    public up<R>(calls: ReadonlyArray<(array: T[]) => R>): ArrayExtensions<R> {
-        return this.wrap(calls.map((call) => call(this.value.slice())));
-    }
-
-    /**
-     * @summary Passes the wrapper to `callback` and returns what it returns.
-     *
-     * @description Lets a reusable sequence of steps live in one function.
-     *
-     * @param callback - Receives the wrapper and returns the next array wrapper.
-     * @returns The wrapper `callback` returned.
-     *
-     * @example
-     * const double = (self: ArrayExtensions<number>) => self.map((item) => item * 2);
-     * collection([1, 2]).chain(double).get(); // [2, 4]
-     *
-     * @see tests/Unit/Array/ArrayPipeline
-     */
-    public chain<R>(callback: (self: ArrayExtensions<T>) => ArrayExtensions<R>): ArrayExtensions<R> {
-        return callback(this.self());
     }
 
     /**

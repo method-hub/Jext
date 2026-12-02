@@ -22,7 +22,7 @@ collection([3, 1, 2])
 | `unless(condition, step)`       | `step`, когда условие не выполнено                               | тот же экземпляр                       |
 | `alt(condition, left, right)`   | `left`, когда выполнено, иначе `right`; всегда ровно один        | —                                      |
 | `cond(cases, otherwise?)`       | шаг первой пары `[condition, step]`, чьё условие выполнено       | `otherwise(self)`, а без него тот же экземпляр |
-| `chain(callback)`               | всегда; может поменять тип элементов (`ArrayExtensions<R>`)      | —                                      |
+| `chain(...steps)`               | всегда, от 1 до 5 шагов по порядку; может вернуть что угодно     | —                                      |
 | `tap(logger)`                   | `logger(value)` ради побочного эффекта                           | всегда тот же экземпляр                |
 
 ```mermaid
@@ -46,4 +46,5 @@ collection(150).cond(
 
 Шаг не может поменять тип значения: на `ObjectExtensions<{ name: string }>` шаг, который добавляет `age`, не
 скомпилируется. Объявите широкий тип заранее (`collection<{ name: string; age?: number }>(user)`) или используйте
-`chain`, где тип элементов меняться может.
+`chain`, шаги которого могут вернуть любое значение:
+`chain((self) => self.get(), (user) => collection({ ...user, age: 30 }))`.

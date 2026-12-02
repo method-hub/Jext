@@ -3,6 +3,7 @@ import * as extensions from '@Collection/Array/extensions';
 import ArrayPrototype from '@Collection/Array/ArrayPrototype';
 import { anchorIndex } from '@Collection/Array/insert';
 import type { ArrayCallback, ArrayGuard, ArrayLeaf, ZipRow } from '@Collection/Array/arrayTypes';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The array wrapper that `collection()` returns.
@@ -905,5 +906,19 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
     /** @inheritDoc */
     protected wrap<U>(array: U[], inPlace = this.inPlace): ArrayExtensions<U> {
         return new ArrayExtensions<U>(array, inPlace);
+    }
+
+    /**
+     * @summary Wraps a value of any type; an array keeps the write mode of this wrapper.
+     *
+     * @param value - The value to wrap.
+     * @returns `wrap(value)` for an array, otherwise the wrapper `collection()` would return.
+     */
+    protected wrapAny(value: unknown): unknown {
+        if (Array.isArray(value)) {
+            return this.wrap(value);
+        }
+
+        return wrapAny(value);
     }
 }

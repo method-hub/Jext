@@ -17,14 +17,15 @@ classDiagram
         +unless(condition, step) W
         +alt(condition, left, right) W
         +cond(cases, otherwise) W
+        +transform(callback) W
+        +up(calls) ArrayExtensions
+        +chain(steps) unknown
         #self()* W
+        #wrapAny(value)* unknown
     }
     class ArrayPipeline~T~ {
         +mutable() ArrayExtensions
         +immutable() ArrayExtensions
-        +transform(callback) ArrayExtensions
-        +up(calls) ArrayExtensions
-        +chain(callback) ArrayExtensions
         #edit(change) ArrayExtensions
         #wrap(array, inPlace)* ArrayExtensions
     }
@@ -48,6 +49,7 @@ classDiagram
         +groupBy(selector) Map
         #self() ArrayExtensions
         #wrap(array, inPlace) ArrayExtensions
+        #wrapAny(value) unknown
     }
     Pipeline --|> Value
     ArrayPipeline --|> Pipeline
@@ -61,8 +63,8 @@ From bottom to top:
 | Layer           | File                       | Holds                                                                        |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `Value`         | `src/Value.ts`             | The value, `get()` and `value`                                               |
-| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, shared by every type                 |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | `transform`, `up`, `chain` for that type                                     |
+| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` for every type |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | The typed `wrap()` and the methods only that type has (Array: `mutable`, `immutable`) |
 | `<T>Root`       | `src/<T>/<T>Root.ts`       | Conversions: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…            |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Native methods of the type that return a wrapper                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Jext methods; the only concrete class, the one `collection()` returns        |
@@ -87,13 +89,20 @@ every chain.
 
 A lower layer must return the concrete wrapper (`map` in `ArrayPrototype` returns `ArrayExtensions<U>`), but it
 cannot import `ArrayExtensions` at runtime: `ArrayExtensions` extends it, so the import would be a cycle and the
-class would be `undefined` when the lower layer is defined. Instead every `<T>Extensions` implements two protected
+class would be `undefined` when the lower layer is defined. Instead every `<T>Extensions` implements three protected
 methods, and the lower layers call them:
 
 | Method        | Declared in   | Does                                                                                   |
 | ------------- | ------------- | -------------------------------------------------------------------------------------- |
 | `self()`      | `Pipeline`    | Returns `this`, typed as the concrete wrapper `W`, for `when`, `unless`, `alt`, `cond`, `chain` |
 | `wrap(value)` | `<T>Pipeline` | Returns `new <T>Extensions(value)`; may change the element type (`wrap<U>(array: U[])`) |
+| `wrapAny(value)` | `Pipeline` | Wraps a value of any type, like `collection()`: for `transform` (same type) and `up` (an array) |
+
+`wrapAny` calls the function `src/Abstracts/wrapAny.ts`, which `collection()` uses too: it picks the wrapper by the type of the
+value at runtime. `Pipeline` cannot have a typed `wrap` for every type (TypeScript has no higher-kinded types), so
+`transform` casts the result to `W` and `up` to `ArrayExtensions<R>`; the typed `wrap()` stays in `<T>Pipeline` for
+the methods that need it. `ArrayExtensions` wraps an array through `wrap()`, so the result keeps the write mode of
+the chain ([ADR 0004](../../adr/en/0004-shared-pipeline-methods.md)).
 
 The lower layers import their own `<T>Extensions` with `import type`, which disappears from the compiled code.
 

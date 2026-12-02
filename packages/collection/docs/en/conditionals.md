@@ -23,7 +23,7 @@ collection([3, 1, 2])
 | `unless(condition, step)`       | `step` when the condition does not hold                   | the same instance         |
 | `alt(condition, left, right)`   | `left` when it holds, `right` otherwise; always one       | —                         |
 | `cond(cases, otherwise?)`       | the step of the first `[condition, step]` pair that holds | `otherwise(self)`, or the same instance without it |
-| `chain(callback)`               | always; may change the element type (`ArrayExtensions<R>`) | —                         |
+| `chain(...steps)`               | always, 1 to 5 steps in order; may return anything       | —                         |
 | `tap(logger)`                   | `logger(value)` for a side effect                         | always the same instance  |
 
 ```mermaid
@@ -47,4 +47,4 @@ collection(150).cond(
 
 A step cannot change the type of the value: on an `ObjectExtensions<{ name: string }>` a step that adds `age` does
 not compile. Declare the wider type up front (`collection<{ name: string; age?: number }>(user)`) or use `chain`,
-which allows another element type.
+whose steps may return any value: `chain((self) => self.get(), (user) => collection({ ...user, age: 30 }))`.

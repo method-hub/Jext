@@ -50,7 +50,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * collection([1, [2, [3]]]).extract([1, 3]).get(); // [1, 3]
      */
     public extract(extracting: T | T[]): ArrayExtensions<T> {
-        return new ArrayExtensions<T>(extract<T>(this.value, extracting) as T[]);
+        return new ArrayExtensions<T>(extract<T>(this.value, extracting));
     }
 
     /** @inheritDoc */

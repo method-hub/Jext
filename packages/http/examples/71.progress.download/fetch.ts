@@ -7,10 +7,15 @@ interface Download {
 
 // Reads the body chunk by chunk and counts the bytes against Content-Length
 async function count(
-    body: ReadableStream<Uint8Array>,
+    body: ReadableStream<Uint8Array> | null | undefined,
     total: number,
     onPercent: (percent: number) => void
 ): Promise<number> {
+    // A response without a body has nothing to count
+    if (!body) {
+        return 0;
+    }
+
     const reader = body.getReader();
     let loaded = 0;
 

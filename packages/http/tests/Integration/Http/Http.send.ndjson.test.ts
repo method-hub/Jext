@@ -30,6 +30,6 @@ describe('Http.send should return an array of records from a local server', () =
 
         const { data } = await http.send<Array<{ id: number }>>(url);
 
-        expect(data.map(({ id }) => id)).toEqual([1, 2, 3]);
+        expect(data?.map(({ id }) => id)).toEqual([1, 2, 3]);
     });
 });

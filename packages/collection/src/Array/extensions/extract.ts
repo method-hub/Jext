@@ -8,7 +8,9 @@
  * @param extracting - One value or an array of values to keep.
  * @returns A new flat array with only the given values.
  */
-export const extract = <A>(target: A[], extracting: A | A[]) =>
-    target
-        .flat(Infinity)
-        .filter((item: A) => (Array.isArray(extracting) ? extracting.includes(item) : item === extracting));
+export const extract = <A>(target: A[], extracting: A | A[]): A[] => {
+    // flat(Infinity) leaves no arrays, so every element is one of the values the array holds
+    const flat = target.flat(Infinity) as A[];
+
+    return flat.filter((item) => (Array.isArray(extracting) ? extracting.includes(item) : item === extracting));
+};

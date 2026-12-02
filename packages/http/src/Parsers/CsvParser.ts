@@ -53,19 +53,22 @@ export default class CsvParser implements Decoder<string[][]> {
         const rows: string[][] = [];
         let row: string[] = [];
 
-        for (const { groups } of text.matchAll(pattern)) {
-            if (groups.end === '' && groups.field === '' && row.length === 0) {
+        for (const match of text.matchAll(pattern)) {
+            // The pattern names every group, so groups is always set; a group that did not match is undefined
+            const { field, quoted, end } = match.groups ?? {};
+
+            if (end === '' && field === '' && row.length === 0) {
                 break;
             }
 
-            row.push(typeof groups.quoted === 'string' ? groups.quoted.replace(/""/g, '"') : groups.field);
+            row.push(typeof quoted === 'string' ? quoted.replace(/""/g, '"') : field);
 
-            if (groups.end !== delimiter) {
+            if (end !== delimiter) {
                 rows.push(row);
                 row = [];
             }
 
-            if (groups.end === '') {
+            if (end === '') {
                 break;
             }
         }

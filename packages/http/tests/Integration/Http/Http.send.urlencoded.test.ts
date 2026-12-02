@@ -30,8 +30,8 @@ describe('Http.send should return URLSearchParams from a local server', () => {
 
         const { data } = await http.send<URLSearchParams>(url);
 
-        expect(data.get('name')).toBe('Alice Smith');
-        expect(data.get('city')).toBe('São Paulo');
-        expect(data.getAll('tag')).toEqual(['a', 'b']);
+        expect(data?.get('name')).toBe('Alice Smith');
+        expect(data?.get('city')).toBe('São Paulo');
+        expect(data?.getAll('tag')).toEqual(['a', 'b']);
     });
 });

@@ -31,6 +31,6 @@ describe('Http.send should return an ArrayBuffer with the original bytes from a 
         const { data } = await http.send<ArrayBuffer>(url);
 
         expect(data).toBeInstanceOf(ArrayBuffer);
-        expect(Buffer.from(data)).toEqual(body);
+        expect(Buffer.from(data ?? new ArrayBuffer(0))).toEqual(body);
     });
 });

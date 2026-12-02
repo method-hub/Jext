@@ -15,6 +15,6 @@ describe('Bootstrap chain should return binary data as an ArrayBuffer', () => {
 
         const { data } = await http.send<ArrayBuffer>('https://api.example.com/file.bin');
 
-        expect([...new Uint8Array(data)]).toEqual([0, 1, 2]);
+        expect([...new Uint8Array(data ?? new ArrayBuffer(0))]).toEqual([0, 1, 2]);
     });
 });

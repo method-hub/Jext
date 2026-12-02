@@ -30,7 +30,7 @@ describe('Http.send should return an image Blob with the original bytes from a l
 
         const { data } = await http.send<Blob>(url);
 
-        expect(data.type).toBe('image/png');
-        expect(Buffer.from(await data.arrayBuffer())).toEqual(body);
+        expect(data?.type).toBe('image/png');
+        expect(Buffer.from(await (data ?? new Blob()).arrayBuffer())).toEqual(body);
     });
 });

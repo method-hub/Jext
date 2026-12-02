@@ -20,7 +20,7 @@
     "declarationMap": true,
 
     /* Linting & Strictness */
-    "strict": false,
+    "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,

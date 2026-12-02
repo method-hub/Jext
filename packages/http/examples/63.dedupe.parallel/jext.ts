@@ -12,11 +12,12 @@ export default async function run(): Promise<number[]> {
     const requests = [1, 2, 3].map(() => http.get<Counter>(`${API}/counter`).query({ key }).dedupe());
 
     const results = await Promise.all(requests);
-    const failed = results.find(({ error }) => error);
 
-    if (failed?.error) {
-        throw failed.error;
-    }
+    return results.map(({ data, error }) => {
+        if (error) {
+            throw error;
+        }
 
-    return results.map(({ data }) => data.hits);
+        return data.hits;
+    });
 }

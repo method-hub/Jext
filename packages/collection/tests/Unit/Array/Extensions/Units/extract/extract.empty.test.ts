@@ -3,7 +3,7 @@ import { extract } from '@Collection/Array/extensions';
 
 describe('extract should return an empty array', () => {
     it('when the array is empty', () => {
-        const array = [];
+        const array: string[] = [];
 
         const result = extract(array, 'Not existing');
 

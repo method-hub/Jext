@@ -57,11 +57,14 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 
 У каждого типа также есть `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` и `cond`.
 
-- Как это устроено и что возвращает каждый метод: [docs/ru/ARCHITECTURE.md](docs/ru/ARCHITECTURE.md)
+- Как это устроено и что возвращает каждый метод: [docs/ru/README.md](docs/ru/README.md)
 - Решения: [adr/](adr/ru/README.md)
 - Изменения: [CHANGELOG.md](CHANGELOG.md)
 
-Массивы в цепочке по умолчанию используют копирование при записи. `mutable()` включает запись в текущий массив, а `immutable()` возвращает копирование для следующих операций.
+Записи в массив по умолчанию копируют его, и переданный массив никогда не меняется. `mutable()` копирует его один раз,
+и следующие записи (`push`, `sort`, `splice`…) меняют эту копию и возвращают ту же обёртку; `immutable()` снова
+включает копирование. `pop` и `shift` возвращают обёртку, а не удалённый элемент. Подробнее:
+[режимы записи](docs/ru/write-modes.md).
 
 ```ts
 import { ArrayExtensions } from '@metapraxis/jext-collection/array';

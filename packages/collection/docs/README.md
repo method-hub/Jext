@@ -1,8 +1,8 @@
 # @metapraxis/jext-collection docs
 
-| Document                                                               | EN                                       | RU                                       |
-| ---------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
-| Architecture: `collection()`, class ladder, return types, method table | [en/ARCHITECTURE.md](en/ARCHITECTURE.md) | [ru/ARCHITECTURE.md](ru/ARCHITECTURE.md) |
+| Document                                                         | EN                             | RU                             |
+| ---------------------------------------------------------------- | ------------------------------ | ------------------------------ |
+| Architecture: overview and the list of chapters                  | [en/README.md](en/README.md)   | [ru/README.md](ru/README.md)   |
 
-For agents: read `en/ARCHITECTURE.md` before changing `src/`, and keep diagrams and the method table in sync
-(see `packages/collection/AGENTS.md`).
+For agents: read `en/README.md` and the chapter you change before changing `src/`, and keep the diagrams and the
+method return table (`en/returns.md`, `ru/returns.md`) in sync (see `packages/collection/AGENTS.md`).

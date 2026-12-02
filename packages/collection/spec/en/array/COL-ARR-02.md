@@ -1,17 +1,31 @@
-# COL-ARR-02. Mutation modes
+# COL-ARR-02. Write modes
 
 [Русская версия](../../ru/array/COL-ARR-02.md)
 
 `MUST` · `done`
 
-Array writes work on a shallow copy by default. `mutable()` opts into writing to the current array. `immutable()` restores copying for subsequent writes. Each switch returns an Array wrapper over the current array, with its own mode. Operations that compute a new array carry the mode forward. `push`, `unshift` and `splice` expand array arguments by one level and return the wrapper over the resulting array. `pop` and `shift` also return the resulting array wrapper. Copying methods such as `with` and `toSorted` produce an independent array in both modes.
+The source array passed to `collection()` is never changed, in any mode.
 
-`before` and `after` follow the same write mode. Their standalone forms always copy. Inputs typed as `readonly T[]` allow writes through a fresh result, such as `slice().mutable()`. `transform` receives the current array in mutable mode and a shallow copy by default. Branches of `up` receive independent shallow copies.
+By default a wrapper is immutable: every write (`push`, `unshift`, `pop`, `shift`, `splice`, `fill`, `copyWithin`,
+`reverse`, `sort`, `after`, `before`) works on a shallow copy and returns a new wrapper.
+
+`mutable()` copies the array once and returns a wrapper that owns the copy. Writes on that wrapper change its own
+array and return the same wrapper, so a long chain of writes copies only once. `mutable()` on a wrapper that is already
+mutable returns it unchanged. `immutable()` returns a wrapper over the same array that copies again on the next write.
+Operations that compute a new array (`map`, `filter`, `chunk`…) return a new wrapper and keep the mode.
+
+The writes take their arguments as the native methods do: `push`, `unshift`, `splice`, `after` and `before` add an
+array argument as one element. `pop` and `shift` return the wrapper of the remaining elements, not the removed element.
+Copying methods (`with`, `toSorted`, `toReversed`, `toSpliced`) give an independent array in both modes.
+
+`transform` receives the wrapper's own array in mutable mode and a shallow copy by default. Every branch of `up`
+receives its own shallow copy. A `readonly T[]` input is accepted, and `mutable()` makes it writable through the copy.
+The standalone functions in `Array/extensions` never change their input.
 
 Proved by:
 
-- [mutable-mode](../../../tests/Feature/Collection/Collection.array.mutable-mode.test.ts)
-- [mutable-map](../../../tests/Feature/Collection/Collection.array.mutable-map.test.ts)
-- [mutable-copy](../../../tests/Feature/Collection/Collection.array.mutable-copy.test.ts)
-- [mutable-transform](../../../tests/Feature/Collection/Collection.array.mutable-transform.test.ts)
-- [readonly](../../../tests/Feature/Collection/Collection.array.readonly.test.ts)
+- [mutable() and immutable()](../../../tests/Unit/Array/ArrayPipeline)
+- [Writes in both modes](../../../tests/Unit/Array/ArrayPrototype)
+- [after and before in mutable mode](../../../tests/Unit/Array/Extensions/Facade)
+- [A chain through collection()](../../../tests/Feature/Collection/Collection.array.mutable.test.ts)
+- [A frozen input](../../../tests/Feature/Collection/Collection.array.readonly.test.ts)

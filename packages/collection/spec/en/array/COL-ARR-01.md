@@ -33,7 +33,8 @@ The Array wrapper offers native operations and Jext extensions. Operations that 
 | `reduce`, `reduceRight` | Accumulator |
 | `forEach` | `void` |
 
-Empty numeric arrays produce `0` for `sum`, `avg` and `median`, `Infinity` for `min` and `-Infinity` for `max`. `minBy` and `maxBy` skip `NaN` keys and select the first item on ties. Random selection methods accept an optional generator returning values in [0, 1).
+Empty numeric arrays produce `0` for `sum`, `avg` and `median`, `Infinity` for `min` and `-Infinity` for `max`. `minBy` and `maxBy` skip `NaN` keys and select the first item on ties. Random selection methods accept an optional generator returning values in [0, 1). `pop` and `shift`
+return the wrapper of the remaining elements, not the removed element (COL-ARR-02).
 
 Proved by:
 

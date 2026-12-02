@@ -5,4 +5,4 @@
 | ID | Requirement | Level | Status |
 | --- | --- | --- | --- |
 | [COL-ARR-01](COL-ARR-01.md) | Array operations | `MUST` | `done` |
-| [COL-ARR-02](COL-ARR-02.md) | Mutation modes | `MUST` | `done` |
+| [COL-ARR-02](COL-ARR-02.md) | Write modes | `MUST` | `done` |

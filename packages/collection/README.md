@@ -55,11 +55,13 @@ The Array functions can be imported individually from the package, for example v
 
 Every type also has `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` and `cond`.
 
-- How it works and what each method returns: [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md)
+- How it works and what each method returns: [docs/en/README.md](docs/en/README.md)
 - Decisions: [adr/](adr/en/README.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 
-Call `mutable()` to edit the current array in place and `immutable()` to restore copy-on-write for subsequent operations.
+Array writes copy by default, and the array you pass is never changed. `mutable()` copies it once and lets the next
+writes (`push`, `sort`, `splice`…) change that copy and return the same wrapper; `immutable()` turns copying back on.
+`pop` and `shift` return the wrapper, not the removed element. Details: [write modes](docs/en/write-modes.md).
 
 ```ts
 import { ArrayExtensions } from '@metapraxis/jext-collection/array';

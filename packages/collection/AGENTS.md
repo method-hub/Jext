@@ -19,7 +19,8 @@ the same five-layer ladder in `src/<Type>/`:
 Pure functions behind the methods live in `src/<Type>/extensions/<name>.ts` and are re-exported from
 `extensions/index.ts`. A method in `<T>Extensions` copies the value, calls the function and wraps the result.
 
-Diagrams and the method return table: `docs/en/ARCHITECTURE.md` (RU: `docs/ru/ARCHITECTURE.md`).
+Architecture: `docs/en/README.md` and one chapter per subject (RU: `docs/ru/`); the method return table is
+`docs/{en,ru}/returns.md`, the Array write modes `docs/{en,ru}/write-modes.md`.
 
 Only `<T>Extensions` is concrete: it implements `self()` (returns `this`) and `wrap(value)` (a new wrapper), so the
 layers below never import their own Extensions at runtime ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md)).
@@ -29,9 +30,11 @@ WeakMap, WeakSet, Math) were removed and come back only after discussion.
 
 ## Rules
 
-- A method returns one of: a new instance of the same wrapper, `this` (for `tap`, unmatched conditionals, and in-place Array writes), another wrapper, or a raw value. Keep the return table in `docs/` in sync.
-- Copy before writing by default. In Array mutable mode, use `ArrayPipeline.edit` to write to the current array. Exactly one layer copies: a function in `extensions/` that already builds a
-  new value is not wrapped in another copy.
+- A method returns one of: a new instance of the same wrapper, `this` (for `tap`, unmatched conditionals, and Array writes in mutable mode), another wrapper, or a raw value. Keep the return table in `docs/` in sync.
+- Never change the value passed to `collection()`. Copy before writing by default. An Array write goes through
+  `ArrayPipeline.edit`, which writes to the wrapper's own array in mutable mode (`mutable()` made that copy) and to a
+  copy otherwise. Exactly one layer copies: a function in `extensions/` that already builds a new value is not wrapped
+  in another copy.
 - Conditions receive the raw value, steps (`when`, `unless`, `alt`, `cond`, `chain`) receive the wrapper. A step
   returns the same wrapper type; only `chain`, `up` and `<T>Root` conversions change the type.
 - A lower layer imports its own `<T>Extensions` with `import type` only. Wrappers of other types are runtime
@@ -50,7 +53,8 @@ The [Array specification](spec/en/array/README.md) records Array methods and wri
 3. Unit-test the function in `tests/Unit/<Type>/Extensions/Units/<name>/<name>.<case>.test.ts` and the method in
    `tests/Unit/<Type>/Extensions/Facade/<Type>Extensions.<name>/`, one scenario per file, with negative cases and a
    check that the original value is not mutated.
-4. Add the method to the return table in `docs/{en,ru}/ARCHITECTURE.md` and to the README tables.
+4. Add the method to the return table in `docs/{en,ru}/returns.md` and to the README tables; give its JSDoc an
+   `@example` with the result and `@see` with the folder of its tests.
 5. When a flagship library has the same function, add a case to `tests/Performance` (`npm run tests:performance`).
 
 ## Adding a value type
@@ -65,6 +69,6 @@ The [Array specification](spec/en/array/README.md) records Array methods and wri
 
 ## Diagrams
 
-The Mermaid blocks and the method return table in `docs/en/ARCHITECTURE.md` and `docs/ru/ARCHITECTURE.md` must
+The Mermaid blocks in `docs/{en,ru}/` and the method return table in `docs/{en,ru}/returns.md` must
 match the code: class and method names exactly as in `src/`. Update them whenever the class ladder or a return
 type changes.

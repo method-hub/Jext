@@ -35,7 +35,7 @@ is sent.
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
 | `src/Contract/Hooks.ts` | interfaces, types | `Outgoing { url, init }`, `BeforeRequest`, `AfterResponse`, `Hooks { beforeRequest?, afterResponse? }` | `ClientOptions`, `HookRunner` |
-| `src/Delivery/HookRunner.ts` | class | Runs the hooks in order; `concat()` joins the hooks of two clients; a failed hook becomes an `HttpError` | `Http` |
+| `src/Delivery/HookRunner.ts` | class | Runs the hooks in order; `concat()` joins the hooks of two clients; `idle()` says there are none, so `Http` skips them; a failed hook becomes an `HttpError` | `Http` |
 | `plugins/dedupe.ts` | plugin | `share()` gives each client its own `Inflight` | `Kit.share()` |
 | `src/Contract/Sharing.ts` | interface | `share(request, options, run)`: runs the request alone or joins an identical one | `Http` |
 | `src/Delivery/Inflight.ts` | class | `share()` decides whether a request may be shared; the requests in flight by key; joins a caller, gives each a `clone()`, aborts when every caller left | `Http`, through `Sharing` |
@@ -56,6 +56,7 @@ classDiagram
         +extend(options) Http
         +send(url, init, options) Promise~Result~
         -deliver(url, init, options) Promise~Response~
+        -hook(outgoing, options) Promise~Response~
         -prepare(url, init) Outgoing
         -transmit(request, options) Promise~Response~
     }
@@ -64,6 +65,7 @@ classDiagram
         -BeforeRequest[] before
         -AfterResponse[] after
         +concat(hooks) Hooks
+        +idle() boolean
         +request(request) Promise~Outgoing~
         +response(response, request) Promise~Response~
     }
@@ -103,15 +105,22 @@ classDiagram
 ```mermaid
 flowchart LR
     A["send(url, init, options)"] --> P["prepare()<br/>baseUrl, client headers"]
-    P --> B["HookRunner.request()<br/>beforeRequest hooks"]
+    P --> H{"HookRunner.idle()?"}
+    H -->|no| B["HookRunner.request()<br/>beforeRequest hooks"]
+    H -->|"yes: Http.deliver()<br/>skips both hook steps"| S
     B --> S{"dedupe on?<br/>then Inflight.share():<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
     S -->|no| D["Delivery.send()<br/>transport, timeout, retry"]
     I --> D
-    D --> R["HookRunner.response()<br/>afterResponse hooks"]
+    D -->|hooks| R["HookRunner.response()<br/>afterResponse hooks"]
+    D -->|no hooks| C
     R --> C["status check, chain or .as(),<br/>.schema()"]
     C --> Res["{ data, error }"]
 ```
+
+A client without hooks skips `HookRunner` altogether: `Http.deliver()` asks `HookRunner.idle()` and hands the request
+to `transmit()` at once, so the two awaits of the hook steps cost nothing on a plain client (the Performance tests,
+[HTTP-NFR-03](../../spec/en/quality/HTTP-NFR-03.md)). With at least one hook, `Http.hook()` runs both steps.
 
 ## Hooks
 
@@ -214,7 +223,7 @@ Two components ask for `/me` with `extend({ dedupe: true, hooks: { beforeRequest
 
 | What | Tests |
 | --- | --- |
-| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: no hooks, order, nothing returned, async, throws, rejects and stops the next hooks, a new response, the arguments, an `afterResponse` that throws, `concat` |
+| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: no hooks, order, nothing returned, async, throws, rejects and stops the next hooks, a new response, the arguments, an `afterResponse` that throws, `concat`, `idle` with and without hooks |
 | `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` shares a GET and runs a POST, a `Request` and a request with a listener alone; the key ignores order and case, differs by method, header and URL; shared, other keys, one after another, a failed request, one caller aborts, every caller aborts, a new request after that, aborted before |
 | the facade | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: shared, off, different headers, POST, progress, one caller aborted, the client setting and `.dedupe(false)`, hooks change the request and the response, failed hooks, hooks once with retries, the order of parent and child, the parent unchanged |
 | the request object | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |

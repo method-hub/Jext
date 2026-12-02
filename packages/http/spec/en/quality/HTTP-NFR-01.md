@@ -8,8 +8,8 @@ The core (`@metapraxis/jext-http` without plugins), minified and gzipped for the
 axios, each checked by a Size test ([ADR 0016](../../../../../.github/docs/adr/en/0016-size-tests.md)).
 
 Measured on 2026-12-02 on the built package (`vite build`, private names shortened, [ADR 0013](../../../adr/en/0013-private-names.md)),
-bundled with esbuild (min + gzip 9): the core 3.87 KB, ofetch 3.95 KB, ky 10.69 KB, axios 21.71 KB; the core with
-every plugin 7.41 KB without `fast-xml-parser`.
+bundled with esbuild (min + gzip 9): the core 3.94 KB, ofetch 3.95 KB, ky 10.69 KB, axios 22.04 KB; the core with
+every plugin 7.46 KB without `fast-xml-parser`.
 
 Proved by:
 

@@ -15,7 +15,7 @@ await http.get('/api/report').retry({ limit: 3, statuses: [503], delay: 1000 });
 
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
-| `src/Delivery/Delivery.ts` | class, static | `send({ url, init }, { timeout, retry }, transport)`: sends each attempt through the transport the client picked (`fetch`, or the one of the progress plugin, see [Transports and progress](progress.md#transports-and-progress-onuploadprogress-ondownloadprogress)) with a timeout and repeats failed attempts while the policy allows. Resolves with the last `Response`, rejects with the last error. | `Http.send()` |
+| `src/Delivery/Delivery.ts` | class, static | `send({ url, init }, { timeout, retry }, transport)`: sends each attempt through the transport the client picked (`fetch`, or the one of the progress plugin, see [Transports and progress](progress.md#transports-and-progress-onuploadprogress-ondownloadprogress)) with a timeout and repeats failed attempts while the policy allows. Resolves with the last `Response`, rejects with the last error. Without a timeout and retries it returns the promise of the transport as it is, with no policy and no timer. | `Http.send()` |
 | `src/Delivery/RetryPolicy.ts` | class | Built per request from `retry` and the method. `retries(attempt, response)` and `recovers(attempt, error)` say whether to repeat, `wait(attempt, response)` how long to wait. | `Delivery` |
 | `src/Contract/RetryOptions.ts` | interface, type | `RetryOptions { limit, methods?, statuses?, delay? }` and `Retry = number \| RetryOptions`. | `.retry()`, `ClientOptions` |
 | `src/Contract/DeliveryOptions.ts` | interface | `{ timeout?, retry? }`. | `SendOptions`, `ClientOptions` |

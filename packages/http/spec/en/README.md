@@ -29,4 +29,4 @@ Requirements for every package of the repository: [.github/docs/spec](../../../.
 | [HTTP-REL](reliability/README.md) | Timeouts, retries, abort, dedupe | 6 | 6 |
 | [HTTP-PRG](progress/README.md) | Progress | 4 | 4 |
 | [HTTP-STR](streams/README.md) | Streams | 8 | 8 |
-| [HTTP-NFR](quality/README.md) | Size, speed, platforms | 6 | 5 |
+| [HTTP-NFR](quality/README.md) | Size, speed, platforms | 6 | 6 |

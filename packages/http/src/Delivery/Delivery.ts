@@ -36,6 +36,11 @@ export default class Delivery {
      * @returns The response of the last attempt.
      */
     public static send({ url, init }: Outgoing, options: DeliveryOptions, transport: Transport): Promise<Response> {
+        // One attempt without a timer: the transport answers for it, with no policy to build
+        if (!options.retry && !options.timeout) {
+            return transport.send(url, init);
+        }
+
         const method = init.method ?? (url instanceof Request ? url.method : 'GET');
         const policy = new RetryPolicy(options.retry, method);
 

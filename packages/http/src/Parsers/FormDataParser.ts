@@ -21,7 +21,7 @@ export default class FormDataParser implements Decoder<FormData> {
      * @param response - The accepted response.
      * @returns The body as `FormData`.
      */
-    public async wrap(response: Response): Promise<FormData> {
+    public wrap(response: Response): Promise<FormData> {
         return response.formData();
     }
 }

@@ -165,8 +165,23 @@ export default class Http implements Sender, Kernel {
      * @param options - The delivery options: timeout, retries, dedupe, progress.
      * @returns The response after the `afterResponse` hooks.
      */
-    private async deliver(url: string | URL | Request, init: RequestInit, options: SendOptions): Promise<Response> {
-        const request = await this.hooks.request(this.prepare(url, init));
+    private deliver(url: string | URL | Request, init: RequestInit, options: SendOptions): Promise<Response> {
+        const outgoing = this.prepare(url, init);
+
+        // Without hooks the response goes straight back: two awaits less on every request
+        return this.hooks.idle() ? this.transmit(outgoing, options) : this.hook(outgoing, options);
+    }
+
+    /**
+     * @summary Passes the request through the `beforeRequest` hooks, sends it and passes the response through the
+     * `afterResponse` hooks.
+     *
+     * @param outgoing - The request before the hooks.
+     * @param options - The delivery options.
+     * @returns The response after the `afterResponse` hooks.
+     */
+    private async hook(outgoing: Outgoing, options: SendOptions): Promise<Response> {
+        const request = await this.hooks.request(outgoing);
         const response = await this.transmit(request, options);
 
         return this.hooks.response(response, request);
@@ -190,9 +205,12 @@ export default class Http implements Sender, Kernel {
             return { url: target, init };
         }
 
+        // A copy, so a hook that changes the headers in place does not change the client
         const headers = new Headers(this.defaults.headers);
 
-        new Headers(init.headers).forEach((value, name) => headers.set(name, value));
+        if (init.headers) {
+            new Headers(init.headers).forEach((value, name) => headers.set(name, value));
+        }
 
         return { url: target, init: { ...init, headers } };
     }

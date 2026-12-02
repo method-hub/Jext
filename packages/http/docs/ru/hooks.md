@@ -34,7 +34,7 @@ await api.get('/api/users').dedupe(); // или для одного запрос
 | Файл | Что это | Что делает | Кто использует |
 | --- | --- | --- | --- |
 | `src/Contract/Hooks.ts` | интерфейсы, типы | `Outgoing { url, init }`, `BeforeRequest`, `AfterResponse`, `Hooks { beforeRequest?, afterResponse? }` | `ClientOptions`, `HookRunner` |
-| `src/Delivery/HookRunner.ts` | класс | Вызывает хуки по порядку; `concat()` объединяет хуки двух клиентов; упавший хук превращается в `HttpError` | `Http` |
+| `src/Delivery/HookRunner.ts` | класс | Вызывает хуки по порядку; `concat()` объединяет хуки двух клиентов; `idle()` говорит, что хуков нет, и `Http` их пропускает; упавший хук превращается в `HttpError` | `Http` |
 | `plugins/dedupe.ts` | плагин | `share()` даёт каждому клиенту свой `Inflight` | `Kit.share()` |
 | `src/Contract/Sharing.ts` | интерфейс | `share(request, options, run)`: выполняет запрос отдельно или присоединяет к такому же | `Http` |
 | `src/Delivery/Inflight.ts` | класс | `share()` решает, можно ли делить запрос; запросы в полёте по ключу; присоединяет вызывающий код, каждому отдаёт `clone()`, отменяет, когда ушли все | `Http`, через `Sharing` |
@@ -55,6 +55,7 @@ classDiagram
         +extend(options) Http
         +send(url, init, options) Promise~Result~
         -deliver(url, init, options) Promise~Response~
+        -hook(outgoing, options) Promise~Response~
         -prepare(url, init) Outgoing
         -transmit(request, options) Promise~Response~
     }
@@ -63,6 +64,7 @@ classDiagram
         -BeforeRequest[] before
         -AfterResponse[] after
         +concat(hooks) Hooks
+        +idle() boolean
         +request(request) Promise~Outgoing~
         +response(response, request) Promise~Response~
     }
@@ -102,15 +104,22 @@ classDiagram
 ```mermaid
 flowchart LR
     A["send(url, init, options)"] --> P["prepare()<br/>baseUrl, client headers"]
-    P --> B["HookRunner.request()<br/>beforeRequest hooks"]
+    P --> H{"HookRunner.idle()?"}
+    H -->|no| B["HookRunner.request()<br/>beforeRequest hooks"]
+    H -->|"yes: Http.deliver()<br/>skips both hook steps"| S
     B --> S{"dedupe on?<br/>then Inflight.share():<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
     S -->|no| D["Delivery.send()<br/>transport, timeout, retry"]
     I --> D
-    D --> R["HookRunner.response()<br/>afterResponse hooks"]
+    D -->|hooks| R["HookRunner.response()<br/>afterResponse hooks"]
+    D -->|no hooks| C
     R --> C["status check, chain or .as(),<br/>.schema()"]
     C --> Res["{ data, error }"]
 ```
+
+Клиент без хуков обходит `HookRunner` целиком: `Http.deliver()` спрашивает `HookRunner.idle()` и сразу отдаёт запрос
+в `transmit()`, поэтому два `await` шагов хуков ничего не стоят простому клиенту (Performance-тесты,
+[HTTP-NFR-03](../../spec/ru/quality/HTTP-NFR-03.md)). Если есть хотя бы один хук, оба шага выполняет `Http.hook()`.
 
 ## Хуки
 
@@ -212,7 +221,7 @@ sequenceDiagram
 
 | Что | Тесты |
 | --- | --- |
-| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: без хуков, порядок, хук ничего не вернул, асинхронный, ошибка, отклонённый промис и остановка следующих хуков, новый ответ, аргументы, `afterResponse` с ошибкой, `concat` |
+| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: без хуков, порядок, хук ничего не вернул, асинхронный, ошибка, отклонённый промис и остановка следующих хуков, новый ответ, аргументы, `afterResponse` с ошибкой, `concat`, `idle` с хуками и без |
 | `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` делит GET и выполняет отдельно POST, `Request` и запрос со слушателем; ключ не зависит от порядка и регистра, различается по методу, заголовку и URL; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее |
 | фасад | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: общий запрос, выключено, разные заголовки, POST, прогресс, отмена одного, настройка клиента и `.dedupe(false)`, хуки меняют запрос и ответ, упавшие хуки, хуки один раз при повторах, порядок родителя и потомка, родитель не меняется |
 | объект запроса | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |

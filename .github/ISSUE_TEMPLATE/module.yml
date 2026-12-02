@@ -1,0 +1,94 @@
+name: Module proposal
+description: Propose a new Jext module over a JavaScript or Web API, with its architecture
+title: 'Module proposal: '
+labels: [module-proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A module starts as a discussion, not as code. Show that you know the API well: the maintainer decides whether
+        the module is accepted and with which API. The process: [Proposing a new module](https://github.com/method-hub/Jext/blob/develop/.github/docs/en/CONTRIBUTING.md#-proposing-a-new-module).
+  - type: input
+    id: name
+    attributes:
+      label: Module
+      description: The name of the package, `@metapraxis/jext-<name>`.
+      placeholder: storage
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: The API and its specification
+      description: Which JavaScript or Web API the module wraps, with links to the specification (WHATWG, W3C, TC39) and to MDN.
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: What it adds over the native API
+      description: Less code, a new capability, or the same behaviour in every browser. A module that adds none of these is not needed.
+    validations:
+      required: true
+  - type: textarea
+    id: support
+    attributes:
+      label: Runtime support
+      description: Which browsers and versions, Node or not, what is missing where and how the module deals with it.
+    validations:
+      required: true
+  - type: textarea
+    id: pitfalls
+    attributes:
+      label: Pitfalls of the API
+      description: What goes wrong with the API today and how the module handles it.
+    validations:
+      required: true
+  - type: textarea
+    id: competitors
+    attributes:
+      label: Comparison with libraries
+      description: Two or three libraries that solve the same task, what they do well and how the module will beat them on DX, speed and size.
+    validations:
+      required: true
+  - type: textarea
+    id: interfaces
+    attributes:
+      label: Proposed public API
+      description: The interfaces and types of the public API, with a short comment on each member. No implementation.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: One task, native and with the module
+      description: The same task written with the native API and with the proposed module.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expertise
+    attributes:
+      label: Your experience with this API
+      description: Where you used it, what you built with it, what you know about it that most people do not.
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: AI agent
+      description: The agent you work with (Claude Code, Codex, Cursor, Gemini…). Every contribution is made with one.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked the open issues, and this module is not proposed yet.
+          required: true
+        - label: Every claim about the API is checked against its specification or MDN.
+          required: true
+        - label: After the discussion I will open a pull request with the spec, an ADR, the architecture and the interfaces, without the implementation.
+          required: true

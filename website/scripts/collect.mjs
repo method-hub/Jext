@@ -393,13 +393,15 @@ function adr(dir, route) {
 }
 
 /**
- * @summary Reads a file of the repository.
+ * @summary Reads a file of the repository with LF line ends.
+ *
+ * @description A checkout on Windows may have CRLF line ends; every check and replacement here expects `\n`.
  *
  * @param {string} path - The path relative to the repository root.
  * @returns {string} The text.
  */
 function read(path) {
-    return readFileSync(join(ROOT, path), 'utf8');
+    return readFileSync(join(ROOT, path), 'utf8').replaceAll('\r\n', '\n');
 }
 
 /**

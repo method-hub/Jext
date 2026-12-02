@@ -7,6 +7,9 @@ new feature, or improving the documentation. Every bit of help is important.
 
 This document is our guide to making the contribution process simple and effective for both you and us.
 
+> **Jext is developed with AI agents, and so is every contribution to it.** You work through an agent that follows
+> [`AGENTS.md`](../../../AGENTS.md) and answer for every line it writes: see Development with AI Agents below.
+
 ## 🏁 Principles
 
 Every Jext package exists to **beat the best-known libraries of its kind on developer experience and on speed**.
@@ -19,6 +22,8 @@ So the code has to be both fast and elegant, and a change is judged by both:
   alternatives. For http the lessons put jext next to fetch, XMLHttpRequest, axios, ky and ofetch.
 - **Neither is traded away silently.** Elegance that costs speed, or speed that costs a clear API, is a decision:
   it gets an ADR with the numbers.
+- **Work goes through the harness.** An AI agent does the work under the rules of `AGENTS.md`: one task in one
+  scope, tests in the same commit, docs in both languages, the checks run before the push. You lead it and review it.
 
 ## 🤝 Code of Conduct
 
@@ -34,6 +39,8 @@ There are many ways to contribute:
 - **💡 Suggesting Enhancements:** Have an idea to make Jext better? Create an
   [Issue](https://github.com/method-hub/Jext/issues), detailing your proposal and why it would be beneficial.
 - **📝 Writing Code:** You can take on one of the existing issues or propose your own.
+- **🧩 Proposing a new module:** Know a JavaScript or Web API well? Take a module that is not built yet, or suggest
+  one, and bring your architecture for it (see Proposing a new module below).
 - **📖 Improving Documentation:** Docs live in English and Russian; a fix in one language is welcome, and we will
   help with the other one.
 
@@ -95,7 +102,7 @@ When you are ready to change something, go through these steps.
    `main` holds only released code ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). Name the branch
    `<type>/<scope>-<task>`, for example `feat/collection-shuffle` or `fix/http-timeout`, and keep it short-lived:
    one task, days rather than weeks.
-3. **Write code and tests.** Every change comes with tests in the same commit: new behaviour gets new test files,
+3. **Write code and tests with your agent.** Every change comes with tests in the same commit: new behaviour gets new test files,
    and an existing test changes only when the API it covers changes. The test layout is described in
    [ARCHITECTURE.md › Tests](ARCHITECTURE.md#tests).
 4. **Update the documentation.** If you changed how something works, update the matching `ARCHITECTURE.md` in both
@@ -151,7 +158,7 @@ generate the changelog and makes navigating the project history easier.
 ### Available `<scope>`s
 
 - `main`: The whole repository: tooling or several packages at once, only when a person chose it.
-- `docs`: Changes related to documentation.
+- `docs`: Documentation, agent files and the issue and pull request templates.
 - `deps`: Dependency management or updates.
 - `ci`: Changes to CI/CD (GitHub Actions).
 - `format`: Formatting-related changes.
@@ -223,10 +230,25 @@ located in `.prettierrc.cjs` and `eslint.config.cjs` respectively: 4-space inden
 
 ## 🤖 Development with AI Agents
 
-Jext is built to be developed together with AI agents. All instructions for them live in one file,
-[`AGENTS.md`](../../../AGENTS.md), plus `packages/<pkg>/AGENTS.md` for each package. Claude Code reads it through
-`CLAUDE.md`, Gemini through `GEMINI.md`, and Cursor and Codex read `AGENTS.md` directly, so every agent follows the
-same rules as a human contributor. You stay the author: you are responsible for every line the agent writes.
+Jext is developed on AI rails: **every contribution is made with an AI agent**. All instructions for agents live in
+one file, [`AGENTS.md`](../../../AGENTS.md), plus `packages/<pkg>/AGENTS.md` for each package. Claude Code reads it
+through `CLAUDE.md`, Gemini through `GEMINI.md`, and Cursor and Codex read `AGENTS.md` directly. Together with the
+work scopes, the hooks and CI, this is the harness: the agent works inside it, and you lead the agent.
+
+Why we require it: one rule book applied the same way every time keeps a large monorepo consistent, and the checks
+catch the rest. The agent does the routine (tests for every case, both languages of the docs, the spec, the
+changeset); you spend your time on the decisions.
+
+What every pull request needs:
+
+- **An agent that reads `AGENTS.md`.** Claude Code, Codex, Cursor or Gemini; another one works if it reads the file.
+- **One task, one scope.** The scope of the pull request title (`feat(http): …`) limits the files it may change
+  ([`scopes.yaml`](../../../scopes.yaml), [ADR 0015](../adr/en/0015-work-scopes.md)). The agent runs
+  `npm run scope:check -- <scope>` before the push; when it needs a file outside the scope, it stops and tells you.
+- **The agent signs its commits** with `Co-authored-by` (see Commits written with an AI agent above), and the pull
+  request template names the agent.
+- **You stay the author and the reviewer.** You answer for every line: read the diff and the output of the checks
+  yourself, not only the agent's summary of them.
 
 ```mermaid
 flowchart LR
@@ -267,6 +289,55 @@ A good first message to an agent:
 Here is issue #123: <link or text>. Read AGENTS.md and the package docs, restate the task, list the files you
 will change and ask me everything that is unclear. Do not write code until we agree on the approach.
 ```
+
+Before you open the pull request, check the agent's work:
+
+- the diff touches only what the task needs, inside its scope (`npm run scope:check -- <scope>` passes);
+- every new behaviour has a test, with negative cases, and no old test changed without a reason;
+- the docs, the spec and the ADR say the same as the code, in English and in Russian;
+- the agent did not silence a check: no skipped test, no disabled lint rule, no `any` to make the types pass;
+- you can explain every line yourself. If you cannot, ask the agent until you can.
+
+## 🧩 Proposing a new module
+
+Jext grows module by module: every package wraps one JavaScript or Web API and has to beat its native form and the
+best-known libraries. Modules that are not built yet are listed as
+[issues](https://github.com/method-hub/Jext/issues). Take one of them, or suggest a new one, and bring your own
+architecture and your vision of how to build it. A module starts as a discussion, not as code.
+
+**Who can propose.** Someone who knows the underlying API well: its specification, how browsers (and Node, where it
+applies) differ, its pitfalls, and the libraries people use for it today. This expertise is what we ask for, and the
+proposal has to show it.
+
+**1. Open a "Module proposal" issue.** The template asks for:
+
+- the API and links to its specification (WHATWG, W3C, TC39) and to MDN;
+- what the module adds over the native API: less code, a new capability, or the same behaviour in every browser.
+  A module that adds none of these is not needed;
+- runtime support: which browsers and versions, Node or not, what is missing where;
+- the known pitfalls of the API and how the module handles them;
+- a comparison with two or three libraries that solve the same task;
+- the public API you propose, as TypeScript interfaces, and one task written with the native API and with the module;
+- your experience with this API.
+
+**2. Discuss it.** The maintainers and the community ask questions and argue; your agent helps you answer and
+rework the design. The maintainer decides whether the module is accepted and with which API.
+
+**3. Open the proposal pull request.** It holds the design and the code at the level of interfaces, without the
+implementation:
+
+- `packages/<name>/` with `AGENTS.md`, `README.md` and `RUADME.md` (how the module will be used);
+- `spec/{en,ru}/` with the requirements, all `planned` ([ADR 0013](../adr/en/0013-specifications.md));
+- `adr/{en,ru}/0001-…` with the main decision and the alternatives you rejected;
+- `docs/{en,ru}/README.md` with the architecture: the classes, a Mermaid diagram, how one call goes through them;
+- `index.ts` and the interfaces and types of the public API in `src/`, with JSDoc and `@example`; no class or
+  function has a body yet, and `npm run typecheck` passes.
+
+A new package also needs its scope in `commitlint.config.cjs` and `scopes.yaml`. These are shared files, so the
+maintainer agrees to it in the issue, and the pull request carries a `Scope-exception:` line for each of them.
+
+**4. Implement it.** After the proposal is merged, the implementation comes in pull requests in the scope of the new
+module, each with its tests, and each turns its requirements from `planned` into `done`.
 
 ## 📄 License
 

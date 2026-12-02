@@ -18,8 +18,8 @@ const tags = collection(user.tags);
 ```
 
 Плагины http берутся из того же пакета: `@metapraxis/jext/<name>` — это `@metapraxis/jext-http/<name>` (`sse`,
-`progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`, `all`). Приложение, которое импортирует плагин
-xml, ставит `fast-xml-parser`, необязательную peer-зависимость.
+`progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`, `decoder`, `all`). Приложение, которое импортирует
+плагин xml, ставит `fast-xml-parser`, необязательную peer-зависимость.
 
 ```ts
 import { http } from '@metapraxis/jext';

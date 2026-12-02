@@ -80,6 +80,11 @@
       "import": "./dist/plugins/binary.mjs",
       "require": "./dist/plugins/binary.cjs"
     },
+    "./decoder": {
+      "types": "./dist/types/plugins/decoder.d.ts",
+      "import": "./dist/plugins/decoder.mjs",
+      "require": "./dist/plugins/decoder.cjs"
+    },
     "./all": {
       "types": "./dist/types/plugins/all.d.ts",
       "import": "./dist/plugins/all.mjs",

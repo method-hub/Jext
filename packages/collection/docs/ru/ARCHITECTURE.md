@@ -23,13 +23,17 @@ flowchart LR
     ST -- yes --> STE["SetExtensions#lt;T#gt;"]
     ST -- no --> M{isMap?}
     M -- yes --> ME["MapExtensions#lt;K, V#gt;"]
-    M -- no --> O{isObject?}
+    M -- no --> B{isArrayBuffer?}
+    B -- yes --> P{array-buffer plugin?}
+    P -- yes --> BE[ArrayBufferExtensions]
+    P -- no --> BV["Value#lt;ArrayBuffer#gt;"]
+    B -- no --> O{isObject?}
     O -- yes --> OE["ObjectExtensions#lt;T#gt;"]
     O -- no --> U[undefined]
 ```
 
 Код: `index.ts`, проверки типов в `src/types.ts`. Массивы, Set и Map тоже объекты, поэтому их проверяют раньше
-`isObject`. Любое другое значение (boolean, `null`, bigint, Date…) пока возвращает `undefined`. При заворачивании
+`isObject`. Для ArrayBuffer используется обёртка из плагина или базовый `Value`. Неподдерживаемые примитивы дают `undefined`. При заворачивании
 значение не копируется: `collection(array).get()` возвращает тот же массив. Каждый метод, который что-то меняет,
 работает на копии.
 
@@ -41,6 +45,11 @@ collection(new Set([1]));           // SetExtensions<number>
 collection(new Map([['a', 1]]));    // MapExtensions<string, number>
 collection({ a: 1 });               // ObjectExtensions<{ a: number }>
 ```
+
+`collection.extend([plugin])` создаёт вызываемую фабрику со своим набором регистраций. Преобразования массива и
+переходы между базовыми обёртками передают контекст дальше. Режим записи в массив хранится отдельно от регистраций.
+`Array.toArrayBuffer()` выбирает дополнительную обёртку через этот контекст.
+[Спецификация расширений](../../spec/ru/extensions/README.md) · [ADR 0004](../../adr/ru/0004-collection-extensions.md)
 
 ## 2. Иерархия: у каждого типа одна и та же лестница из пяти слоёв
 

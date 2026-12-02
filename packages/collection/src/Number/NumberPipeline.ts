@@ -8,7 +8,10 @@ import type NumberExtensions from '@Collection/Number/NumberExtensions';
  * @example
  * collection(2).transform((n) => n * 2).get(); // 4
  */
-export default abstract class NumberPipeline extends Pipeline<number, NumberExtensions> {
+export default abstract class NumberPipeline<Installed extends string = never> extends Pipeline<
+    number,
+    NumberExtensions<Installed>
+> {
     /**
      * @summary Passes the number to `callback` and wraps the number it returns.
      *
@@ -18,7 +21,7 @@ export default abstract class NumberPipeline extends Pipeline<number, NumberExte
      * @example
      * collection(2).transform((n) => n ** 10).get(); // 1024
      */
-    public transform(callback: (value: number) => number): NumberExtensions {
+    public transform(callback: (value: number) => number): NumberExtensions<Installed> {
         return this.wrap(callback(this.value));
     }
 
@@ -31,8 +34,12 @@ export default abstract class NumberPipeline extends Pipeline<number, NumberExte
      * @example
      * collection(100).up([(n) => n / 10, (n) => n * 2]).get(); // [10, 200]
      */
-    public up<R>(calls: ReadonlyArray<(value: number) => R>): ArrayExtensions<R> {
-        return new ArrayExtensions<R>(calls.map((call) => call(this.value)));
+    public up<R>(calls: ReadonlyArray<(value: number) => R>): ArrayExtensions<R, Installed> {
+        return new ArrayExtensions<R, Installed>(
+            calls.map((call) => call(this.value)),
+            this.context?.inPlace,
+            this.context
+        );
     }
 
     /**
@@ -44,7 +51,9 @@ export default abstract class NumberPipeline extends Pipeline<number, NumberExte
      * @example
      * collection(150).chain((self) => self.clamp(0, 100)).get(); // 100
      */
-    public chain(callback: (self: NumberExtensions) => NumberExtensions): NumberExtensions {
+    public chain(
+        callback: (self: NumberExtensions<Installed>) => NumberExtensions<Installed>
+    ): NumberExtensions<Installed> {
         return callback(this.self());
     }
 
@@ -54,5 +63,5 @@ export default abstract class NumberPipeline extends Pipeline<number, NumberExte
      * @param value - The number to wrap.
      * @returns A new `NumberExtensions`.
      */
-    protected abstract wrap(value: number): NumberExtensions;
+    protected abstract wrap(value: number): NumberExtensions<Installed>;
 }

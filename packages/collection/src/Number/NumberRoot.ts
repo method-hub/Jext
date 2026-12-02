@@ -8,7 +8,7 @@ import ObjectExtensions from '@Collection/Object/ObjectExtensions';
  * @example
  * collection(255).toString(16); // 'ff'
  */
-export default abstract class NumberRoot extends NumberPipeline {
+export default abstract class NumberRoot<Installed extends string = never> extends NumberPipeline<Installed> {
     /**
      * @summary Writes the number as text.
      *
@@ -55,8 +55,8 @@ export default abstract class NumberRoot extends NumberPipeline {
      * @example
      * collection(7).toArray().get(); // [7]
      */
-    public toArray(): ArrayExtensions<number> {
-        return new ArrayExtensions<number>([this.value]);
+    public toArray(): ArrayExtensions<number, Installed> {
+        return new ArrayExtensions<number, Installed>([this.value], this.context?.inPlace, this.context);
     }
 
     /**
@@ -67,7 +67,7 @@ export default abstract class NumberRoot extends NumberPipeline {
      * @example
      * collection(7).toObject().get(); // { value: 7 }
      */
-    public toObject(): ObjectExtensions<{ value: number }> {
-        return new ObjectExtensions<{ value: number }>({ value: this.value });
+    public toObject(): ObjectExtensions<{ value: number }, Installed> {
+        return new ObjectExtensions<{ value: number }, Installed>({ value: this.value }, this.context);
     }
 }

@@ -12,7 +12,10 @@ import ObjectPrototype from '@Collection/Object/ObjectPrototype';
  * @example
  * collection({ a: 1, b: 2 }).pick(['a']).get(); // { a: 1 }
  */
-export default class ObjectExtensions<T extends object> extends ObjectPrototype<T> {
+export default class ObjectExtensions<T extends object, Installed extends string = never> extends ObjectPrototype<
+    T,
+    Installed
+> {
     /**
      * @summary Creates a new ObjectExtensions instance wrapping the given object.
      *
@@ -35,8 +38,8 @@ export default class ObjectExtensions<T extends object> extends ObjectPrototype<
      * @example
      * collection({ a: 1, b: 2 }).pick(['a']).get(); // { a: 1 }
      */
-    public pick<K extends keyof T>(keys: readonly K[]): ObjectExtensions<Pick<T, K>> {
-        return new ObjectExtensions<Pick<T, K>>(pick(this.value, keys));
+    public pick<K extends keyof T>(keys: readonly K[]): ObjectExtensions<Pick<T, K>, Installed> {
+        return new ObjectExtensions<Pick<T, K>, Installed>(pick(this.value, keys), this.context);
     }
 
     /**
@@ -48,17 +51,17 @@ export default class ObjectExtensions<T extends object> extends ObjectPrototype<
      * @example
      * collection({ a: 1, b: 2 }).omit(['b']).get(); // { a: 1 }
      */
-    public omit<K extends keyof T>(keys: readonly K[]): ObjectExtensions<Omit<T, K>> {
-        return new ObjectExtensions<Omit<T, K>>(omit(this.value, keys));
+    public omit<K extends keyof T>(keys: readonly K[]): ObjectExtensions<Omit<T, K>, Installed> {
+        return new ObjectExtensions<Omit<T, K>, Installed>(omit(this.value, keys), this.context);
     }
 
     /** @inheritDoc */
-    protected self(): ObjectExtensions<T> {
+    protected self(): ObjectExtensions<T, Installed> {
         return this;
     }
 
     /** @inheritDoc */
-    protected wrap<R extends object>(object: R): ObjectExtensions<R> {
-        return new ObjectExtensions<R>(object);
+    protected wrap<R extends object>(object: R): ObjectExtensions<R, Installed> {
+        return new ObjectExtensions<R, Installed>(object, this.context);
     }
 }

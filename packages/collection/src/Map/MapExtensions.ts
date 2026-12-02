@@ -13,7 +13,7 @@ import MapPrototype from '@Collection/Map/MapPrototype';
  * @example
  * collection(new Map([['a', 1]])).mapValues((n) => n * 10).get(); // Map { a => 10 }
  */
-export default class MapExtensions<K, V> extends MapPrototype<K, V> {
+export default class MapExtensions<K, V, Installed extends string = never> extends MapPrototype<K, V, Installed> {
     /**
      * @summary Creates a new MapExtensions instance wrapping the given map.
      *
@@ -36,8 +36,8 @@ export default class MapExtensions<K, V> extends MapPrototype<K, V> {
      * @example
      * collection(new Map([['a', 1]])).mapValues((n) => n * 10).get(); // Map { a => 10 }
      */
-    public mapValues<U>(callback: (value: V, key: K) => U): MapExtensions<K, U> {
-        return new MapExtensions<K, U>(mapValues(this.value, callback));
+    public mapValues<U>(callback: (value: V, key: K) => U): MapExtensions<K, U, Installed> {
+        return new MapExtensions<K, U, Installed>(mapValues(this.value, callback), this.context);
     }
 
     /**
@@ -49,17 +49,17 @@ export default class MapExtensions<K, V> extends MapPrototype<K, V> {
      * @example
      * collection(new Map([['a', 1], ['b', 2]])).filter((n) => n > 1).get(); // Map { b => 2 }
      */
-    public filter(predicate: (value: V, key: K) => boolean): MapExtensions<K, V> {
-        return new MapExtensions<K, V>(filter(this.value, predicate));
+    public filter(predicate: (value: V, key: K) => boolean): MapExtensions<K, V, Installed> {
+        return new MapExtensions<K, V, Installed>(filter(this.value, predicate), this.context);
     }
 
     /** @inheritDoc */
-    protected self(): MapExtensions<K, V> {
+    protected self(): MapExtensions<K, V, Installed> {
         return this;
     }
 
     /** @inheritDoc */
-    protected wrap<RK, RV>(map: Map<RK, RV>): MapExtensions<RK, RV> {
-        return new MapExtensions<RK, RV>(map);
+    protected wrap<RK, RV>(map: Map<RK, RV>): MapExtensions<RK, RV, Installed> {
+        return new MapExtensions<RK, RV, Installed>(map, this.context);
     }
 }

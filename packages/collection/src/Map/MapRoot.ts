@@ -15,7 +15,7 @@ import { toXml } from '@Collection/utils';
  * @example
  * collection(new Map([['a', 1]])).toJson(); // '{"a":1}'
  */
-export default abstract class MapRoot<K, V> extends MapPipeline<K, V> {
+export default abstract class MapRoot<K, V, Installed extends string = never> extends MapPipeline<K, V, Installed> {
     /**
      * @summary Writes the map as readable `key: value` pairs.
      *
@@ -71,8 +71,8 @@ export default abstract class MapRoot<K, V> extends MapPipeline<K, V> {
      * @example
      * collection(new Map([[1, 'a']])).toObject().get(); // { 1: 'a' }
      */
-    public toObject(): ObjectExtensions<Record<string, V>> {
-        return new ObjectExtensions<Record<string, V>>(this.plain());
+    public toObject(): ObjectExtensions<Record<string, V>, Installed> {
+        return new ObjectExtensions<Record<string, V>, Installed>(this.plain(), this.context);
     }
 
     /**
@@ -83,8 +83,8 @@ export default abstract class MapRoot<K, V> extends MapPipeline<K, V> {
      * @example
      * collection(new Map([['a', 1]])).toArray().get(); // [['a', 1]]
      */
-    public toArray(): ArrayExtensions<[K, V]> {
-        return new ArrayExtensions<[K, V]>([...this.value]);
+    public toArray(): ArrayExtensions<[K, V], Installed> {
+        return new ArrayExtensions<[K, V], Installed>([...this.value], this.context?.inPlace, this.context);
     }
 
     /**

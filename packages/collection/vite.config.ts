@@ -20,7 +20,14 @@ export default defineConfig(({ mode }) => {
   return {
     build: {
       lib: {
-        entry: umd ? entry : { index: entry, 'array/index': resolve(__dirname, 'src/Array/index.ts'), ...modules },
+        entry: umd
+          ? entry
+          : {
+              index: entry,
+              'array/index': resolve(__dirname, 'src/Array/index.ts'),
+              'array-buffer/index': resolve(__dirname, 'src/ArrayBuffer/index.ts'),
+              ...modules,
+            },
         name: 'JextCollection',
         formats: umd ? ['umd'] : ['es', 'cjs'],
         fileName: (format, name) =>

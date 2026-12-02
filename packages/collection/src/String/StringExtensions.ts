@@ -10,7 +10,7 @@ import StringPrototype from '@Collection/String/StringPrototype';
  * @example
  * collection('hello').capitalize().get(); // 'Hello'
  */
-export default class StringExtensions extends StringPrototype {
+export default class StringExtensions<Installed extends string = never> extends StringPrototype<Installed> {
     /**
      * @summary Creates a new StringExtensions instance wrapping the given string.
      *
@@ -44,17 +44,17 @@ export default class StringExtensions extends StringPrototype {
      * @example
      * collection('hello').capitalize().get(); // 'Hello'
      */
-    public capitalize(): StringExtensions {
-        return new StringExtensions(capitalize(this.value));
+    public capitalize(): StringExtensions<Installed> {
+        return new StringExtensions<Installed>(capitalize(this.value), this.context);
     }
 
     /** @inheritDoc */
-    protected self(): StringExtensions {
+    protected self(): StringExtensions<Installed> {
         return this;
     }
 
     /** @inheritDoc */
-    protected wrap(value: string): StringExtensions {
-        return new StringExtensions(value);
+    protected wrap(value: string): StringExtensions<Installed> {
+        return new StringExtensions<Installed>(value, this.context);
     }
 }

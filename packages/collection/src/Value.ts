@@ -1,8 +1,9 @@
+import type { CollectionContext } from './CollectionContext';
+
 /**
  * @summary Base class that holds the wrapped value.
  *
- * @description Every wrapper of the collection extends it. The value is stored as given and is never changed by the
- * wrapper: methods that transform it work on a copy and return a new wrapper.
+ * @description Every wrapper of the collection extends it. The value is stored as given. Array chains can opt into editing their current container.
  *
  * @template T - The type of the wrapped value.
  *
@@ -12,8 +13,11 @@
 export default class Value<T> {
     private readonly source: T;
 
-    constructor(value: T) {
+    protected readonly context?: CollectionContext;
+
+    constructor(value: T, context?: CollectionContext) {
         this.source = value;
+        this.context = context;
     }
 
     /**

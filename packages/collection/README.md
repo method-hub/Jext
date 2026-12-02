@@ -70,3 +70,20 @@ chunk([1, 2, 3], 2);                       // [[1, 2], [3]]
 ```
 
 [Array specification](spec/en/array/README.md)
+
+## Optional modules
+
+The buffer module can be imported directly and registered on a separate collection.
+
+```ts
+import collection from '@metapraxis/jext-collection';
+import { arrayBuffer, ArrayBufferExtensions } from '@metapraxis/jext-collection/array-buffer';
+
+const binary = collection.extend([arrayBuffer]);
+
+collection([65, 66]).toArrayBuffer(); // Value<ArrayBuffer>
+binary([64, 65]).map((n) => n + 1).toArrayBuffer().byteLength; // 2
+ArrayBufferExtensions.of(new ArrayBuffer(2)).toArray().get(); // [0, 0]
+```
+
+[Extension contract](spec/en/extensions/README.md)

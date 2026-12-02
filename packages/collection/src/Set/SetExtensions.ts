@@ -12,7 +12,7 @@ import SetPrototype from '@Collection/Set/SetPrototype';
  * @example
  * collection(new Set([1, 2])).map((n) => n * 10).get(); // Set { 10, 20 }
  */
-export default class SetExtensions<T> extends SetPrototype<T> {
+export default class SetExtensions<T, Installed extends string = never> extends SetPrototype<T, Installed> {
     /**
      * @summary Creates a new SetExtensions instance wrapping the given set.
      *
@@ -35,8 +35,8 @@ export default class SetExtensions<T> extends SetPrototype<T> {
      * @example
      * collection(new Set([1, 2])).map((n) => n * 10).get(); // Set { 10, 20 }
      */
-    public map<U>(callback: (value: T) => U): SetExtensions<U> {
-        return new SetExtensions<U>(map(this.value, callback));
+    public map<U>(callback: (value: T) => U): SetExtensions<U, Installed> {
+        return new SetExtensions<U, Installed>(map(this.value, callback), this.context);
     }
 
     /**
@@ -48,17 +48,17 @@ export default class SetExtensions<T> extends SetPrototype<T> {
      * @example
      * collection(new Set([1, 2, 3])).filter((n) => n > 1).get(); // Set { 2, 3 }
      */
-    public filter(predicate: (value: T) => boolean): SetExtensions<T> {
-        return new SetExtensions<T>(filter(this.value, predicate));
+    public filter(predicate: (value: T) => boolean): SetExtensions<T, Installed> {
+        return new SetExtensions<T, Installed>(filter(this.value, predicate), this.context);
     }
 
     /** @inheritDoc */
-    protected self(): SetExtensions<T> {
+    protected self(): SetExtensions<T, Installed> {
         return this;
     }
 
     /** @inheritDoc */
-    protected wrap<U>(set: Set<U>): SetExtensions<U> {
-        return new SetExtensions<U>(set);
+    protected wrap<U>(set: Set<U>): SetExtensions<U, Installed> {
+        return new SetExtensions<U, Installed>(set, this.context);
     }
 }

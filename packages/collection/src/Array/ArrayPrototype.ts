@@ -11,7 +11,7 @@ import type { ArrayInsert, ArrayCallback, ArrayReducer } from '@Collection/Array
  * @example
  * collection([1, 2]).map(String).get();
  */
-export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
+export default abstract class ArrayPrototype<T, Installed extends string = never> extends ArrayRoot<T, Installed> {
     /**
      * @summary Gets the element at the given relative index.
      * @param index - The array index.
@@ -30,7 +30,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).concat([3]);
      */
-    public concat(...items: (T | ConcatArray<T>)[]): ArrayExtensions<T> {
+    public concat(...items: (T | ConcatArray<T>)[]): ArrayExtensions<T, Installed> {
         return this.wrap(this.value.concat(...items));
     }
 
@@ -42,7 +42,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).slice(1);
      */
-    public slice(start?: number, end?: number): ArrayExtensions<T> {
+    public slice(start?: number, end?: number): ArrayExtensions<T, Installed> {
         return this.wrap(this.value.slice(start, end));
     }
 
@@ -53,7 +53,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).flat();
      */
-    public flat<D extends number = 1>(depth?: D): ArrayExtensions<FlatArray<T[], D>> {
+    public flat<D extends number = 1>(depth?: D): ArrayExtensions<FlatArray<T[], D>, Installed> {
         return this.wrap(this.value.flat(depth));
     }
 
@@ -65,7 +65,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).flatMap((n) => [n, n]);
      */
-    public flatMap<U>(callback: ArrayCallback<T, U | readonly U[]>, thisArg?: unknown): ArrayExtensions<U> {
+    public flatMap<U>(callback: ArrayCallback<T, U | readonly U[]>, thisArg?: unknown): ArrayExtensions<U, Installed> {
         return this.wrap(this.value.flatMap(callback, thisArg));
     }
 
@@ -77,7 +77,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).map(String);
      */
-    public map<U>(callback: ArrayCallback<T, U>, thisArg?: unknown): ArrayExtensions<U> {
+    public map<U>(callback: ArrayCallback<T, U>, thisArg?: unknown): ArrayExtensions<U, Installed> {
         return this.wrap(this.value.map(callback, thisArg));
     }
 
@@ -92,7 +92,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
     public filter<S extends T>(
         callback: (value: T, index: number, source: readonly T[]) => value is S,
         thisArg?: unknown
-    ): ArrayExtensions<S>;
+    ): ArrayExtensions<S, Installed>;
     /**
      * @summary Keeps the elements matching the predicate.
      * @param callback - The function to call for each element.
@@ -101,7 +101,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).filter((n) => n > 1);
      */
-    public filter(callback: ArrayCallback<T, boolean>, thisArg?: unknown): ArrayExtensions<T>;
+    public filter(callback: ArrayCallback<T, boolean>, thisArg?: unknown): ArrayExtensions<T, Installed>;
     /**
      * @summary Keeps the elements matching the predicate.
      * @param callback - The function to call for each element.
@@ -110,7 +110,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).filter((n) => n > 1);
      */
-    public filter(callback: ArrayCallback<T, boolean>, thisArg?: unknown): ArrayExtensions<T> {
+    public filter(callback: ArrayCallback<T, boolean>, thisArg?: unknown): ArrayExtensions<T, Installed> {
         return this.wrap(this.value.filter(callback, thisArg));
     }
 
@@ -387,7 +387,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).toSorted();
      */
-    public toSorted(compare?: (left: T, right: T) => number): ArrayExtensions<T> {
+    public toSorted(compare?: (left: T, right: T) => number): ArrayExtensions<T, Installed> {
         return this.wrap(this.value.toSorted(compare));
     }
 
@@ -397,7 +397,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).toReversed();
      */
-    public toReversed(): ArrayExtensions<T> {
+    public toReversed(): ArrayExtensions<T, Installed> {
         return this.wrap(this.value.toReversed());
     }
 
@@ -410,7 +410,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).toSpliced(0, 1);
      */
-    public toSpliced(start: number, deleteCount?: number, ...items: T[]): ArrayExtensions<T> {
+    public toSpliced(start: number, deleteCount?: number, ...items: T[]): ArrayExtensions<T, Installed> {
         return this.wrap(
             arguments.length === 1
                 ? this.value.toSpliced(start)
@@ -426,7 +426,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).with(0, 3);
      */
-    public with(index: number, value: T): ArrayExtensions<T> {
+    public with(index: number, value: T): ArrayExtensions<T, Installed> {
         return this.wrap(this.value.with(index, value));
     }
 
@@ -437,7 +437,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).push(3, [4]);
      */
-    public push(...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public push(...items: ArrayInsert<T>[]): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             for (const item of flattenInsert(items)) {
                 target.push(item);
@@ -452,7 +452,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).unshift(0);
      */
-    public unshift(...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public unshift(...items: ArrayInsert<T>[]): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.unshift(...flattenInsert(items));
         });
@@ -464,7 +464,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).pop();
      */
-    public pop(): ArrayExtensions<T> {
+    public pop(): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.pop();
         });
@@ -476,7 +476,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).shift();
      */
-    public shift(): ArrayExtensions<T> {
+    public shift(): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.shift();
         });
@@ -491,7 +491,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).splice(0, 1, 3);
      */
-    public splice(start: number, deleteCount?: number, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public splice(start: number, deleteCount?: number, ...items: ArrayInsert<T>[]): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             if (arguments.length === 1) {
                 target.splice(start);
@@ -510,7 +510,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).fill(0);
      */
-    public fill(value: T, start?: number, end?: number): ArrayExtensions<T> {
+    public fill(value: T, start?: number, end?: number): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.fill(value, start, end);
         });
@@ -525,7 +525,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).copyWithin(0, 1);
      */
-    public copyWithin(targetIndex: number, start: number, end?: number): ArrayExtensions<T> {
+    public copyWithin(targetIndex: number, start: number, end?: number): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.copyWithin(targetIndex, start, end);
         });
@@ -537,7 +537,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).reverse();
      */
-    public reverse(): ArrayExtensions<T> {
+    public reverse(): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.reverse();
         });
@@ -550,7 +550,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @example
      * collection([1, 2]).sort((a, b) => a - b);
      */
-    public sort(compare?: (left: T, right: T) => number): ArrayExtensions<T> {
+    public sort(compare?: (left: T, right: T) => number): ArrayExtensions<T, Installed> {
         return this.edit((target) => {
             target.sort(compare);
         });

@@ -10,7 +10,7 @@ import { toXml } from '@Collection/utils';
  * @example
  * collection(new Set([1, 2])).toJson(); // '[1,2]'
  */
-export default abstract class SetRoot<T> extends SetPipeline<T> {
+export default abstract class SetRoot<T, Installed extends string = never> extends SetPipeline<T, Installed> {
     /**
      * @summary Joins the values into readable text.
      *
@@ -61,7 +61,7 @@ export default abstract class SetRoot<T> extends SetPipeline<T> {
      * @example
      * collection(new Set([1, 2])).toArray().get(); // [1, 2]
      */
-    public toArray(): ArrayExtensions<T> {
-        return new ArrayExtensions<T>([...this.value]);
+    public toArray(): ArrayExtensions<T, Installed> {
+        return new ArrayExtensions<T, Installed>([...this.value], this.context?.inPlace, this.context);
     }
 }

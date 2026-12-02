@@ -12,7 +12,10 @@ import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
  * @example
  * collection({ a: 1 }).transform((object) => ({ ...object, b: 2 })).get(); // { a: 1, b: 2 }
  */
-export default abstract class ObjectPipeline<T extends object> extends Pipeline<T, ObjectExtensions<T>> {
+export default abstract class ObjectPipeline<T extends object, Installed extends string = never> extends Pipeline<
+    T,
+    ObjectExtensions<T, Installed>
+> {
     /**
      * @summary Passes a shallow copy of the object to `callback` and wraps the object it returns.
      *
@@ -22,7 +25,7 @@ export default abstract class ObjectPipeline<T extends object> extends Pipeline<
      * @example
      * collection({ a: 1 }).transform((object) => ({ ...object, b: 2 })).get(); // { a: 1, b: 2 }
      */
-    public transform<R extends object>(callback: (object: T) => R): ObjectExtensions<R> {
+    public transform<R extends object>(callback: (object: T) => R): ObjectExtensions<R, Installed> {
         return this.wrap(callback({ ...this.value }));
     }
 
@@ -37,8 +40,12 @@ export default abstract class ObjectPipeline<T extends object> extends Pipeline<
      * @example
      * collection({ a: 1, b: 2 }).up([(object) => object.a, (object) => Object.keys(object).length]).get(); // [1, 2]
      */
-    public up<R>(calls: ReadonlyArray<(object: T) => R>): ArrayExtensions<R> {
-        return new ArrayExtensions<R>(calls.map((call) => call({ ...this.value })));
+    public up<R>(calls: ReadonlyArray<(object: T) => R>): ArrayExtensions<R, Installed> {
+        return new ArrayExtensions<R, Installed>(
+            calls.map((call) => call({ ...this.value })),
+            this.context?.inPlace,
+            this.context
+        );
     }
 
     /**
@@ -50,7 +57,9 @@ export default abstract class ObjectPipeline<T extends object> extends Pipeline<
      * @example
      * collection({ a: 1, b: 2 }).chain((self) => self.omit(['b'])).get(); // { a: 1 }
      */
-    public chain<R extends object>(callback: (self: ObjectExtensions<T>) => ObjectExtensions<R>): ObjectExtensions<R> {
+    public chain<R extends object>(
+        callback: (self: ObjectExtensions<T, Installed>) => ObjectExtensions<R, Installed>
+    ): ObjectExtensions<R, Installed> {
         return callback(this.self());
     }
 
@@ -60,5 +69,5 @@ export default abstract class ObjectPipeline<T extends object> extends Pipeline<
      * @param object - The object to wrap.
      * @returns A new `ObjectExtensions`.
      */
-    protected abstract wrap<R extends object>(object: R): ObjectExtensions<R>;
+    protected abstract wrap<R extends object>(object: R): ObjectExtensions<R, Installed>;
 }

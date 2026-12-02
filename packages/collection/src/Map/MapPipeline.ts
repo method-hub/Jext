@@ -11,7 +11,10 @@ import type MapExtensions from '@Collection/Map/MapExtensions';
  * @example
  * collection(new Map([['a', 1]])).up([(map) => map.size]).get(); // [1]
  */
-export default abstract class MapPipeline<K, V> extends Pipeline<Map<K, V>, MapExtensions<K, V>> {
+export default abstract class MapPipeline<K, V, Installed extends string = never> extends Pipeline<
+    Map<K, V>,
+    MapExtensions<K, V, Installed>
+> {
     /**
      * @summary Passes a copy of the map to `callback` and wraps the map it returns.
      *
@@ -21,7 +24,7 @@ export default abstract class MapPipeline<K, V> extends Pipeline<Map<K, V>, MapE
      * @example
      * collection(new Map([['a', 1]])).transform((map) => map.set('b', 2)).get(); // Map { a => 1, b => 2 }
      */
-    public transform<RK, RV>(callback: (map: Map<K, V>) => Map<RK, RV>): MapExtensions<RK, RV> {
+    public transform<RK, RV>(callback: (map: Map<K, V>) => Map<RK, RV>): MapExtensions<RK, RV, Installed> {
         return this.wrap(callback(new Map(this.value)));
     }
 
@@ -36,8 +39,12 @@ export default abstract class MapPipeline<K, V> extends Pipeline<Map<K, V>, MapE
      * @example
      * collection(new Map([['a', 1]])).up([(map) => map.size, (map) => map.get('a')]).get(); // [1, 1]
      */
-    public up<R>(calls: ReadonlyArray<(map: Map<K, V>) => R>): ArrayExtensions<R> {
-        return new ArrayExtensions<R>(calls.map((call) => call(new Map(this.value))));
+    public up<R>(calls: ReadonlyArray<(map: Map<K, V>) => R>): ArrayExtensions<R, Installed> {
+        return new ArrayExtensions<R, Installed>(
+            calls.map((call) => call(new Map(this.value))),
+            this.context?.inPlace,
+            this.context
+        );
     }
 
     /**
@@ -49,7 +56,9 @@ export default abstract class MapPipeline<K, V> extends Pipeline<Map<K, V>, MapE
      * @example
      * collection(new Map([['a', 1]])).chain((self) => self.mapValues((n) => n * 2)).get(); // Map { a => 2 }
      */
-    public chain<RK, RV>(callback: (self: MapExtensions<K, V>) => MapExtensions<RK, RV>): MapExtensions<RK, RV> {
+    public chain<RK, RV>(
+        callback: (self: MapExtensions<K, V, Installed>) => MapExtensions<RK, RV, Installed>
+    ): MapExtensions<RK, RV, Installed> {
         return callback(this.self());
     }
 
@@ -59,5 +68,5 @@ export default abstract class MapPipeline<K, V> extends Pipeline<Map<K, V>, MapE
      * @param map - The map to wrap.
      * @returns A new `MapExtensions`.
      */
-    protected abstract wrap<RK, RV>(map: Map<RK, RV>): MapExtensions<RK, RV>;
+    protected abstract wrap<RK, RV>(map: Map<RK, RV>): MapExtensions<RK, RV, Installed>;
 }

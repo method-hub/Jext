@@ -1,110 +1,71 @@
 import ArrayExtensions from '@Collection/Array/ArrayExtensions';
-import type { ReadonlyArrayExtensions } from '@Collection/Array/ReadonlyArrayExtensions';
+import type { CollectionContext } from '@Collection/CollectionContext';
+import type { Collection, CollectionPlugin } from '@Collection/CollectionTypes';
 import MapExtensions from '@Collection/Map/MapExtensions';
 import NumberExtensions from '@Collection/Number/NumberExtensions';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
 import SetExtensions from '@Collection/Set/SetExtensions';
 import StringExtensions from '@Collection/String/StringExtensions';
+import type Value from '@Collection/Value';
+import { isArrayBuffer, wrapOptional } from '@Collection/optional';
 import { isArray, isMap, isNumber, isObject, isSet, isString } from '@Collection/types';
 
+export type { Collection, CollectionPlugin, CollectionResult } from '@Collection/CollectionTypes';
+
 /**
- * @summary Wraps a string.
- *
- * @param value - The string to wrap.
- * @returns A string wrapper.
- *
- * @example
- * collection('hello').capitalize().get(); // 'Hello'
+ * @summary Wraps a value with the collection's core or optional module.
+ * @param value - The input value.
+ * @param context - The factory registrations and initial write mode.
+ * @returns The matching wrapper or undefined when the input has no recognized type.
  */
-export default function collection(value: string): StringExtensions;
-/**
- * @summary Wraps a number.
- *
- * @param value - The number to wrap.
- * @returns A number wrapper.
- *
- * @example
- * collection(150).clamp(0, 100).get(); // 100
- */
-export default function collection(value: number): NumberExtensions;
-/**
- * @summary Wraps an array.
- *
- * @param value - The source array, wrapped in immutable mode by default..
- * @returns An array wrapper.
- *
- * @example
- * collection([1, 2]).map((item) => item * 2).get(); // [2, 4]
- */
-export default function collection<A>(value: A[]): ArrayExtensions<A>;
-/**
- * @summary Wraps a read-only array.
- * @param value - The read-only source array.
- * @returns A read-only view of the source with copy-on-write operations.
- * @example
- * collection([1, 2] as const).slice(1).get(); // [2]
- */
-export default function collection<A>(value: readonly A[]): ReadonlyArrayExtensions<A>;
-/**
- * @summary Wraps a set.
- *
- * @param value - The set to wrap; it is not copied and never changed.
- * @returns A set wrapper.
- *
- * @example
- * collection(new Set([1, 2])).has(2); // true
- */
-export default function collection<A>(value: Set<A>): SetExtensions<A>;
-/**
- * @summary Wraps a map.
- *
- * @param value - The map to wrap; it is not copied and never changed.
- * @returns A map wrapper.
- *
- * @example
- * collection(new Map([['a', 1]])).mapValues((n) => n * 2).get(); // Map { a => 2 }
- */
-export default function collection<K, V>(value: Map<K, V>): MapExtensions<K, V>;
-/**
- * @summary Wraps an object.
- *
- * @param value - The object to wrap; it is not copied and never changed.
- * @returns An object wrapper.
- *
- * @example
- * collection({ a: 1, b: 2 }).pick(['a']).get(); // { a: 1 }
- */
-export default function collection<A extends object>(value: A): ObjectExtensions<A>;
-/**
- * @summary Picks the wrapper for a value by its runtime type.
- *
- * @description Arrays, sets and maps are checked before plain objects, because they are objects too.
- *
- * @param value - The value to wrap.
- * @returns The matching wrapper, or `undefined` for a value of another type (boolean, `null`, bigint…).
- */
-export default function collection(value: unknown): unknown {
+function wrap(value: unknown, context: CollectionContext): Value<unknown> | undefined {
     if (isArray(value)) {
-        return new ArrayExtensions(value);
+        return new ArrayExtensions(value, context.inPlace, context);
     }
 
     if (isString(value)) {
-        return new StringExtensions(value);
+        return new StringExtensions(value, context);
     }
 
     if (isNumber(value)) {
-        return new NumberExtensions(value);
+        return new NumberExtensions(value, context);
     }
 
     if (isSet(value)) {
-        return new SetExtensions(value);
+        return new SetExtensions(value, context);
     }
 
     if (isMap(value)) {
-        return new MapExtensions(value);
+        return new MapExtensions(value, context);
     }
 
-    if (isObject(value)) {
-        return new ObjectExtensions(value);
+    if (isArrayBuffer(value)) {
+        return wrapOptional(value, context);
     }
+
+    return isObject(value) ? new ObjectExtensions(value, context) : void 0;
 }
+
+/**
+ * @summary Creates an isolated callable collection with the supplied registrations.
+ * @param plugins - Registrations for optional modules.
+ * @returns A collection factory.
+ */
+function createCollection<Installed extends string>(plugins: readonly CollectionPlugin[]): Collection<Installed> {
+    const context: CollectionContext = { plugins, inPlace: false };
+
+    return Object.assign((value: unknown) => wrap(value, context), {
+        extend(additions: readonly CollectionPlugin[]) {
+            const combined = new Map([...plugins, ...additions].map((plugin) => [plugin.name, plugin]));
+            return createCollection([...combined.values()]);
+        },
+    }) as Collection<Installed>;
+}
+
+/**
+ * @summary Wraps a value using the six built-in modules.
+ * @example
+ * collection([1, 2]).map((item) => item * 2).get(); // [2, 4]
+ */
+const collection = createCollection<never>([]);
+export default collection;

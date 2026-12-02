@@ -12,7 +12,10 @@ import ObjectRoot from '@Collection/Object/ObjectRoot';
  * @example
  * collection({ a: 1, b: 2 }).keys().get(); // ['a', 'b']
  */
-export default abstract class ObjectPrototype<T extends object> extends ObjectRoot<T> {
+export default abstract class ObjectPrototype<T extends object, Installed extends string = never> extends ObjectRoot<
+    T,
+    Installed
+> {
     /**
      * @summary Lists the own enumerable keys, like `Object.keys`.
      *
@@ -21,8 +24,8 @@ export default abstract class ObjectPrototype<T extends object> extends ObjectRo
      * @example
      * collection({ a: 1, b: 2 }).keys().get(); // ['a', 'b']
      */
-    public keys(): ArrayExtensions<string> {
-        return new ArrayExtensions<string>(Object.keys(this.value));
+    public keys(): ArrayExtensions<string, Installed> {
+        return new ArrayExtensions<string, Installed>(Object.keys(this.value), this.context?.inPlace, this.context);
     }
 
     /**
@@ -33,7 +36,11 @@ export default abstract class ObjectPrototype<T extends object> extends ObjectRo
      * @example
      * collection({ a: 1 }).entries().get(); // [['a', 1]]
      */
-    public entries(): ArrayExtensions<[string, T[keyof T]]> {
-        return new ArrayExtensions<[string, T[keyof T]]>(Object.entries(this.value) as Array<[string, T[keyof T]]>);
+    public entries(): ArrayExtensions<[string, T[keyof T]], Installed> {
+        return new ArrayExtensions<[string, T[keyof T]], Installed>(
+            Object.entries(this.value) as Array<[string, T[keyof T]]>,
+            this.context?.inPlace,
+            this.context
+        );
     }
 }

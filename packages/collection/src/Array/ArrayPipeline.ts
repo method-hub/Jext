@@ -1,3 +1,4 @@
+import { withWriteMode, type CollectionContext } from '@Collection/CollectionContext';
 import Pipeline from '@Collection/Pipeline';
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
 
@@ -12,11 +13,14 @@ import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
  * @example
  * collection([1, 2]).up([(array) => array.length]).get(); // [2]
  */
-export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtensions<T>> {
+export default abstract class ArrayPipeline<T, Installed extends string = never> extends Pipeline<
+    T[],
+    ArrayExtensions<T, Installed>
+> {
     protected readonly inPlace: boolean;
 
-    constructor(array: T[], inPlace = false) {
-        super(array);
+    constructor(array: T[], inPlace = false, context?: CollectionContext) {
+        super(array, withWriteMode(context, inPlace));
         this.inPlace = inPlace;
     }
 
@@ -26,7 +30,7 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @example
      * collection([1]).mutable().push(2);
      */
-    public mutable(): ArrayExtensions<T> {
+    public mutable(): ArrayExtensions<T, Installed> {
         return this.wrap(this.value, true);
     }
 
@@ -36,7 +40,7 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @example
      * collection([1]).mutable().immutable().push(2);
      */
-    public immutable(): ArrayExtensions<T> {
+    public immutable(): ArrayExtensions<T, Installed> {
         return this.wrap(this.value, false);
     }
 
@@ -45,7 +49,7 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @param change - The write to apply to the selected array.
      * @returns A wrapper over the edited array.
      */
-    protected edit(change: (array: T[]) => void): ArrayExtensions<T> {
+    protected edit(change: (array: T[]) => void): ArrayExtensions<T, Installed> {
         if (this.inPlace) {
             change(this.value);
             return this.self();
@@ -65,7 +69,7 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @example
      * collection([3, 1, 2]).transform((array) => array.sort()).get(); // [1, 2, 3]
      */
-    public transform<R>(callback: (array: T[]) => R[]): ArrayExtensions<R> {
+    public transform<R>(callback: (array: T[]) => R[]): ArrayExtensions<R, Installed> {
         return this.wrap(callback(this.inPlace ? this.value : this.value.slice()));
     }
 
@@ -80,7 +84,7 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @example
      * collection([3, 1, 2]).up([(array) => array.length, (array) => Math.max(...array)]).get(); // [3, 3]
      */
-    public up<R>(calls: ReadonlyArray<(array: T[]) => R>): ArrayExtensions<R> {
+    public up<R>(calls: ReadonlyArray<(array: T[]) => R>): ArrayExtensions<R, Installed> {
         return this.wrap(calls.map((call) => call(this.value.slice())));
     }
 
@@ -96,7 +100,9 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * const double = (self: ArrayExtensions<number>) => self.map((item) => item * 2);
      * collection([1, 2]).chain(double).get(); // [2, 4]
      */
-    public chain<R>(callback: (self: ArrayExtensions<T>) => ArrayExtensions<R>): ArrayExtensions<R> {
+    public chain<R>(
+        callback: (self: ArrayExtensions<T, Installed>) => ArrayExtensions<R, Installed>
+    ): ArrayExtensions<R, Installed> {
         return callback(this.self());
     }
 
@@ -107,5 +113,5 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @param inPlace - The editing mode, inherited from the current wrapper by default.
      * @returns A new `ArrayExtensions`.
      */
-    protected abstract wrap<U>(array: U[], inPlace?: boolean): ArrayExtensions<U>;
+    protected abstract wrap<U>(array: U[], inPlace?: boolean): ArrayExtensions<U, Installed>;
 }

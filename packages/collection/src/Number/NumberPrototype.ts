@@ -7,7 +7,7 @@ import StringExtensions from '@Collection/String/StringExtensions';
  * @example
  * collection(3.14159).toFixed(2).get(); // '3.14'
  */
-export default abstract class NumberPrototype extends NumberRoot {
+export default abstract class NumberPrototype<Installed extends string = never> extends NumberRoot<Installed> {
     /**
      * @summary Formats the number with a fixed number of digits after the point, like `Number.prototype.toFixed`.
      *
@@ -18,8 +18,8 @@ export default abstract class NumberPrototype extends NumberRoot {
      * @example
      * collection(3.14159).toFixed(2).get(); // '3.14'
      */
-    public toFixed(digits: number = 0): StringExtensions {
-        return new StringExtensions(this.value.toFixed(digits));
+    public toFixed(digits: number = 0): StringExtensions<Installed> {
+        return new StringExtensions<Installed>(this.value.toFixed(digits), this.context);
     }
 
     /**
@@ -32,7 +32,7 @@ export default abstract class NumberPrototype extends NumberRoot {
      * @example
      * collection(123.456).toPrecision(4).get(); // '123.5'
      */
-    public toPrecision(precision: number): StringExtensions {
-        return new StringExtensions(this.value.toPrecision(precision));
+    public toPrecision(precision: number): StringExtensions<Installed> {
+        return new StringExtensions<Installed>(this.value.toPrecision(precision), this.context);
     }
 }

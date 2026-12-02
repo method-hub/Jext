@@ -23,13 +23,17 @@ flowchart LR
     ST -- yes --> STE["SetExtensions#lt;T#gt;"]
     ST -- no --> M{isMap?}
     M -- yes --> ME["MapExtensions#lt;K, V#gt;"]
-    M -- no --> O{isObject?}
+    M -- no --> B{isArrayBuffer?}
+    B -- yes --> P{array-buffer plugin?}
+    P -- yes --> BE[ArrayBufferExtensions]
+    P -- no --> BV["Value#lt;ArrayBuffer#gt;"]
+    B -- no --> O{isObject?}
     O -- yes --> OE["ObjectExtensions#lt;T#gt;"]
     O -- no --> U[undefined]
 ```
 
 Source: `index.ts`, type guards in `src/types.ts`. Arrays, sets and maps are objects too, so they are checked
-before `isObject`. Any other value (boolean, `null`, bigint, Date…) returns `undefined` for now. The value is not
+before `isObject`. ArrayBuffer uses its plugin or the base `Value` wrapper. Unsupported primitive values return `undefined`. The value is not
 copied when it is wrapped: `collection(array).get()` is the same array. By default, writes use a shallow copy. An Array chain may opt into in-place writes.
 
 ```ts
@@ -40,6 +44,11 @@ collection(new Set([1]));           // SetExtensions<number>
 collection(new Map([['a', 1]]));    // MapExtensions<string, number>
 collection({ a: 1 });               // ObjectExtensions<{ a: number }>
 ```
+
+`collection.extend([plugin])` creates a callable factory with its own registrations. Array transformations and
+conversions between core wrappers preserve the same context. Array write mode is carried separately from registration.
+`Array.toArrayBuffer()` is the first conversion that resolves an optional wrapper through this context.
+[Extension specification](../../spec/en/extensions/README.md) · [ADR 0004](../../adr/en/0004-collection-extensions.md)
 
 ## 2. Hierarchy: every type has the same five-layer ladder
 

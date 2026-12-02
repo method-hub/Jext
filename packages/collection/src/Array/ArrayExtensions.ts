@@ -16,7 +16,7 @@ import type { ArrayCallback, ArrayGuard, ArrayInsert, ArrayLeaf, ZipRow } from '
  * @example
  * collection([1, 3]).after(1, 2).get(); // [1, 2, 3]
  */
-export default class ArrayExtensions<T> extends ArrayPrototype<T> {
+export default class ArrayExtensions<T, Installed extends string = never> extends ArrayPrototype<T, Installed> {
     /**
      * @summary Creates a new ArrayExtensions instance wrapping the given array.
      *
@@ -54,7 +54,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).after(1, [8, 9]);
      */
-    public after(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public after(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T, Installed> {
         const index = anchorIndex(this.value, anchor);
         return this.edit((target) => {
             if (index !== -1) {
@@ -71,7 +71,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).before(2, [8, 9]);
      */
-    public before(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public before(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T, Installed> {
         const index = anchorIndex(this.value, anchor);
         return this.edit((target) => {
             if (index !== -1) {
@@ -137,7 +137,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).sum();
      */
-    public sum(this: ArrayExtensions<number>): number {
+    public sum(this: ArrayExtensions<number, Installed>): number {
         return extensions.sum(this.value);
     }
 
@@ -147,7 +147,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).avg();
      */
-    public avg(this: ArrayExtensions<number>): number {
+    public avg(this: ArrayExtensions<number, Installed>): number {
         return extensions.avg(this.value);
     }
 
@@ -157,7 +157,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).median();
      */
-    public median(this: ArrayExtensions<number>): number {
+    public median(this: ArrayExtensions<number, Installed>): number {
         return extensions.median(this.value);
     }
 
@@ -167,7 +167,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).min();
      */
-    public min(this: ArrayExtensions<number>): number {
+    public min(this: ArrayExtensions<number, Installed>): number {
         return extensions.min(this.value);
     }
 
@@ -177,7 +177,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).max();
      */
-    public max(this: ArrayExtensions<number>): number {
+    public max(this: ArrayExtensions<number, Installed>): number {
         return extensions.max(this.value);
     }
 
@@ -187,7 +187,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([0, 1, false, '']).compact();
      */
-    public compact(): ArrayExtensions<T> {
+    public compact(): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.compact(this.value));
     }
 
@@ -197,7 +197,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([undefined, null, 1]).filterDefined();
      */
-    public filterDefined(): ArrayExtensions<Exclude<T, undefined>> {
+    public filterDefined(): ArrayExtensions<Exclude<T, undefined>, Installed> {
         return this.wrap(extensions.filterDefined(this.value));
     }
 
@@ -208,7 +208,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2, 3]).chunk(2);
      */
-    public chunk(size: number): ArrayExtensions<T[]> {
+    public chunk(size: number): ArrayExtensions<T[], Installed> {
         return this.wrap(extensions.chunk(this.value, size));
     }
 
@@ -219,7 +219,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).take(1);
      */
-    public take(count: number): ArrayExtensions<T> {
+    public take(count: number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.take(this.value, count));
     }
 
@@ -230,7 +230,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).takeLast(1);
      */
-    public takeLast(count: number): ArrayExtensions<T> {
+    public takeLast(count: number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.takeLast(this.value, count));
     }
 
@@ -241,7 +241,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).drop(1);
      */
-    public drop(count: number): ArrayExtensions<T> {
+    public drop(count: number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.drop(this.value, count));
     }
 
@@ -252,7 +252,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).dropLast(1);
      */
-    public dropLast(count: number): ArrayExtensions<T> {
+    public dropLast(count: number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.dropLast(this.value, count));
     }
 
@@ -263,7 +263,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).dropWhile((n) => n < 2);
      */
-    public dropWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T> {
+    public dropWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.dropWhile(this.value, predicate));
     }
 
@@ -275,7 +275,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2, 3]).windowed(2);
      */
-    public windowed(size: number, step?: number): ArrayExtensions<T[]> {
+    public windowed(size: number, step?: number): ArrayExtensions<T[], Installed> {
         return this.wrap(extensions.windowed(this.value, size, step));
     }
 
@@ -286,7 +286,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).repeat(2);
      */
-    public repeat(count: number): ArrayExtensions<T> {
+    public repeat(count: number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.repeat(this.value, count));
     }
 
@@ -297,7 +297,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 1, 2]).diff([2]);
      */
-    public diff(other: readonly T[]): ArrayExtensions<T> {
+    public diff(other: readonly T[]): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.diff(this.value, other));
     }
 
@@ -308,7 +308,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 1, 2]).except([2]);
      */
-    public except(...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public except(...items: ArrayInsert<T>[]): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.except(this.value, ...items));
     }
 
@@ -319,7 +319,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, [2, 3]]).extract([2]);
      */
-    public extract(...items: (ArrayLeaf<T> | readonly ArrayLeaf<T>[])[]): ArrayExtensions<ArrayLeaf<T>> {
+    public extract(...items: (ArrayLeaf<T> | readonly ArrayLeaf<T>[])[]): ArrayExtensions<ArrayLeaf<T>, Installed> {
         return this.wrap(extensions.extract(this.value, ...items));
     }
 
@@ -329,7 +329,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 1, 2]).unique();
      */
-    public unique(): ArrayExtensions<T> {
+    public unique(): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.unique(this.value));
     }
 
@@ -339,7 +339,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 1, 2]).dissimilar();
      */
-    public dissimilar(): ArrayExtensions<T> {
+    public dissimilar(): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.dissimilar(this.value));
     }
 
@@ -350,7 +350,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2, 3]).distinctBy((n) => n % 2);
      */
-    public distinctBy<K>(selector: ArrayCallback<T, K>): ArrayExtensions<T> {
+    public distinctBy<K>(selector: ArrayCallback<T, K>): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.distinctBy(this.value, selector));
     }
 
@@ -361,7 +361,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).union([2, 3]);
      */
-    public union<U = never>(...others: (readonly U[])[]): ArrayExtensions<T | U> {
+    public union<U = never>(...others: (readonly U[])[]): ArrayExtensions<T | U, Installed> {
         return this.wrap(extensions.union<T | U>(this.value, ...others));
     }
 
@@ -372,7 +372,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).intersection([2, 3]);
      */
-    public intersection(other: readonly T[]): ArrayExtensions<T> {
+    public intersection(other: readonly T[]): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.intersection(this.value, other));
     }
 
@@ -383,7 +383,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([{ id: 1 }, { id: 2 }]).pluck("id");
      */
-    public pluck<K extends keyof T>(key: K): ArrayExtensions<T[K]> {
+    public pluck<K extends keyof T>(key: K): ArrayExtensions<T[K], Installed> {
         return this.wrap(extensions.pluck(this.value, key));
     }
 
@@ -393,7 +393,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2, 2, 1]).repetitive();
      */
-    public repetitive(): ArrayExtensions<T> {
+    public repetitive(): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.repetitive(this.value));
     }
 
@@ -405,7 +405,10 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).sortBy((n) => n, "desc");
      */
-    public sortBy(selector: ArrayCallback<T, string | number>, direction?: 'asc' | 'desc'): ArrayExtensions<T> {
+    public sortBy(
+        selector: ArrayCallback<T, string | number>,
+        direction?: 'asc' | 'desc'
+    ): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.sortBy(this.value, selector, direction));
     }
 
@@ -417,7 +420,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).scan((sum, n) => sum + n, 0);
      */
-    public scan<R>(step: (state: R, value: T, index: number) => R, initial: R): ArrayExtensions<R> {
+    public scan<R>(step: (state: R, value: T, index: number) => R, initial: R): ArrayExtensions<R, Installed> {
         return this.wrap(extensions.scan(this.value, step, initial));
     }
 
@@ -430,7 +433,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      */
     public zip<const Lists extends readonly (readonly unknown[])[]>(
         ...others: Lists
-    ): ArrayExtensions<ZipRow<T, Lists>> {
+    ): ArrayExtensions<ZipRow<T, Lists>, Installed> {
         return this.wrap(extensions.zip(this.value, ...others));
     }
 
@@ -445,7 +448,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
     public zipWith<R, const Lists extends readonly (readonly unknown[])[]>(
         combine: (...row: ZipRow<T, Lists>) => R,
         ...others: Lists
-    ): ArrayExtensions<R> {
+    ): ArrayExtensions<R, Installed> {
         return this.wrap(extensions.zipWith(this.value, combine, ...others));
     }
 
@@ -456,8 +459,8 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * collection([[1, 2], [3]]).unzip();
      */
     public unzip<Row extends readonly unknown[]>(
-        this: ArrayExtensions<Row>
-    ): ArrayExtensions<(Row[number] | undefined)[]> {
+        this: ArrayExtensions<Row, Installed>
+    ): ArrayExtensions<(Row[number] | undefined)[], Installed> {
         return this.wrap(extensions.unzip(this.value));
     }
 
@@ -468,7 +471,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).shuffle(() => 0);
      */
-    public shuffle(rng?: () => number): ArrayExtensions<T> {
+    public shuffle(rng?: () => number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.shuffle(this.value, rng));
     }
 
@@ -480,7 +483,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).sampleSize(1, () => 0.75);
      */
-    public sampleSize(count: number, rng?: () => number): ArrayExtensions<T> {
+    public sampleSize(count: number, rng?: () => number): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.sampleSize(this.value, count, rng));
     }
 
@@ -491,7 +494,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).splitAt(1);
      */
-    public splitAt(index: number): [ArrayExtensions<T>, ArrayExtensions<T>] {
+    public splitAt(index: number): [ArrayExtensions<T, Installed>, ArrayExtensions<T, Installed>] {
         const [left, right] = extensions.splitAt(this.value, index);
         return [this.wrap(left), this.wrap(right)];
     }
@@ -602,7 +605,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).takeWhile((n) => n < 2);
      */
-    public takeWhile<S extends T>(predicate: ArrayGuard<T, S>): ArrayExtensions<S>;
+    public takeWhile<S extends T>(predicate: ArrayGuard<T, S>): ArrayExtensions<S, Installed>;
     /**
      * @summary Keeps the matching prefix.
      * @param predicate - The predicate.
@@ -610,7 +613,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).takeWhile((n) => n < 2);
      */
-    public takeWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T>;
+    public takeWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T, Installed>;
     /**
      * @summary Keeps the matching prefix.
      * @param predicate - The predicate.
@@ -618,7 +621,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).takeWhile((n) => n < 2);
      */
-    public takeWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T> {
+    public takeWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T, Installed> {
         return this.wrap(extensions.takeWhile(this.value, predicate));
     }
 
@@ -629,7 +632,9 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).partition((n) => n === 1);
      */
-    public partition<S extends T>(predicate: ArrayGuard<T, S>): [ArrayExtensions<S>, ArrayExtensions<Exclude<T, S>>];
+    public partition<S extends T>(
+        predicate: ArrayGuard<T, S>
+    ): [ArrayExtensions<S, Installed>, ArrayExtensions<Exclude<T, S>, Installed>];
     /**
      * @summary Splits elements according to a predicate.
      * @param predicate - The predicate.
@@ -637,7 +642,9 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @example
      * collection([1, 2]).partition((n) => n === 1);
      */
-    public partition(predicate: ArrayCallback<T, boolean>): [ArrayExtensions<T>, ArrayExtensions<T>];
+    public partition(
+        predicate: ArrayCallback<T, boolean>
+    ): [ArrayExtensions<T, Installed>, ArrayExtensions<T, Installed>];
     /**
      * @summary Splits elements according to a predicate.
      * @param predicate - The predicate.
@@ -677,12 +684,12 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
         return typeof key === 'function' ? extensions.keyBy(this.value, key) : extensions.keyBy(this.value, key);
     }
     /** @inheritDoc */
-    protected self(): ArrayExtensions<T> {
+    protected self(): ArrayExtensions<T, Installed> {
         return this;
     }
 
     /** @inheritDoc */
-    protected wrap<U>(array: U[], inPlace = this.inPlace): ArrayExtensions<U> {
-        return new ArrayExtensions<U>(array, inPlace);
+    protected wrap<U>(array: U[], inPlace = this.inPlace): ArrayExtensions<U, Installed> {
+        return new ArrayExtensions<U, Installed>(array, inPlace, this.context);
     }
 }

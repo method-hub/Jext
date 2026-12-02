@@ -8,7 +8,7 @@ import type StringExtensions from '@Collection/String/StringExtensions';
  * @example
  * collection(' a,b ').trim().split(',').get(); // ['a', 'b']
  */
-export default abstract class StringPrototype extends StringRoot {
+export default abstract class StringPrototype<Installed extends string = never> extends StringRoot<Installed> {
     /**
      * @summary Removes whitespace from both ends, like `String.prototype.trim`.
      *
@@ -17,7 +17,7 @@ export default abstract class StringPrototype extends StringRoot {
      * @example
      * collection('  a  ').trim().get(); // 'a'
      */
-    public trim(): StringExtensions {
+    public trim(): StringExtensions<Installed> {
         return this.wrap(this.value.trim());
     }
 
@@ -31,7 +31,11 @@ export default abstract class StringPrototype extends StringRoot {
      * @example
      * collection('a,b,c').split(',').get(); // ['a', 'b', 'c']
      */
-    public split(separator: string | RegExp, limit?: number): ArrayExtensions<string> {
-        return new ArrayExtensions<string>(this.value.split(separator, limit));
+    public split(separator: string | RegExp, limit?: number): ArrayExtensions<string, Installed> {
+        return new ArrayExtensions<string, Installed>(
+            this.value.split(separator, limit),
+            this.context?.inPlace,
+            this.context
+        );
     }
 }

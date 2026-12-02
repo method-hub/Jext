@@ -9,7 +9,7 @@ import type SetExtensions from '@Collection/Set/SetExtensions';
  * @example
  * collection(new Set([1])).add(2).has(2); // true
  */
-export default abstract class SetPrototype<T> extends SetRoot<T> {
+export default abstract class SetPrototype<T, Installed extends string = never> extends SetRoot<T, Installed> {
     /**
      * @summary Adds a value, like `Set.prototype.add`, to a copy of the set.
      *
@@ -19,7 +19,7 @@ export default abstract class SetPrototype<T> extends SetRoot<T> {
      * @example
      * collection(new Set([1])).add(2).get(); // Set { 1, 2 }
      */
-    public add(value: T): SetExtensions<T> {
+    public add(value: T): SetExtensions<T, Installed> {
         return this.wrap(new Set(this.value).add(value));
     }
 

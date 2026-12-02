@@ -10,7 +10,7 @@ import NumberPrototype from '@Collection/Number/NumberPrototype';
  * @example
  * collection(150).clamp(0, 100).get(); // 100
  */
-export default class NumberExtensions extends NumberPrototype {
+export default class NumberExtensions<Installed extends string = never> extends NumberPrototype<Installed> {
     /**
      * @summary Creates a new NumberExtensions instance wrapping the given number.
      *
@@ -35,8 +35,8 @@ export default class NumberExtensions extends NumberPrototype {
      * @example
      * collection(150).clamp(0, 100).get(); // 100
      */
-    public clamp(min: number, max: number): NumberExtensions {
-        return new NumberExtensions(clamp(this.value, min, max));
+    public clamp(min: number, max: number): NumberExtensions<Installed> {
+        return new NumberExtensions<Installed>(clamp(this.value, min, max), this.context);
     }
 
     /**
@@ -55,12 +55,12 @@ export default class NumberExtensions extends NumberPrototype {
     }
 
     /** @inheritDoc */
-    protected self(): NumberExtensions {
+    protected self(): NumberExtensions<Installed> {
         return this;
     }
 
     /** @inheritDoc */
-    protected wrap(value: number): NumberExtensions {
-        return new NumberExtensions(value);
+    protected wrap(value: number): NumberExtensions<Installed> {
+        return new NumberExtensions<Installed>(value, this.context);
     }
 }

@@ -72,3 +72,20 @@ chunk([1, 2, 3], 2);                       // [[1, 2], [3]]
 ```
 
 [Спецификация массива](spec/ru/array/README.md)
+
+## Подключаемые модули
+
+Модуль буфера доступен напрямую и через регистрацию в отдельной коллекции.
+
+```ts
+import collection from '@metapraxis/jext-collection';
+import { arrayBuffer, ArrayBufferExtensions } from '@metapraxis/jext-collection/array-buffer';
+
+const binary = collection.extend([arrayBuffer]);
+
+collection([65, 66]).toArrayBuffer(); // Value<ArrayBuffer>
+binary([64, 65]).map((n) => n + 1).toArrayBuffer().byteLength; // 2
+ArrayBufferExtensions.of(new ArrayBuffer(2)).toArray().get(); // [0, 0]
+```
+
+[Контракт расширений](spec/ru/extensions/README.md)

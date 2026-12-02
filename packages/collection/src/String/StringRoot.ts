@@ -9,7 +9,7 @@ import { toXml } from '@Collection/utils';
  * @example
  * collection(' 42 ').toNumber().get(); // 42
  */
-export default abstract class StringRoot extends StringPipeline {
+export default abstract class StringRoot<Installed extends string = never> extends StringPipeline<Installed> {
     /**
      * @summary Returns the string itself.
      *
@@ -58,9 +58,9 @@ export default abstract class StringRoot extends StringPipeline {
      * @example
      * collection(' 42 ').toNumber().get(); // 42
      */
-    public toNumber(): NumberExtensions {
+    public toNumber(): NumberExtensions<Installed> {
         const text = this.value.trim();
-        return new NumberExtensions(text === '' ? Number.NaN : Number(text));
+        return new NumberExtensions<Installed>(text === '' ? Number.NaN : Number(text), this.context);
     }
 
     /**
@@ -73,7 +73,7 @@ export default abstract class StringRoot extends StringPipeline {
      * @example
      * collection('ab').toArray().get(); // ['a', 'b']
      */
-    public toArray(): ArrayExtensions<string> {
-        return new ArrayExtensions<string>([...this.value]);
+    public toArray(): ArrayExtensions<string, Installed> {
+        return new ArrayExtensions<string, Installed>([...this.value], this.context?.inPlace, this.context);
     }
 }

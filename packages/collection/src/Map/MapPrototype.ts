@@ -10,7 +10,7 @@ import type MapExtensions from '@Collection/Map/MapExtensions';
  * @example
  * collection(new Map([['a', 1]])).set('b', 2).has('b'); // true
  */
-export default abstract class MapPrototype<K, V> extends MapRoot<K, V> {
+export default abstract class MapPrototype<K, V, Installed extends string = never> extends MapRoot<K, V, Installed> {
     /**
      * @summary Checks that the map has a key, like `Map.prototype.has`.
      *
@@ -36,7 +36,7 @@ export default abstract class MapPrototype<K, V> extends MapRoot<K, V> {
      * @example
      * collection(new Map([['a', 1]])).set('b', 2).get(); // Map { a => 1, b => 2 }
      */
-    public set(key: K, value: V): MapExtensions<K, V> {
+    public set(key: K, value: V): MapExtensions<K, V, Installed> {
         return this.wrap(new Map(this.value).set(key, value));
     }
 }

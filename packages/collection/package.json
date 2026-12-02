@@ -56,6 +56,11 @@
       "import": "./dist/array/extensions/*.mjs",
       "require": "./dist/array/extensions/*.cjs"
     },
+    "./array-buffer": {
+      "types": "./dist/types/src/ArrayBuffer/index.d.ts",
+      "import": "./dist/array-buffer/index.mjs",
+      "require": "./dist/array-buffer/index.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

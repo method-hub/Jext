@@ -1,3 +1,7 @@
+import type { OptionalResult } from '@Collection/CollectionTypes';
+import { wrapOptional } from '@Collection/optional';
+import type ArrayExtensions from './ArrayExtensions';
+import type { ReadonlyArrayExtensions } from './ReadonlyArrayExtensions';
 import ArrayPipeline from '@Collection/Array/ArrayPipeline';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
 import SetExtensions from '@Collection/Set/SetExtensions';
@@ -11,7 +15,7 @@ import { toXml } from '@Collection/utils';
  * @example
  * collection([1, 2]).toJson(); // '[1,2]'
  */
-export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
+export default abstract class ArrayRoot<T, Installed extends string = never> extends ArrayPipeline<T, Installed> {
     /**
      * @summary Joins the elements into readable text.
      *
@@ -62,8 +66,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      * @example
      * collection(['a', 'b']).toObject().get(); // { 0: 'a', 1: 'b' }
      */
-    public toObject(): ObjectExtensions<Record<number, T>> {
-        return new ObjectExtensions<Record<number, T>>({ ...this.value });
+    public toObject(): ObjectExtensions<Record<number, T>, Installed> {
+        return new ObjectExtensions<Record<number, T>, Installed>({ ...this.value }, this.context);
     }
 
     /**
@@ -74,7 +78,27 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      * @example
      * collection([1, 1, 2]).toSet().get(); // Set { 1, 2 }
      */
-    public toSet(): SetExtensions<T> {
-        return new SetExtensions<T>(new Set(this.value));
+    public toSet(): SetExtensions<T, Installed> {
+        return new SetExtensions<T, Installed>(new Set(this.value), this.context);
+    }
+
+    /**
+     * @summary Converts the numbers to bytes and wraps their array buffer.
+     * @returns The installed buffer wrapper or Value.
+     * @example
+     * collection([65, 66]).toArrayBuffer().get().byteLength; // 2
+     */
+    public toArrayBuffer(
+        this: ArrayExtensions<number, Installed> | ReadonlyArrayExtensions<number, Installed>
+    ): OptionalResult<ArrayBuffer, Installed>;
+    /**
+     * @summary Copies the numeric values into bytes.
+     * @returns The optional wrapper for the new byte buffer.
+     * @example
+     * collection([65, 66]).toArrayBuffer().get().byteLength; // 2
+     */
+    public toArrayBuffer(): OptionalResult<ArrayBuffer, Installed> {
+        const bytes = Uint8Array.from(this.value as readonly number[]);
+        return wrapOptional<ArrayBuffer, Installed>(bytes.buffer, this.context);
     }
 }

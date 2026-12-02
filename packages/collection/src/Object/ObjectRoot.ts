@@ -13,7 +13,10 @@ import { toXml } from '@Collection/utils';
  * @example
  * collection({ a: 1 }).toJson(); // '{"a":1}'
  */
-export default abstract class ObjectRoot<T extends object> extends ObjectPipeline<T> {
+export default abstract class ObjectRoot<T extends object, Installed extends string = never> extends ObjectPipeline<
+    T,
+    Installed
+> {
     /**
      * @summary Writes the object as readable `key: value` pairs.
      *
@@ -66,8 +69,12 @@ export default abstract class ObjectRoot<T extends object> extends ObjectPipelin
      * @example
      * collection({ a: 1, b: 2 }).toArray().get(); // [1, 2]
      */
-    public toArray(): ArrayExtensions<T[keyof T]> {
-        return new ArrayExtensions<T[keyof T]>(Object.values(this.value) as Array<T[keyof T]>);
+    public toArray(): ArrayExtensions<T[keyof T], Installed> {
+        return new ArrayExtensions<T[keyof T], Installed>(
+            Object.values(this.value) as Array<T[keyof T]>,
+            this.context?.inPlace,
+            this.context
+        );
     }
 
     /**
@@ -78,9 +85,10 @@ export default abstract class ObjectRoot<T extends object> extends ObjectPipelin
      * @example
      * collection({ a: 1 }).toMap().get(); // Map { 'a' => 1 }
      */
-    public toMap(): MapExtensions<string, T[keyof T]> {
-        return new MapExtensions<string, T[keyof T]>(
-            new Map(Object.entries(this.value) as Array<[string, T[keyof T]]>)
+    public toMap(): MapExtensions<string, T[keyof T], Installed> {
+        return new MapExtensions<string, T[keyof T], Installed>(
+            new Map(Object.entries(this.value) as Array<[string, T[keyof T]]>),
+            this.context
         );
     }
 }

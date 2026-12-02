@@ -8,7 +8,10 @@ import type StringExtensions from '@Collection/String/StringExtensions';
  * @example
  * collection('a').transform((text) => text + 'b').get(); // 'ab'
  */
-export default abstract class StringPipeline extends Pipeline<string, StringExtensions> {
+export default abstract class StringPipeline<Installed extends string = never> extends Pipeline<
+    string,
+    StringExtensions<Installed>
+> {
     /**
      * @summary Passes the string to `callback` and wraps the string it returns.
      *
@@ -18,7 +21,7 @@ export default abstract class StringPipeline extends Pipeline<string, StringExte
      * @example
      * collection(' a ').transform((text) => text.trim()).get(); // 'a'
      */
-    public transform(callback: (value: string) => string): StringExtensions {
+    public transform(callback: (value: string) => string): StringExtensions<Installed> {
         return this.wrap(callback(this.value));
     }
 
@@ -31,8 +34,12 @@ export default abstract class StringPipeline extends Pipeline<string, StringExte
      * @example
      * collection('abc').up([(text) => text.length, (text) => text.toUpperCase()]).get(); // [3, 'ABC']
      */
-    public up<R>(calls: ReadonlyArray<(value: string) => R>): ArrayExtensions<R> {
-        return new ArrayExtensions<R>(calls.map((call) => call(this.value)));
+    public up<R>(calls: ReadonlyArray<(value: string) => R>): ArrayExtensions<R, Installed> {
+        return new ArrayExtensions<R, Installed>(
+            calls.map((call) => call(this.value)),
+            this.context?.inPlace,
+            this.context
+        );
     }
 
     /**
@@ -44,7 +51,9 @@ export default abstract class StringPipeline extends Pipeline<string, StringExte
      * @example
      * collection(' hello ').chain((self) => self.trim().capitalize()).get(); // 'Hello'
      */
-    public chain(callback: (self: StringExtensions) => StringExtensions): StringExtensions {
+    public chain(
+        callback: (self: StringExtensions<Installed>) => StringExtensions<Installed>
+    ): StringExtensions<Installed> {
         return callback(this.self());
     }
 
@@ -54,5 +63,5 @@ export default abstract class StringPipeline extends Pipeline<string, StringExte
      * @param value - The string to wrap.
      * @returns A new `StringExtensions`.
      */
-    protected abstract wrap(value: string): StringExtensions;
+    protected abstract wrap(value: string): StringExtensions<Installed>;
 }

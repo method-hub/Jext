@@ -24,8 +24,11 @@ Diagrams and the method return table: `docs/en/ARCHITECTURE.md` (RU: `docs/ru/AR
 Only `<T>Extensions` is concrete: it implements `self()` (returns `this`) and `wrap(value)` (a new wrapper), so the
 layers below never import their own Extensions at runtime ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md)).
 
-Wired into `collection()`: Array, String, Number, Object, Set, Map. Other types (Bigint, Date, Json, RegExp, Symbol,
-WeakMap, WeakSet, Math) were removed and come back only after discussion.
+The default `collection()` installs Array, String, Number, Object, Set and Map. Optional modules publish their
+registration and standalone wrapper through subpaths. `extend([plugin])` returns a new factory. See
+[ADR 0004](adr/en/0004-collection-extensions.md) and the [extension specification](spec/en/extensions/README.md).
+Each built-in wrapper passes `this.context` and its `Installed` type argument to a new wrapper. Pass the context's
+write mode when constructing an Array wrapper.
 
 ## Rules
 

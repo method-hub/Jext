@@ -9,7 +9,8 @@ alwaysApply: false
 - Diagrams are Mermaid code blocks, not images. Labels inside diagrams use code names, so both languages share them.
 - Agent files (`AGENTS.md`, `.cursor/rules/`) are English only. ADRs live in `adr/en/` (canonical) and `adr/ru/`
   with the same file names: write, search and edit both, and fill `Owner` and `Agent` (ADR 0012). Specifications
-  (`spec/{en,ru}/`, ADR 0013) follow the same rules: new behaviour is a requirement with links to its tests.
+  (`spec/{en,ru}/<area>/<ID>.md`, ADR 0013) follow the same rules: new behaviour is a requirement with links to its
+  tests, and the area index lists it.
 - The documentation site in `website/` is generated from `README.md`, `RUADME.md`, `docs/` and `adr/` of each package
   and from `.github/docs/`. Edit the sources, never `website/.content/`. Link docs with relative file paths; a dead
   link fails `npm run docs:build`. `RUADME.md` is the deliberate name of the Russian readme: never rename it.

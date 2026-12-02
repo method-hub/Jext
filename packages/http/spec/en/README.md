@@ -8,6 +8,8 @@ Requirements for every package of the repository: [.github/docs/spec](../../../.
 
 ## How to read it
 
+- Each area is a folder with a `README.md` index; each requirement is a file named by its id
+  (`formats/HTTP-FMT-03.md`).
 - `MUST`: the package is not done without it. `SHOULD`: expected, and leaving it out needs a reason in the pull request.
 - `done`: works today and is proved by the linked tests or lessons. `planned`: agreed, not built yet.
 - An id is `HTTP-<AREA>-NN` and never changes or moves to another requirement: a removed requirement keeps its number,
@@ -17,14 +19,14 @@ Requirements for every package of the repository: [.github/docs/spec](../../../.
 
 ## Areas
 
-| | Area | Requirements | done |
+| Area | | Requirements | done |
 | --- | --- | --- | --- |
-| [HTTP-REQ](requests.md) | Requests | 8 | 8 |
-| [HTTP-RES](results.md) | Results and errors | 5 | 5 |
-| [HTTP-FMT](formats.md) | Response formats | 7 | 5 |
-| [HTTP-SCH](schema.md) | Validation | 4 | 4 |
-| [HTTP-CLI](client.md) | Clients | 6 | 5 |
-| [HTTP-REL](reliability.md) | Timeouts, retries, abort, dedupe | 6 | 5 |
-| [HTTP-PRG](progress.md) | Progress | 4 | 3 |
-| [HTTP-STR](streams.md) | Streams | 8 | 6 |
-| [HTTP-NFR](quality.md) | Size, speed, platforms | 6 | 3 |
+| [HTTP-REQ](requests/README.md) | Requests | 8 | 8 |
+| [HTTP-RES](results/README.md) | Results and errors | 5 | 5 |
+| [HTTP-FMT](formats/README.md) | Response formats | 7 | 5 |
+| [HTTP-SCH](schema/README.md) | Validation | 4 | 4 |
+| [HTTP-CLI](client/README.md) | Clients | 6 | 5 |
+| [HTTP-REL](reliability/README.md) | Timeouts, retries, abort, dedupe | 6 | 5 |
+| [HTTP-PRG](progress/README.md) | Progress | 4 | 3 |
+| [HTTP-STR](streams/README.md) | Streams | 8 | 6 |
+| [HTTP-NFR](quality/README.md) | Size, speed, platforms | 6 | 3 |

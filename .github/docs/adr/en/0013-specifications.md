@@ -15,8 +15,9 @@ and the goal of the project (faster and smaller than the competitors, easier to 
 
 ## Decision
 
-- Every package has `packages/<pkg>/spec/{en,ru}/`: a `README.md` index and one file per area (for http:
-  `requests.md`, `formats.md`, `streams.md`…). Requirements for every package live in `.github/docs/spec/{en,ru}/`.
+- Every package has `packages/<pkg>/spec/{en,ru}/`: a folder per area (for http: `requests/`, `formats/`,
+  `streams/`…) with a `README.md` index, and a file per requirement named by its id (`formats/HTTP-FMT-03.md`), so a
+  requirement has its own link and history. The top `README.md` lists the areas. Requirements for every package live in `.github/docs/spec/{en,ru}/`.
   English is canonical, like ADRs ([0012](0012-bilingual-adr-owner-and-agent.md)).
 - A requirement has an id `<PKG>-<AREA>-NN` (`HTTP-REQ-01`, `JEXT-GOAL-02`) that never changes, a level `MUST` or
   `SHOULD`, a status `done` or `planned`, and links to the tests or lessons that prove a `done` one.

@@ -82,7 +82,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
 | Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`                      |
 | Package decisions (ADR)               | `packages/<pkg>/adr/{en,ru}/NNNN-title.md` (same file name in both) |
-| Package specification (requirements)  | `packages/<pkg>/spec/{en,ru}/`: `README.md` index + one file per area |
+| Package specification (requirements)  | `packages/<pkg>/spec/{en,ru}/<area>/<PKG>-<AREA>-NN.md`, indexes in `README.md` |
 | Lessons (one task, six tools)         | `packages/<pkg>/examples/NN.<subject>.<case>/{jext,fetch,xhr,axios,ky,ofetch}.ts`, `en.md`, `ru.md` |
 | Lesson index, server, fixtures        | `packages/<pkg>/examples/{README.md,RUADME.md,server.ts}`, `examples/__fixtures__/` (not the test fixtures) |
 | Lesson tests                          | `packages/<pkg>/tests/Feature/Examples/Examples.<subject>.<case>.test.ts` |
@@ -131,7 +131,9 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 - No runtime dependencies. `fast-xml-parser` in http is the only exception (ADR 0004).
 - Do not change public method names or return types without an ADR.
 
-Before touching a package, read its `AGENTS.md` and `docs/en/ARCHITECTURE.md`.
+Before touching a package, read in this order: its `AGENTS.md`; `spec/en/` (what it must do: the requirements of the
+area you change); `docs/en/ARCHITECTURE.md` (how it is built); `adr/en/` (why, when you change a decision);
+`README.md` and `examples/` (how people use it).
 
 ## Tests
 
@@ -218,14 +220,16 @@ ADR: `.github/docs/adr/en/0013-specifications.md`. A specification says what a p
 use it, `ARCHITECTURE.md` how it is built, an ADR why.
 
 - Requirements for every package: `.github/docs/spec/{en,ru}/README.md` (the goal: speed, size, DX). A package:
-  `packages/<pkg>/spec/{en,ru}/`, `README.md` with the table of areas and one file per area. English is canonical;
-  write and edit both languages in the same commit, like ADRs.
-- A requirement is a `## <PKG>-<AREA>-NN` heading, then `` `MUST` · `done` `` (level `MUST` or `SHOULD`; status
+  `packages/<pkg>/spec/{en,ru}/`. Each area is a folder (`formats/`) whose `README.md` lists its requirements; each
+  requirement is a file named by its id (`formats/HTTP-FMT-03.md`); the top `README.md` lists the areas with their
+  counts. English is canonical; write and edit both languages in the same commit, like ADRs.
+- A requirement file starts with `# <PKG>-<AREA>-NN. <short title>`, then `` `MUST` · `done` `` (level `MUST` or `SHOULD`; status
   `done` or `planned`, in Russian `сделано` / `в плане`), the requirement, and for `done` a list "Proved by" of the
   test files or folders and lessons that prove it. An id never changes and is never reused; a dropped requirement
   stays with the status `removed` (`удалено`).
 - New behaviour starts as a requirement: add it (`planned`) before or with the code, and make it `done` with links to
-  its tests in the same pull request. Update the counts in the index table.
+  its tests in the same pull request. Keep the indexes in step: the row of the area index (title, level, status) and
+  the counts of the top index; `npm run docs:check` fails when they differ from the files.
 - A change that breaks a `done` requirement is a decision: write an ADR and change the requirement in the same pull
   request. Before changing a package, read its specification: do not break a `done` requirement silently.
 - `packages/collection` has no specification yet: it comes with its redesign.

@@ -1,0 +1,14 @@
+# HTTP-CLI. Clients
+
+[Русская версия](../../ru/client/README.md)
+
+Settings shared by every request of a client made with `http.extend()`.
+
+| Id | Requirement | Level | Status |
+| --- | --- | --- | --- |
+| [HTTP-CLI-01](HTTP-CLI-01.md) | `extend()` returns a new client | `MUST` | `done` |
+| [HTTP-CLI-02](HTTP-CLI-02.md) | `baseUrl` | `MUST` | `done` |
+| [HTTP-CLI-03](HTTP-CLI-03.md) | Client headers | `MUST` | `done` |
+| [HTTP-CLI-04](HTTP-CLI-04.md) | Extending an extended client | `MUST` | `done` |
+| [HTTP-CLI-05](HTTP-CLI-05.md) | Hooks | `MUST` | `done` |
+| [HTTP-CLI-06](HTTP-CLI-06.md) | Plugins through `use` | `MUST` | `planned` |

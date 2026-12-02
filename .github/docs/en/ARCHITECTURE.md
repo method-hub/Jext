@@ -51,7 +51,7 @@ packages/<pkg>/
 ├── README.md, RUADME.md      # readme in English and in Russian
 ├── CHANGELOG.md
 ├── adr/{en,ru}/              # decisions that affect only this package (created with the first one)
-├── spec/{en,ru}/             # what the package must do: numbered requirements, one file per area
+├── spec/{en,ru}/             # what the package must do: a folder per area, a file per requirement
 ├── docs/{en,ru}/ARCHITECTURE.md
 ├── examples/                 # lessons: one task with jext, fetch, XHR, axios, ky, ofetch (see the package docs)
 ├── src/
@@ -320,7 +320,9 @@ link may change in an accepted record ([ADR 0012](../adr/en/0012-bilingual-adr-o
 
 A specification follows the same language rules. New behaviour starts as a requirement (`planned`), becomes `done`
 with links to its tests, and a change that breaks a `done` requirement needs an ADR
-([ADR 0013](../adr/en/0013-specifications.md)). The rules for writing one: `AGENTS.md` › Specifications.
+([ADR 0013](../adr/en/0013-specifications.md)). Each area is a folder with an index, each requirement a file named by
+its id, so a requirement has its own page and link on the site. The rules for writing one: `AGENTS.md` ›
+Specifications.
 
 When a change touches an architectural concept, the matching `ARCHITECTURE.md` is updated in both languages in
 the same change.
@@ -366,7 +368,9 @@ flowchart LR
 
 1. **check** fails when a package listed in `site.config.mjs` misses `index.ts`, `README.md`, `RUADME.md`,
    `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` or `spec/{en,ru}/README.md`, when an `en/` file has no
-   `ru/` pair (in `.github/docs`, its `adr/` and `spec/`, and every package's `docs/`, `adr/` and `spec/`), or when a lesson
+   `ru/` pair (in `.github/docs`, its `adr/` and `spec/`, and every package's `docs/`, `adr/` and `spec/`, subfolders
+   included), when an index of a specification does not match its files (a requirement missing from the area table,
+   another title, level or status, wrong counts in the top table), or when a lesson
    misses a variant, a text, the `<!-- @variants -->` line, its feature test or its line in the lesson index.
 2. **typedoc** writes markdown pages of the reference. Its validation is strict: a type used by the public API but
    not exported from `index.ts`, a broken `{@link}` or an undocumented export is an error, not a warning.

@@ -14,7 +14,7 @@ export default async function run(): Promise<Login> {
     } catch (error) {
         // An error status: the AxiosError carries the response
         if (axios.isAxiosError(error) && error.response) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

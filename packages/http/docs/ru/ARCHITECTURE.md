@@ -2087,10 +2087,10 @@ for await (const { event, data, id } of events) {
 ```text
 examples/
 ├── README.md, RUADME.md      # список уроков по группам на английском и русском; из них сайт строит меню
-├── package.json              # { "type": "module" }, чтобы Node запускал serve.mjs и server.ts как ES-модули
+├── package.json              # { "type": "module" }, чтобы Node запускал serve.ts и server.ts как ES-модули
 ├── api.ts                    # API = 'http://localhost:4000', адрес, из которого каждый вариант собирает URL
 ├── server.ts                 # createLessonServer(fixtures): сервер node:http для уроков
-├── serve.mjs                 # npm run examples:serve -w @metapraxis/jext-http: поднимает этот сервер на порту 4000
+├── serve.ts                  # npm run examples:serve -w @metapraxis/jext-http: поднимает этот сервер на порту 4000
 ├── __fixtures__/             # users.json, robots.txt, about.html, broken.json, report.csv, books.xml, events.ndjson,
 │                             # logo.png, settings.json
 └── NN.<subject>.<case>/      # один урок

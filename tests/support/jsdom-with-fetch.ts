@@ -8,6 +8,7 @@ const native = [
     'Headers',
     'FormData',
     'Blob',
+    'File',
     'ReadableStream',
     'TextEncoder',
     'TextDecoder',

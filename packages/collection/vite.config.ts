@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
           dts({
             tsconfigPath: resolve(__dirname, 'tsconfig.json'),
             entryRoot: __dirname,
-            outDir: 'dist/types',
+            outDirs: 'dist/types',
           }),
         ],
     resolve: {

@@ -2,17 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import Delivery from '@Http/Delivery/Delivery';
 
 describe('Delivery.send should fall back to fetch without calling the upload listener', () => {
-    let original: typeof XMLHttpRequest;
     let fetch: MockInstance;
 
     beforeEach(() => {
-        original = globalThis.XMLHttpRequest;
-        globalThis.XMLHttpRequest = null as unknown as typeof XMLHttpRequest;
+        vi.stubGlobal('XMLHttpRequest', null);
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
     afterEach(() => {
-        globalThis.XMLHttpRequest = original;
+        vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });
 

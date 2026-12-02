@@ -14,6 +14,11 @@ on:
 concurrency:
   group: release-${{ github.ref }}
 
+# npm ci runs the prepare script, which installs the git hooks: in CI they would run the tests again on every git
+# push of a workflow (changesets/action pushes the release branch), so they are off
+env:
+  HUSKY: '0'
+
 jobs:
   release:
     # Runs only in the main repository: forks and copies never publish

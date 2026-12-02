@@ -121,6 +121,8 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
   API). A new public API file goes into that list.
 - Values are immutable: methods copy (`[...this.value]`) and return a new wrapper, never mutate.
 - One class per file, default export, file named after the class.
+- `packages/` holds TypeScript only (`allowJs` is off, ESLint rejects `.js`/`.mjs`/`.cjs` there). Configs and
+  scripts outside `packages/` may stay JavaScript.
 - Every class member has an explicit `public`, `protected` or `private` (ESLint
   `explicit-member-accessibility`; constructors have none). No `#private` fields. Keep `readonly` on fields that
   never change.

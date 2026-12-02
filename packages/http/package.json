@@ -50,7 +50,7 @@
   "scripts": {
     "build": "vite build && vite build --mode umd",
     "test": "cd ../.. && npm run tests:http",
-    "examples:serve": "node examples/serve.mjs",
+    "examples:serve": "node examples/serve.ts",
     "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE', 'LICENSE')\""
   },
   "dependencies": {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { all as httpAll } from '@metapraxis/jext-http/all';
 import { binary as httpBinary } from '@metapraxis/jext-http/binary';
+import { decoder as httpDecoder } from '@metapraxis/jext-http/decoder';
 import { csv as httpCsv } from '@metapraxis/jext-http/csv';
 import { dedupe as httpDedupe } from '@metapraxis/jext-http/dedupe';
 import { form as httpForm } from '@metapraxis/jext-http/form';
@@ -12,6 +13,7 @@ import { xml as httpXml } from '@metapraxis/jext-http/xml';
 import { all } from '../../../packages/jext/plugins/all';
 import { binary } from '../../../packages/jext/plugins/binary';
 import { csv } from '../../../packages/jext/plugins/csv';
+import { decoder } from '../../../packages/jext/plugins/decoder';
 import { dedupe } from '../../../packages/jext/plugins/dedupe';
 import { form } from '../../../packages/jext/plugins/form';
 import { html } from '../../../packages/jext/plugins/html';
@@ -31,6 +33,7 @@ describe('Jext.plugins should be the same objects as the plugins of http', () =>
         ['html', html, httpHtml],
         ['form', form, httpForm],
         ['binary', binary, httpBinary],
+        ['decoder', decoder, httpDecoder],
         ['all', all, httpAll],
     ])('when @metapraxis/jext/%s is imported', (_name, plugin: unknown, original: unknown) => {
         const same = Object.is(plugin, original);

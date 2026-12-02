@@ -3,7 +3,8 @@
 [English version](../en/0005-test-taxonomy.md)
 
 - Статус: принято; раннер Browser заменён [0009](0009-browser-tests-vitest.md), раннер Jest заменён
-  [0010](0010-all-tests-vitest.md)
+  [0010](0010-all-tests-vitest.md), смысл Feature заменён
+  [0014](0014-feature-tests-without-mocks.md)
 - Дата: 2026-10-23
 - Ответственный: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Агент: Gemini

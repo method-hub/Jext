@@ -19,6 +19,7 @@
 ├── .github/
 │   ├── docs/{en,ru}/         # документация для людей: README, CONTRIBUTING, ARCHITECTURE
 │   ├── docs/adr/{en,ru}/     # решения, которые касаются всего репозитория, на английском и русском
+│   ├── docs/spec/{en,ru}/    # требования ко всем пакетам: цель (скорость, размер, DX), код, тесты
 │   ├── docs/{en,ru}/RELEASING.md # как устроены CI/CD и релизы
 │   ├── ISSUE_TEMPLATE/       # формы bug и feature, пустые issue выключены
 │   └── workflows/            # main.yml (CI), docs.yml (сайт → Pages), release.yml (npm)
@@ -50,6 +51,7 @@ packages/<pkg>/
 ├── README.md, RUADME.md      # readme на английском и на русском
 ├── CHANGELOG.md
 ├── adr/{en,ru}/              # решения, которые касаются только этого пакета (появляется с первым)
+├── spec/{en,ru}/             # что пакет обязан уметь: пронумерованные требования, по файлу на область
 ├── docs/{en,ru}/ARCHITECTURE.md
 ├── examples/                 # уроки: одна задача через jext, fetch, XHR, axios, ky, ofetch (см. доки пакета)
 ├── src/
@@ -113,8 +115,11 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 - **Integration**: пакет вместе с чем-то внешним. Для http это реальный запрос к локальному серверу на
   `node:http`, который поднимает сам тестовый файл и который отдаёт файлы из `tests/Integration/__fixtures__`.
   В интернет тесты не ходят.
-- **Feature**: части вместе. Внутри пакета это его модули (collection с разными типами значений). В корне это
-  целые пакеты (http получил данные, collection их обработала).
+- **Feature**: целый срез через публичный API, от вызова до результата, без моков
+  ([ADR 0014](../adr/ru/0014-feature-tests-without-mocks.md)). Для http это `http` против локального сервера на
+  `node:http`, который поднимает тестовый файл; для collection — `collection()` с разными типами значений; в корне —
+  целые пакеты вместе (http получил данные, collection их обработала). Тесты `Feature/Bootstrap` в http пока мокают
+  `fetch`, пока их не переведут на локальный сервер.
 - **Browser**: то, что видно только в настоящем браузере: прогресс загрузки через `XMLHttpRequest`, потоки, UMD-файл
   в теге `<script>`. Эти тесты работают на Vitest Browser Mode
   ([ADR 0009](../adr/ru/0009-browser-tests-vitest.md)): Vitest отдаёт каждый тестовый файл через Vite, а Playwright
@@ -293,11 +298,12 @@ API, перечисленных там же: ESLint не знает, что эк
 
 ## Документация и решения
 
-Три вида документов, каждый отвечает на свой вопрос:
+Четыре вида документов, каждый отвечает на свой вопрос:
 
 | Документ | Отвечает на вопрос | Где лежит |
 | --- | --- | --- |
 | `ARCHITECTURE.md` | как устроено сейчас: структура, классы, поток данных, диаграммы | `.github/docs/{en,ru}/` для репозитория, `packages/<pkg>/docs/{en,ru}/` для пакета |
+| Спецификация | что пакет обязан уметь: требования `<PKG>-<AREA>-NN` с уровнем, статусом и тестами, которые их доказывают | `.github/docs/spec/{en,ru}/` для всех пакетов, `packages/<pkg>/spec/{en,ru}/` для пакета |
 | ADR | почему устроено именно так, что отвергли и кто за это отвечает | `.github/docs/adr/{en,ru}/` для репозитория, `packages/<pkg>/adr/{en,ru}/` для пакета |
 | `CHANGELOG.md` | что изменилось для пользователей пакета | `packages/<pkg>/CHANGELOG.md` |
 
@@ -313,6 +319,10 @@ ADR не получают. Решение, которое касается бо�
 (`Owner`), то есть ник на GitHub и email человека, который принял решение и отвечает за него, и агент (`Agent`),
 то есть ИИ-модель, которая предложила и написала запись, или `none`. Ответственный всегда человек. В принятой записи
 можно менять только эти строки, статус и ссылку на другой язык ([ADR 0012](../adr/ru/0012-bilingual-adr-owner-and-agent.md)).
+
+Для спецификации действуют те же правила языков. Новое поведение начинается с требования (`в плане`), становится
+`сделано` вместе со ссылками на свои тесты, а изменение, которое ломает требование со статусом `сделано`, требует ADR
+([ADR 0013](../adr/ru/0013-specifications.md)). Как её писать: `AGENTS.md` › Specifications.
 
 Если изменение затрагивает архитектурный концепт, соответствующий `ARCHITECTURE.md` обновляется на обоих языках в
 том же изменении.
@@ -331,8 +341,9 @@ ADR не получают. Решение, которое касается бо�
 | `/api/<pkg>/guide/` (и `/ru/…`) | `packages/<pkg>/examples/`: `README.md` / `RUADME.md` как оглавление, `en.md` / `ru.md` каждого урока с шестью вариантами во вкладках |
 | `/api/<pkg>/reference/` | JSDoc всего, что экспортирует `packages/<pkg>/index.ts`, через TypeDoc; только на английском |
 | `/dev/<pkg>/` и `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md` вместе с диаграммами Mermaid |
+| `/dev/<pkg>/spec/` и `/ru/dev/<pkg>/spec/` | `packages/<pkg>/spec/{en,ru}/` |
 | `/dev/<pkg>/adr/` и `/ru/dev/<pkg>/adr/` | `packages/<pkg>/adr/{en,ru}/` |
-| `/dev/repo/` и `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md` и `.github/docs/adr/{en,ru}/` |
+| `/dev/repo/` и `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `.github/docs/spec/{en,ru}/` и `.github/docs/adr/{en,ru}/` |
 
 ```text
 website/
@@ -356,8 +367,8 @@ flowchart LR
 ```
 
 1. **check** падает, если у пакета из `site.config.mjs` нет `index.ts`, `README.md`, `RUADME.md`,
-   `docs/{en,ru}/ARCHITECTURE.md` или `adr/{en,ru}/README.md`, если у документа или ADR из `en/` нет пары в `ru/`
-   (в `.github/docs`, `.github/docs/adr` и в `docs/` и `adr/` каждого пакета), или если у урока
+   `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` или `spec/{en,ru}/README.md`, если у файла из `en/` нет
+   пары в `ru/` (в `.github/docs`, его `adr/` и `spec/` и в `docs/`, `adr/` и `spec/` каждого пакета), или если у урока
    нет варианта, текста, строки `<!-- @variants -->`, feature-теста или строчки в оглавлении уроков.
 2. **typedoc** пишет markdown-страницы справочника. Проверки строгие: тип, который использует публичный API, но
    не экспортирован из `index.ts`, битый `{@link}` или экспорт без комментария это ошибка, а не предупреждение.

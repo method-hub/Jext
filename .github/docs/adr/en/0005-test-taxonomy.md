@@ -3,7 +3,8 @@
 [Русская версия](../ru/0005-test-taxonomy.md)
 
 - Status: accepted; the Browser runner superseded by [0009](0009-browser-tests-vitest.md), the Jest runner by
-  [0010](0010-all-tests-vitest.md)
+  [0010](0010-all-tests-vitest.md), the meaning of Feature by
+  [0014](0014-feature-tests-without-mocks.md)
 - Date: 2026-10-23
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Agent: Gemini

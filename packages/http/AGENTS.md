@@ -32,6 +32,8 @@ server `examples/server.ts` (ADR 0011). axios, ky and ofetch are devDependencies
 
 Read `docs/en/ARCHITECTURE.md` before changing `src/`: class diagram, request flow, the order of the chain, the
 table of decoders and their return types, and the steps for adding a parser. Decisions: `adr/en/` and `adr/ru/`.
+What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests; the plugin split,
+the NDJSON stream and the size goal are `planned` there).
 
 The only runtime dependency is `fast-xml-parser` (XmlParser).
 
@@ -61,8 +63,9 @@ The only runtime dependency is `fast-xml-parser` (XmlParser).
   `reconnect({ delay: 0 })`. Dedupe tests delay the `fetch` mock with `setTimeout` so the requests overlap.
 - Tests for schemas use inline Standard Schema objects (`{ '~standard': { version: 1, vendor: 'test', validate } }`),
   never a schema library.
-- Unit tests call a parser's `parse()` / `wrap()` on a real `Response`, no `fetch`. Feature tests
-  (`Bootstrap.<case>.test.ts`) check the chain with `fetch` mocked by `vi.spyOn` inside each test.
+- Unit tests call a parser's `parse()` / `wrap()` on a real `Response`, no `fetch`. Feature tests run `http` against
+  a local `node:http` server started in the file, without mocks (ADR 0014). The existing `Bootstrap.<case>.test.ts`
+  files still mock `fetch` with `vi.spyOn` until they are moved; do not add new ones like them.
 - Lessons: the six variants return one value, the same for every tool; set a non-default option (`retry: 0`,
   `responseType`…) when a tool needs it for that and explain it in `en.md` / `ru.md`. A variant imports only its tool
   and `API` from `../api` and declares its own types. Every variant handles a failure explicitly and alike: an error

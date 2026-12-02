@@ -6,6 +6,7 @@ alwaysApply: false
 
 - Unit: `packages/<pkg>/tests/Unit` only. Integration: `packages/<pkg>/tests/Integration`.
   Feature and Browser: `packages/<pkg>/tests/<Type>` or the root `tests/<Type>` for cross-package scenarios.
+- Feature tests run the public API end to end without mocks: for http, against a local `node:http` server (ADR 0014).
   Performance: `packages/<pkg>/tests/Performance/*.perf.test.ts`.
 - Every type runs on Vitest (ADR 0010): one project per type in the root `vitest.config.ts`
   (`vitest run --project unit`), import from `'vitest'`. Do not add per-test configs. Browser tests have

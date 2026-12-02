@@ -19,6 +19,7 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 ├── .github/
 │   ├── docs/{en,ru}/         # human docs: README, CONTRIBUTING, ARCHITECTURE
 │   ├── docs/adr/{en,ru}/     # decisions that affect the whole repository, in English and Russian
+│   ├── docs/spec/{en,ru}/    # requirements for every package: the goal (speed, size, DX), code, tests
 │   ├── docs/{en,ru}/RELEASING.md # how CI/CD and releases work
 │   ├── ISSUE_TEMPLATE/       # bug and feature forms, blank issues off
 │   └── workflows/            # main.yml (CI), docs.yml (site → Pages), release.yml (npm)
@@ -50,6 +51,7 @@ packages/<pkg>/
 ├── README.md, RUADME.md      # readme in English and in Russian
 ├── CHANGELOG.md
 ├── adr/{en,ru}/              # decisions that affect only this package (created with the first one)
+├── spec/{en,ru}/             # what the package must do: numbered requirements, one file per area
 ├── docs/{en,ru}/ARCHITECTURE.md
 ├── examples/                 # lessons: one task with jext, fetch, XHR, axios, ky, ofetch (see the package docs)
 ├── src/
@@ -114,8 +116,11 @@ browser tests have their own config.
 - **Integration**: a package against something outside the code. For http that is a real request to a local
   `node:http` server started by the test file, which serves files from `tests/Integration/__fixtures__`. Tests
   never reach the internet.
-- **Feature**: parts working together. Inside a package, its modules (collection across value types). In the
-  root, whole packages (http fetches data, collection processes it).
+- **Feature**: a whole slice through the public API, from the call to the result, without mocks
+  ([ADR 0014](../adr/en/0014-feature-tests-without-mocks.md)). For http, `http` against a local `node:http` server
+  started by the test file; for collection, `collection()` across value types; in the root, whole packages together
+  (http fetches data, collection processes it). The `Feature/Bootstrap` tests of http still mock `fetch` until they
+  are moved to a local server.
 - **Browser**: what only a real browser shows: upload progress through `XMLHttpRequest`, streams, the UMD file in a
   `<script>` tag. These tests run on Vitest Browser Mode ([ADR 0009](../adr/en/0009-browser-tests-vitest.md)):
   Vitest serves each test file through Vite and Playwright opens it in Chromium, Firefox and WebKit, so the code under
@@ -292,11 +297,12 @@ collection every class of the wrapper ladder is public API, because `collection(
 
 ## Documentation and decisions
 
-Three kinds of documents, each answers its own question:
+Four kinds of documents, each answers its own question:
 
 | Document | Answers | Where |
 | --- | --- | --- |
 | `ARCHITECTURE.md` | how it is built now: layout, classes, flow, diagrams | `.github/docs/{en,ru}/` for the repository, `packages/<pkg>/docs/{en,ru}/` for a package |
+| Specification | what the package must do: requirements `<PKG>-<AREA>-NN` with a level, a status and the tests that prove them | `.github/docs/spec/{en,ru}/` for every package, `packages/<pkg>/spec/{en,ru}/` for a package |
 | ADR | why it is built this way, what was rejected, who answers for it | `.github/docs/adr/{en,ru}/` for the repository, `packages/<pkg>/adr/{en,ru}/` for a package |
 | `CHANGELOG.md` | what changed for users of a package | `packages/<pkg>/CHANGELOG.md` |
 
@@ -311,6 +317,10 @@ two texts disagree, the Russian one is fixed. Besides `Status` and `Date`, the h
 the GitHub nick and email of the person who took the decision and answers for it, and the `Agent`, the AI model that
 proposed and wrote the record or `none`. The owner is always a person. Only these lines, the status and the language
 link may change in an accepted record ([ADR 0012](../adr/en/0012-bilingual-adr-owner-and-agent.md)).
+
+A specification follows the same language rules. New behaviour starts as a requirement (`planned`), becomes `done`
+with links to its tests, and a change that breaks a `done` requirement needs an ADR
+([ADR 0013](../adr/en/0013-specifications.md)). The rules for writing one: `AGENTS.md` › Specifications.
 
 When a change touches an architectural concept, the matching `ARCHITECTURE.md` is updated in both languages in
 the same change.
@@ -329,8 +339,9 @@ is a private npm workspace (`jext-website`) with the configs and scripts; it is 
 | `/api/<pkg>/guide/` (and `/ru/…`) | `packages/<pkg>/examples/`: `README.md` / `RUADME.md` as the index, each lesson's `en.md` / `ru.md` with its six variants as tabs |
 | `/api/<pkg>/reference/` | JSDoc of everything `packages/<pkg>/index.ts` exports, through TypeDoc; English only |
 | `/dev/<pkg>/` and `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`, Mermaid diagrams included |
+| `/dev/<pkg>/spec/` and `/ru/dev/<pkg>/spec/` | `packages/<pkg>/spec/{en,ru}/` |
 | `/dev/<pkg>/adr/` and `/ru/dev/<pkg>/adr/` | `packages/<pkg>/adr/{en,ru}/` |
-| `/dev/repo/` and `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md` and `.github/docs/adr/{en,ru}/` |
+| `/dev/repo/` and `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `.github/docs/spec/{en,ru}/` and `.github/docs/adr/{en,ru}/` |
 
 ```text
 website/
@@ -354,8 +365,8 @@ flowchart LR
 ```
 
 1. **check** fails when a package listed in `site.config.mjs` misses `index.ts`, `README.md`, `RUADME.md`,
-   `docs/{en,ru}/ARCHITECTURE.md` or `adr/{en,ru}/README.md`, when an `en/` document or ADR has no `ru/` pair (in
-   `.github/docs`, `.github/docs/adr` and every package's `docs/` and `adr/`), or when a lesson
+   `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` or `spec/{en,ru}/README.md`, when an `en/` file has no
+   `ru/` pair (in `.github/docs`, its `adr/` and `spec/`, and every package's `docs/`, `adr/` and `spec/`), or when a lesson
    misses a variant, a text, the `<!-- @variants -->` line, its feature test or its line in the lesson index.
 2. **typedoc** writes markdown pages of the reference. Its validation is strict: a type used by the public API but
    not exported from `index.ts`, a broken `{@link}` or an undocumented export is an error, not a warning.

@@ -49,6 +49,7 @@ const WORDS = {
         contributing: 'Contributing',
         releasing: 'Releases and CI/CD',
         adr: 'Decisions (ADR)',
+        spec: 'Specification',
     },
     ru: {
         api: 'API',
@@ -64,6 +65,7 @@ const WORDS = {
         contributing: 'Участие в проекте',
         releasing: 'Релизы и CI/CD',
         adr: 'Решения (ADR)',
+        spec: 'Спецификация',
     },
 };
 
@@ -84,6 +86,8 @@ function required(pkg) {
         `${dir}/docs/ru/ARCHITECTURE.md`,
         `${dir}/adr/en/README.md`,
         `${dir}/adr/ru/README.md`,
+        `${dir}/spec/en/README.md`,
+        `${dir}/spec/ru/README.md`,
     ];
 }
 
@@ -114,7 +118,8 @@ function check() {
     const pairs = [
         '.github/docs',
         '.github/docs/adr',
-        ...packages.flatMap((pkg) => [`packages/${pkg}/docs`, `packages/${pkg}/adr`]),
+        '.github/docs/spec',
+        ...packages.flatMap((pkg) => [`packages/${pkg}/docs`, `packages/${pkg}/adr`, `packages/${pkg}/spec`]),
     ];
 
     for (const dir of pairs) {
@@ -240,6 +245,7 @@ function pages() {
         { source: '.github/docs/en/RELEASING.md', route: 'dev/repo/releasing.md', lang: 'en' },
         { source: '.github/docs/ru/RELEASING.md', route: 'ru/dev/repo/releasing.md', lang: 'ru' },
         ...adr('.github/docs/adr', 'dev/repo/adr'),
+        ...adr('.github/docs/spec', 'dev/repo/spec'),
     ];
 
     for (const pkg of packages) {
@@ -251,6 +257,7 @@ function pages() {
             { source: `${dir}/docs/en/ARCHITECTURE.md`, route: `dev/${pkg}/index.md`, lang: 'en' },
             { source: `${dir}/docs/ru/ARCHITECTURE.md`, route: `ru/dev/${pkg}/index.md`, lang: 'ru' },
             ...adr(`${dir}/adr`, `dev/${pkg}/adr`),
+            ...adr(`${dir}/spec`, `dev/${pkg}/spec`),
             ...guide(pkg)
         );
     }
@@ -259,10 +266,10 @@ function pages() {
 }
 
 /**
- * @summary The pages of an ADR folder in both languages: `en/` under the route, `ru/` under `ru/` + the route. Its
- * `README.md` becomes the index, every record keeps its file name.
+ * @summary The pages of an ADR or specification folder in both languages: `en/` under the route, `ru/` under `ru/` +
+ * the route. Its `README.md` becomes the index, every other file keeps its name.
  *
- * @param {string} dir - The ADR folder relative to the repository root, the one that holds `en/` and `ru/`.
+ * @param {string} dir - The folder relative to the repository root, the one that holds `en/` and `ru/`.
  * @param {string} route - The route of the English folder on the site.
  * @returns {Page[]} The pages.
  */
@@ -468,6 +475,7 @@ function sidebars(list) {
             ];
             result[`${prefix}/dev/${pkg}/`] = [
                 { text: words.architecture, link: `${prefix}/dev/${pkg}/` },
+                { text: words.spec, link: `${prefix}/dev/${pkg}/spec/`, collapsed: true, items: records(`dev/${pkg}/spec`) },
                 { text: words.adr, link: `${prefix}/dev/${pkg}/adr/`, collapsed: true, items: records(`dev/${pkg}/adr`) },
             ];
         }
@@ -476,6 +484,7 @@ function sidebars(list) {
             { text: words.architecture, link: `${prefix}/dev/repo/` },
             { text: words.contributing, link: `${prefix}/dev/repo/contributing` },
             { text: words.releasing, link: `${prefix}/dev/repo/releasing` },
+            { text: words.spec, link: `${prefix}/dev/repo/spec/` },
             { text: words.adr, link: `${prefix}/dev/repo/adr/`, collapsed: true, items: records('dev/repo/adr') },
         ];
     }

@@ -74,7 +74,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Source code                           | `packages/<pkg>/src`                                               |
 | Unit tests (one module in isolation)  | `packages/<pkg>/tests/Unit` only, never in the root                |
 | Integration tests (external systems)  | `packages/<pkg>/tests/Integration`, fixtures in `__fixtures__/`    |
-| Feature tests, package level          | `packages/<pkg>/tests/Feature`: the package's modules together     |
+| Feature tests, package level          | `packages/<pkg>/tests/Feature`: the public API end to end, no mocks |
 | Feature tests, system level           | `tests/Feature`: packages together (http response → collection)    |
 | Browser tests (Vitest + Playwright)   | `tests/Browser` and `packages/<pkg>/tests/Browser`                 |
 | Performance tests                     | `packages/<pkg>/tests/Performance/*.perf.test.ts`                  |
@@ -82,12 +82,14 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
 | Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`                      |
 | Package decisions (ADR)               | `packages/<pkg>/adr/{en,ru}/NNNN-title.md` (same file name in both) |
+| Package specification (requirements)  | `packages/<pkg>/spec/{en,ru}/`: `README.md` index + one file per area |
 | Lessons (one task, six tools)         | `packages/<pkg>/examples/NN.<subject>.<case>/{jext,fetch,xhr,axios,ky,ofetch}.ts`, `en.md`, `ru.md` |
 | Lesson index, server, fixtures        | `packages/<pkg>/examples/{README.md,RUADME.md,server.ts}`, `examples/__fixtures__/` (not the test fixtures) |
 | Lesson tests                          | `packages/<pkg>/tests/Feature/Examples/Examples.<subject>.<case>.test.ts` |
 | Repository docs                       | `.github/docs/{en,ru}/`                                            |
 | Contributing preview (GitHub tab)     | `CONTRIBUTING.md` in the root; full guides in `.github/docs/{en,ru}/CONTRIBUTING.md` |
 | Repository decisions (ADR)            | `.github/docs/adr/{en,ru}/NNNN-title.md` (same file name in both)  |
+| Requirements for every package        | `.github/docs/spec/{en,ru}/README.md`                              |
 | Changelog                             | `packages/<pkg>/CHANGELOG.md`, written by changesets on release    |
 | Release notes for the next release    | `.changeset/*.md` (`npm run changeset`)                            |
 | CI/CD workflows, release process      | `.github/workflows/`, `.github/docs/{en,ru}/RELEASING.md`          |
@@ -133,10 +135,13 @@ Before touching a package, read its `AGENTS.md` and `docs/en/ARCHITECTURE.md`.
 
 ## Tests
 
-Types (ADR 0005): **unit** checks one function or class with everything else stubbed. **Integration** checks a
-package against something outside the code: for http, real requests to a local `node:http` server started in the
-test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** checks parts working
-together: inside a package its modules, in the root whole systems. **Browser** checks what only a real browser
+Types (ADR 0005, ADR 0014): **unit** checks one function or class with everything else stubbed. **Integration**
+checks a module against something outside the code: for http, real requests to a local `node:http` server started in
+the test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** runs a whole slice through the
+public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.mock` or fake globals): for http,
+`http` against a local `node:http` server started in the file; in the root, several packages together. The
+`Feature/Bootstrap` tests of http still mock `fetch` until their own pull request moves them; every new feature test
+follows the rule. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
 **Performance** measures and logs timings and never gates CI.
 
@@ -194,8 +199,8 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
   routes and fails the build on a dead one.
   The API reference exists in English only. How it works: `.github/docs/en/ARCHITECTURE.md#documentation-site`.
 - A package appears on the site when it is listed in `website/site.config.mjs` and has `index.ts`, `README.md`,
-  `RUADME.md`, `docs/{en,ru}/ARCHITECTURE.md` and `adr/{en,ru}/README.md`. `packages/collection` is not on the site
-  yet.
+  `RUADME.md`, `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` and `spec/{en,ru}/README.md`.
+  `packages/collection` is not on the site yet.
 - Lessons (`packages/<pkg>/examples/`) become `/api/<pkg>/guide/`: the line `<!-- @variants -->` of `en.md` /
   `ru.md` turns into six tabs. Every variant returns the same value, checked by the lesson's feature test; a claim
   about another tool in a lesson text must be checked against its documentation or source. How lessons work:
@@ -206,6 +211,24 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
   aliases, test layout, build), update the matching `ARCHITECTURE.md` in the same change, in both languages:
   `.github/docs/{en,ru}/ARCHITECTURE.md` for the repository, `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md` for a
   package.
+
+## Specifications
+
+ADR: `.github/docs/adr/en/0013-specifications.md`. A specification says what a package must do; the README says how to
+use it, `ARCHITECTURE.md` how it is built, an ADR why.
+
+- Requirements for every package: `.github/docs/spec/{en,ru}/README.md` (the goal: speed, size, DX). A package:
+  `packages/<pkg>/spec/{en,ru}/`, `README.md` with the table of areas and one file per area. English is canonical;
+  write and edit both languages in the same commit, like ADRs.
+- A requirement is a `## <PKG>-<AREA>-NN` heading, then `` `MUST` · `done` `` (level `MUST` or `SHOULD`; status
+  `done` or `planned`, in Russian `сделано` / `в плане`), the requirement, and for `done` a list "Proved by" of the
+  test files or folders and lessons that prove it. An id never changes and is never reused; a dropped requirement
+  stays with the status `removed` (`удалено`).
+- New behaviour starts as a requirement: add it (`planned`) before or with the code, and make it `done` with links to
+  its tests in the same pull request. Update the counts in the index table.
+- A change that breaks a `done` requirement is a decision: write an ADR and change the requirement in the same pull
+  request. Before changing a package, read its specification: do not break a `done` requirement silently.
+- `packages/collection` has no specification yet: it comes with its redesign.
 
 ## Decisions (ADR)
 
@@ -285,7 +308,8 @@ How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.gith
 1. `npm run prettier` and `npm run lint` show no new problems in the files you touched (JSDoc included).
 2. `npm run tests:guardian` passes; new behaviour has new tests, and old tests changed only where their API changed.
 3. `ARCHITECTURE.md` and diagrams are updated, a user-visible change has a changeset, human docs in both `en/` and `ru/`; an ADR exists if
-   the change is a decision (see above), in `adr/en/` and `adr/ru/`, with its `Owner` and `Agent`.
+   the change is a decision (see above), in `adr/en/` and `adr/ru/`, with its `Owner` and `Agent`. The package
+   specification (`spec/en/`, `spec/ru/`) lists new behaviour and links its tests.
 6. Every commit an agent wrote has its `Co-authored-by` line.
 4. `.aiignore`, `.cursorignore` and `.geminiignore` stay identical if you edit one of them.
 5. `npm run docs:build` passes when you touched a package on the site, its docs or `website/`.

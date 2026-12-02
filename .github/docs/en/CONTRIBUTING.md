@@ -211,6 +211,9 @@ located in `.prettierrc.cjs` and `eslint.config.cjs` respectively: 4-space inden
   same pull request. Its header names the `Owner`, the GitHub nick and email of the person who took the decision and
   answers for it, and the `Agent`, the AI model that wrote it, or `none`
   ([ADR 0012](../adr/en/0012-bilingual-adr-owner-and-agent.md)).
+- A **specification** says what a package must do: [`.github/docs/spec/`](../spec/en/README.md) for every package,
+  `packages/<pkg>/spec/` for one. New behaviour adds a requirement there, with links to its tests, in both languages
+  ([ADR 0013](../adr/en/0013-specifications.md)).
 
 ## 🤖 Development with AI Agents
 

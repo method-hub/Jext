@@ -17,8 +17,8 @@ export default class Root<T> extends Hub<T> implements Chain<T> {
      * @see tests/Unit/Root
      */
     public async decode(response: Response): Promise<T> {
-        const contentType = (response.headers?.get('content-type') || '').toLowerCase();
-        const disposition = (response.headers?.get('content-disposition') || '').toLowerCase();
+        const contentType = (response.headers.get('content-type') || '').toLowerCase();
+        const disposition = (response.headers.get('content-disposition') || '').toLowerCase();
 
         const data = { response, contentType, disposition };
 

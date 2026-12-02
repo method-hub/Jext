@@ -19,9 +19,9 @@ with every plugin is not smaller than ky and axios.
 
 | Package | min + gzip, KB |
 | --- | --- |
-| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.94** |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.88** |
 | ofetch | 3.95 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.47** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.42** |
 | ky | 10.69 |
 | axios | 22.04 |
 
@@ -29,15 +29,15 @@ What each plugin adds to the core:
 
 | Plugin | + KB |
 | --- | --- |
-| `sse` | 1.32 |
-| `progress` | 0.91 |
+| `sse` | 1.34 |
+| `progress` | 0.92 |
 | `dedupe` | 0.34 |
 | `csv` | 0.28 |
 | `binary` | 0.15 |
 | `xml` | 0.14, plus `fast-xml-parser` |
-| `ndjson` | 0.78 |
+| `ndjson` | 0.79 |
 | `form` | 0.09 |
-| `html` | 0.07 |
+| `html` | 0.08 |
 | `decoder()`, your own format | 0.15 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the

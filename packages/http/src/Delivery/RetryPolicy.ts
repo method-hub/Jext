@@ -107,11 +107,9 @@ export default class RetryPolicy {
      * @summary The `name` of an error from any realm: `instanceof` fails for a `DOMException` made by another one.
      *
      * @param error - Anything thrown or rejected.
-     * @returns The name, empty when there is none.
+     * @returns The `name` of the error, `undefined` when it has none: callers compare it with a known name.
      */
-    public static errorName(error: unknown): string {
-        const name: unknown = typeof error === 'object' && error !== null ? (error as { name?: unknown }).name : null;
-
-        return typeof name === 'string' ? name : '';
+    public static errorName(error: unknown): unknown {
+        return (error as { name?: unknown } | null)?.name;
     }
 }

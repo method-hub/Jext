@@ -58,7 +58,7 @@ export default class Delivery {
      */
     private static async attempt(url: string | Request, init: RequestInit, state: Attempt): Promise<Response> {
         const { transport, policy, timeout, number } = state;
-        let response: Response;
+        let response: Response | null = null;
 
         try {
             response = await transport.send(
@@ -69,17 +69,14 @@ export default class Delivery {
             if (!policy.recovers(number, error)) {
                 throw error;
             }
-
-            await Delivery.sleep(policy.wait(number, null), init.signal ?? null);
-
-            return Delivery.attempt(url, init, { ...state, number: number + 1 });
         }
 
-        if (!policy.retries(number, response)) {
+        // No response here means the transport rejected and the policy lets the attempt repeat
+        if (response && !policy.retries(number, response)) {
             return response;
         }
 
-        await response.body?.cancel();
+        await response?.body?.cancel();
         await Delivery.sleep(policy.wait(number, response), init.signal ?? null);
 
         return Delivery.attempt(url, init, { ...state, number: number + 1 });

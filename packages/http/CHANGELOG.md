@@ -1,5 +1,16 @@
 # @metapraxis/jext-http
 
+## 0.1.0
+
+### Minor Changes
+
+- fb5b275: First public release under the `@metapraxis` npm scope. What it contains is listed below in "First public release".
+
+### Patch Changes
+
+- d556403: A response whose body turns out to be empty without `Content-Length` (a chunked empty body, as a plain Node server sends for `res.writeHead(401).end()`) and that no decoder accepts now gives `null` instead of an empty `ArrayBuffer`, in `data` and in `error.data`.
+- fb5b275: `dist/index.umd.js` works on its own in a `<script>` tag: http bundles `fast-xml-parser`, and `@metapraxis/jext` bundles both packages, instead of failing on a missing global or `require`.
+
 ## First public release
 
 An HTTP client that returns the response already decoded by its Content-Type, as `{ data, error }`, and never throws.

@@ -1,5 +1,11 @@
 # @metapraxis/jext-collection
 
+## 0.1.0
+
+### Minor Changes
+
+- fb5b275: First public release under the `@metapraxis` npm scope. What it contains is listed below in "First public release".
+
 ## First public release
 
 `collection(value)` wraps an array, string, number, object, `Set` or `Map` into a typed, immutable, chainable

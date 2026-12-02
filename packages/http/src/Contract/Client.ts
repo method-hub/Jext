@@ -39,8 +39,9 @@ export interface Client<F extends Feature = Core> {
      * @summary Returns a new client whose requests share these settings; this client does not change.
      *
      * @description `headers` are merged with the headers of this client, a header set again replaces the old value.
-     * `hooks` run after the hooks of this client. `baseUrl`, `timeout`, `retry` and `dedupe` replace the values of
-     * this client. The new client uses the same decoders and does not share requests in flight with this one.
+     * `hooks` run after the hooks of this client. `baseUrl`, `timeout`, `retry`, `dedupe` and `cache` replace the
+     * values of this client. The new client uses the same decoders and does not share requests in flight or stored
+     * responses with this one.
      * `use` installs plugins: the new client gets their methods and formats, in its type too.
      *
      * @param options - The settings to add and the plugins to install.

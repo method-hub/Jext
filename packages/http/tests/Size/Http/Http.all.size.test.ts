@@ -51,7 +51,7 @@ const competitors: Record<string, string> = {
 };
 
 /** The plugins and `decoder()`, each measured together with the core. */
-const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'decoder'];
+const plugins = ['sse', 'progress', 'dedupe', 'cache', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'decoder'];
 
 describe('Http.all should be smaller than the clients with the same features, minified and gzipped', () => {
     const sizes = new Map<string, number>();

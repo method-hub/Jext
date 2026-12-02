@@ -13,7 +13,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 
 ## Size
 
-Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-02: jext as it is published (the built `dist`),
+Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-03: jext as it is published (the built `dist`),
 each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is not smaller than ofetch, ky and axios, or the core
 with every plugin is not smaller than ky and axios.
 
@@ -21,7 +21,7 @@ with every plugin is not smaller than ky and axios.
 | --- | --- |
 | **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.94** |
 | ofetch | 3.95 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.48** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.17** |
 | ky | 10.69 |
 | axios | 22.04 |
 
@@ -29,15 +29,16 @@ What each plugin adds to the core:
 
 | Plugin | + KB |
 | --- | --- |
-| `sse` | 1.34 |
-| `progress` | 0.93 |
-| `dedupe` | 0.34 |
-| `csv` | 0.29 |
+| `sse` | 1.35 |
+| `progress` | 0.92 |
+| `dedupe` | 0.40 |
+| `cache` | 1.02 |
+| `csv` | 0.28 |
 | `binary` | 0.15 |
 | `xml` | 0.14, plus `fast-xml-parser` |
 | `ndjson` | 0.78 |
 | `form` | 0.09 |
-| `html` | 0.08 |
+| `html` | 0.07 |
 | `decoder()`, your own format | 0.14 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
@@ -118,6 +119,7 @@ status is a value, not a thrown error, which is what makes the 404 cheap.
 - [Wait as long as Retry-After asks](61.retry.retry-after/en.md)
 - [Cancel a request](62.abort.signal/en.md)
 - [Send one request for identical ones](63.dedupe.parallel/en.md)
+- [Keep a response for a minute](64.cache.ttl/en.md)
 
 ## Progress
 

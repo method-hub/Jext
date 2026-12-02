@@ -23,3 +23,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0015](0015-request-fast-path.md) | A fast path for plain requests, paid for with 70 bytes of the core | accepted |
 | [0016](0016-custom-decoders.md) | `decoder()`, a public API for the formats of an application | accepted |
 | [0017](0017-fetch-options-and-response.md) | Options of `fetch`, your own `fetch`, and the response in a successful result | accepted |
+| [0018](0018-cache-plugin.md) | The cache plugin and a chain of sharings | accepted |

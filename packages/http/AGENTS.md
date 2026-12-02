@@ -6,12 +6,12 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 
 `index.ts` exports a ready client `http` (the core: JSON and text), `HttpError`, `ValidationError` and the `Result`, `ServerEvent`, `Format`,
 `Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `ClientOptions`, `Retry`, `RetryOptions`,
-`Progress`, `ProgressListener`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
+`Progress`, `ProgressListener`, `Cache`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
 `Outgoing`, `BeforeRequest`, `AfterResponse`, `FetchInit`, `Fetch`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
-request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`,
+request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`,
 `form`, `binary`, `all`) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
 `CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`
@@ -33,7 +33,9 @@ the transport of the progress plugin (`XhrTransport` when the request has an upl
 from the loop (ADR 0009). `http.ndjson()` (ndjson plugin) returns an `NdjsonStream` (`src/Request/NdjsonStream.ts`)
 that `Feed` (`src/Delivery/Feed.ts`) reads line by line with `NdjsonParser.values()`, without reconnects (ADR 0014);
 both stream objects build their request with `StreamInit`. The hooks of a client run in `HookRunner` and identical GET/HEAD requests in flight are
-joined by `Inflight` (`src/Delivery/`, dedupe plugin, ADR 0010).
+joined by `Inflight` (`src/Delivery/`, dedupe plugin, ADR 0010); `Store` (cache plugin) keeps GET responses in memory
+(ADR 0018). `Kit.share()` chains the `Sharing` of each plugin (`share(next)`), and a sharing passes a request on with its
+own option off, so `run` of `Http.transmit()` fails an option still on with `Kit.missing()`.
 
 `examples/` holds the lessons: one task with jext, `fetch`, `XMLHttpRequest`, axios, ky and ofetch against the lesson
 server `examples/server.ts` (ADR 0011). axios, ky and ofetch are devDependencies for the lessons only.

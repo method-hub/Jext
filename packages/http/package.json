@@ -53,6 +53,11 @@
       "import": "./dist/plugins/dedupe.mjs",
       "require": "./dist/plugins/dedupe.cjs"
     },
+    "./cache": {
+      "types": "./dist/types/plugins/cache.d.ts",
+      "import": "./dist/plugins/cache.mjs",
+      "require": "./dist/plugins/cache.cjs"
+    },
     "./xml": {
       "types": "./dist/types/plugins/xml.d.ts",
       "import": "./dist/plugins/xml.mjs",

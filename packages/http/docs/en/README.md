@@ -16,6 +16,7 @@ How `http.send()` turns a `Response` into a value, why it is built this way and 
 - [Transports and progress: `.onUploadProgress()`, `.onDownloadProgress()`](progress.md)
 - [Streams: `http.sse()` and `http.ndjson()`](streams.md)
 - [Hooks and dedupe: `hooks`, `.dedupe()`](hooks.md)
+- [Cache: the `cache` option](cache.md)
 - [Errors](errors.md)
 - [Lessons: `examples/`](lessons.md)
 - [Tests](tests.md)
@@ -30,10 +31,10 @@ given to `.schema()` checks the decoded data at runtime. `.timeout()` limits eac
 failed one, and `extend()` makes a client that shares a base URL, headers, a timeout and retries.
 `.onUploadProgress()` and `.onDownloadProgress()` report the progress of the bodies. `http.sse()` reads Server-Sent
 Events with `for await` and reconnects after a drop. Hooks of a client run around every request, and `.dedupe()`
-lets identical requests in flight share one response. `send()` never throws: it returns `{ data, error }`
+lets identical requests in flight share one response; the `cache` option keeps GET responses in memory. `send()` never throws: it returns `{ data, error }`
 ([ADR 0004](../../adr/en/0004-result-instead-of-exceptions.md)).
 
-The core reads JSON and text; the other decoders, `http.sse()`, progress and dedupe are plugins installed with
+The core reads JSON and text; the other decoders, `http.sse()`, progress, dedupe and cache are plugins installed with
 `http.extend({ use: [...] })`, so an app bundles only what it imports
 ([ADR 0012](../../adr/en/0012-plugins.md), [Plugins](plugins.md)).
 
@@ -239,6 +240,7 @@ classDiagram
     Kit ..> EventStream : open() through the sse plugin
     Http o-- HookRunner : hooks
     Http o-- Inflight : Sharing of the dedupe plugin
+    Http o-- Store : Sharing of the cache plugin
     Subscription ..> Reconnection : one per stream
     Error <|-- HttpError
     HttpError <|-- ValidationError
@@ -270,9 +272,9 @@ the others come with plugins.
 | `index.ts` | the ready client `http`, `HttpError`, `ValidationError`, the `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` and other types |
 | `src/Bootstrap.ts` | the core: `EmptyParser`, `JsonParser`, `TextParser` with their ranks, in a `Kit` |
 | `src/Root/Kit.ts` | the decoders of the core and of the installed plugins sorted by rank into `Root` and `Picker`; the transport, the sharing and the stream opener of the plugins; the `HttpError` of a missing plugin |
-| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` and `decoder()`, which makes a plugin of a format of the app; each is a subpath export |
+| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` and `decoder()`, which makes a plugin of a format of the app; each is a subpath export |
 | `umd.ts` | the entry of the UMD file: the core and every plugin |
-| `src/Http.ts` | `send()`: the client settings, the hooks, the sharing of the dedupe plugin or `Delivery`, then `kit.decode()` or `kit.pick()`, then the schema, wrapped into `Result`; `extend()` with `use`; `sse()` through the kit; `exchange()` and `failure()` for plugins |
+| `src/Http.ts` | `send()`: the client settings, the hooks, the sharings of the dedupe and cache plugins or `Delivery`, then `kit.decode()` or `kit.pick()`, then the schema, wrapped into `Result`; `extend()` with `use`; `sse()` through the kit; `exchange()` and `failure()` for plugins |
 | `src/Error/HttpError.ts` | the error of a request that produced no data |
 | `src/Error/ValidationError.ts` | the error of data that did not pass the schema |
 | `src/Request/FluentRequest.ts` | the request object behind `get`, `post` and the other helpers |
@@ -285,7 +287,7 @@ the others come with plugins.
 | `src/Root/Picker.ts` | `.as(format)`: decodes with the decoder of the chosen format |
 | `src/Request/BaseUrl.ts` | joins the `baseUrl` of a client and a relative URL |
 | `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | each attempt through a transport with a timeout, and when and how long to wait before a repeat |
-| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Reconnection.ts`, `Subscription.ts` | the hooks of a client, identical requests in flight (dedupe plugin), the reconnect state of a stream, the connections of a stream (sse plugin) |
+| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | the hooks of a client, identical requests in flight (dedupe plugin), the stored responses (cache plugin), the reconnect state of a stream, the connections of a stream (sse plugin) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (for upload progress) and `Meter` (progress numbers) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | one decoder per format |

@@ -33,6 +33,7 @@ export type {
 export type { ClientOptions } from '@Http/Contract/ClientOptions';
 export type { FetchInit } from '@Http/Contract/FetchInit';
 export type { Fetch } from '@Http/Contract/Fetch';
+export type { Cache } from '@Http/Contract/Cache';
 export type { Retry, RetryOptions } from '@Http/Contract/RetryOptions';
 export type { Progress, ProgressListener } from '@Http/Contract/Progress';
 export type { StreamRequest, NdjsonRequest } from '@Http/Contract/StreamRequest';

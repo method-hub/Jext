@@ -1,4 +1,5 @@
 import { binary } from './binary';
+import { cache } from './cache';
 import { csv } from './csv';
 import { dedupe } from './dedupe';
 import { form } from './form';
@@ -18,4 +19,4 @@ import { xml } from './xml';
  *
  * const api = http.extend({ use: all }); // sse(), progress, dedupe and every format of .as()
  */
-export const all = [sse, progress, dedupe, xml, csv, ndjson, html, form, binary] as const;
+export const all = [sse, progress, dedupe, cache, xml, csv, ndjson, html, form, binary] as const;

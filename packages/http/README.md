@@ -4,7 +4,7 @@
 
 HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.9 KB min + gzip,
 smaller than ofetch, ky and axios) reads JSON and text and has retries, timeouts and hooks; XML, HTML, forms, CSV,
-NDJSON, files, Server-Sent Events, progress and dedupe are plugins you install when you need them.
+NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them.
 
 ```ts
 import { http } from '@metapraxis/jext-http';
@@ -57,6 +57,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` and `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` and `dedupe: true` |
+| `cache` | `cache: { ttl, stale }`: GET responses kept in memory, revalidated with `ETag`, dropped after a POST to their path |
 | `decoder` | `decoder({ name, accepts, read })`: a format of your app (YAML, TOML…) in the same chain, by Content-Type and in `.as(name)` |
 
 The format comes from Content-Type unless you choose it, and any Standard Schema (Zod, Valibot, ArkType…) checks
@@ -128,10 +129,20 @@ const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [
 await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 ```
 
+GET responses kept in memory for a while, refreshed in the background and dropped by a change (`cache` plugin), which
+ky, ofetch and axios do not have:
+
+```ts
+const api = http.extend({ use: [cache], cache: { ttl: 60_000, stale: 300_000 } });
+
+await api.get('/users'); // from the server, then from memory for a minute
+await api.post('/users').body(user); // a 2xx drops /users, so the next GET asks the server
+```
+
 ## Size and speed
 
 The core is 3.94 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (22.04); with every plugin it is
-7.48 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+8.17 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

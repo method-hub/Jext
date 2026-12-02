@@ -7,7 +7,10 @@ describe('Inflight.share should send one request for identical requests in fligh
         const run = vi.fn(() => new Promise<Response>((resolve) => setTimeout(() => resolve(new Response('ok')), 5)));
         const request = { url: 'https://api.example.com/users', init: { method: 'GET' } };
 
-        const responses = await Promise.all([inflight.share(request, {}, run), inflight.share(request, {}, run)]);
+        const responses = await Promise.all([
+            inflight.share(request, { dedupe: true }, run),
+            inflight.share(request, { dedupe: true }, run),
+        ]);
 
         expect(run).toHaveBeenCalledTimes(1);
         expect(await Promise.all(responses.map((response) => response.text()))).toEqual(['ok', 'ok']);

@@ -1,4 +1,4 @@
-# HTTP-REL. Таймауты, повторы, отмена, объединение
+# HTTP-REL. Таймауты, повторы, отмена, объединение, кэш
 
 [English version](../../en/reliability/README.md)
 
@@ -12,3 +12,5 @@
 | [HTTP-REL-04](HTTP-REL-04.md) | Отмена | `MUST` | `сделано` |
 | [HTTP-REL-05](HTTP-REL-05.md) | Склейка одинаковых запросов | `MUST` | `сделано` |
 | [HTTP-REL-06](HTTP-REL-06.md) | Склейка — плагин | `SHOULD` | `сделано` |
+| [HTTP-REL-07](HTTP-REL-07.md) | Кэш ответов GET | `SHOULD` | `сделано` |
+| [HTTP-REL-08](HTTP-REL-08.md) | Запрос, который меняет данные, сбрасывает кэш | `SHOULD` | `сделано` |

@@ -1,6 +1,6 @@
 import type { Outgoing } from '@Http/Contract/Hooks';
 import type { SendOptions } from '@Http/Contract/SendOptions';
-import type { Sharing } from '@Http/Contract/Sharing';
+import type { Run, Sharing } from '@Http/Contract/Sharing';
 
 /**
  * @summary A shared request: its response, the controller that aborts it and how many callers wait for it.
@@ -25,10 +25,22 @@ interface Entry {
  */
 export default class Inflight implements Sharing {
     private readonly entries = new Map<string, Entry>();
+    private readonly next: Sharing | null;
+
+    /**
+     * @summary Creates the sharing of one client.
+     *
+     * @param next - The sharing of another plugin a request goes through after this one, `null` when there is none.
+     */
+    constructor(next: Sharing | null = null) {
+        this.next = next;
+    }
 
     /**
      * @summary Shares a GET or HEAD request with a string URL and without progress listeners when `dedupe` is on;
      * any other request runs on its own.
+     *
+     * @description The request goes on with `dedupe` off, so the next sharing and the client know it was handled.
      *
      * @param request - The URL (or a `Request`) and the settings of the request.
      * @param options - The delivery options.
@@ -36,25 +48,25 @@ export default class Inflight implements Sharing {
      * @returns A copy of the shared response, or the response of the request alone.
      * @see tests/Unit/Delivery/Inflight
      */
-    public share(
-        { url, init }: Outgoing,
-        options: SendOptions,
-        run: (init: RequestInit) => Promise<Response>
-    ): Promise<Response> {
+    public share({ url, init }: Outgoing, options: SendOptions, run: Run): Promise<Response> {
+        const rest = { ...options, dedupe: false };
         const method = (init.method ?? 'GET').toUpperCase();
         const shareable =
+            options.dedupe &&
             typeof url === 'string' &&
             (method === 'GET' || method === 'HEAD') &&
             !options.onUploadProgress &&
             !options.onDownloadProgress;
+        const forward = (settings: RequestInit): Promise<Response> =>
+            this.next ? this.next.share({ url, init: settings }, rest, run) : run(settings, rest);
 
         if (!shareable) {
-            return run(init);
+            return forward(init);
         }
 
         const key = Inflight.key(url, init);
 
-        return this.send(key, init.signal ?? null, (signal) => run({ ...init, signal }));
+        return this.send(key, init.signal ?? null, (signal) => forward({ ...init, signal }));
     }
 
     /**

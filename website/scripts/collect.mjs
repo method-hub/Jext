@@ -49,6 +49,7 @@ const WORDS = {
         contributing: 'Contributing',
         releasing: 'Releases and CI/CD',
         adr: 'Decisions (ADR)',
+        spec: 'Specification',
     },
     ru: {
         api: 'API',
@@ -63,7 +64,8 @@ const WORDS = {
         architecture: 'Архитектура',
         contributing: 'Участие в проекте',
         releasing: 'Релизы и CI/CD',
-        adr: 'Решения (ADR, EN)',
+        adr: 'Решения (ADR)',
+        spec: 'Спецификация',
     },
 };
 
@@ -82,7 +84,10 @@ function required(pkg) {
         `${dir}/RUADME.md`,
         `${dir}/docs/en/ARCHITECTURE.md`,
         `${dir}/docs/ru/ARCHITECTURE.md`,
-        `${dir}/adr/README.md`,
+        `${dir}/adr/en/README.md`,
+        `${dir}/adr/ru/README.md`,
+        `${dir}/spec/en/README.md`,
+        `${dir}/spec/ru/README.md`,
     ];
 }
 
@@ -99,7 +104,96 @@ function markdown(dir) {
 }
 
 /**
- * @summary Checks that each package has its documents and that every `en/` folder has the same files as `ru/`.
+ * @summary The markdown files of a folder and its subfolders.
+ *
+ * @param {string} dir - The folder relative to the repository root.
+ * @returns {string[]} The paths relative to `dir` (`formats/HTTP-FMT-03.md`), sorted; empty when it is missing.
+ */
+function tree(dir) {
+    const abs = join(ROOT, dir);
+
+    if (!existsSync(abs)) {
+        return [];
+    }
+
+    return readdirSync(abs, { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('.md'))
+        .map((name) => name.split('\\').join('/'))
+        .sort();
+}
+
+/**
+ * @summary Checks that the indexes of a specification match its files, in one language.
+ *
+ * @description Each area is a folder with a `README.md` whose table lists every requirement file of the folder with
+ * its title, level and status; the `README.md` of the specification lists every area with the number of its
+ * requirements and of those done. A requirement file starts with `# <id>. <title>` and has the line
+ * `` `<level>` · <status> ``.
+ *
+ * @param {string} dir - The folder of one language, relative to the repository root (`packages/http/spec/en`).
+ * @param {string} done - The word of the status done in that language.
+ * @returns {string[]} The problems found.
+ */
+function checkSpec(dir, done) {
+    const problems = [];
+    const root = read(`${dir}/README.md`);
+    const listed = [...root.matchAll(/^\| \[([A-Z]+-[A-Z]+)\]\(([\w-]+)\/README\.md\) \| [^|]+ \| (\d+) \| (\d+) \|$/gm)];
+    const folders = readdirSync(join(ROOT, dir), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name);
+
+    folders
+        .filter((folder) => !listed.some((row) => row[2] === folder))
+        .forEach((folder) => problems.push(`${dir}/README.md does not list the area ${folder}/`));
+
+    for (const [, code, folder, count, finished] of listed) {
+        if (!existsSync(join(ROOT, dir, folder, 'README.md'))) {
+            problems.push(`${dir}/${folder}/README.md is missing`);
+            continue;
+        }
+
+        const index = read(`${dir}/${folder}/README.md`);
+        const rows = [...index.matchAll(/^\| \[([A-Z]+-[A-Z]+-\d+)\]\(\1\.md\) \| (.+?) \| (`\w+`) \| (.+?) \|$/gm)];
+        const files = markdown(`${dir}/${folder}`).filter((name) => name !== 'README.md');
+
+        files
+            .filter((name) => !rows.some((row) => `${row[1]}.md` === name))
+            .forEach((name) => problems.push(`${dir}/${folder}/README.md does not list ${name}`));
+
+        for (const [, id, title, level, status] of rows) {
+            if (!id.startsWith(`${code}-`)) {
+                problems.push(`${dir}/${folder}/README.md: ${id} does not belong to ${code}`);
+            }
+
+            if (!files.includes(`${id}.md`)) {
+                problems.push(`${dir}/${folder}/${id}.md is missing`);
+                continue;
+            }
+
+            const text = read(`${dir}/${folder}/${id}.md`);
+
+            if (!text.startsWith(`# ${id}. ${title}\n`)) {
+                problems.push(`${dir}/${folder}/${id}.md: the heading is not "# ${id}. ${title}" as in the index`);
+            }
+
+            if (!text.includes(`\n${level} · ${status}\n`)) {
+                problems.push(`${dir}/${folder}/${id}.md: the level and status are not "${level} · ${status}" as in the index`);
+            }
+        }
+
+        const real = rows.filter((row) => row[4] === `\`${done}\``).length;
+
+        if (Number(count) !== rows.length || Number(finished) !== real) {
+            problems.push(`${dir}/README.md: ${code} has ${rows.length} requirements, ${real} ${done}; the index says ${count}, ${finished}`);
+        }
+    }
+
+    return problems;
+}
+
+/**
+ * @summary Checks that each package has its documents and that every `en/` folder of the docs and the ADRs has the
+ * same files as its `ru/` folder.
  *
  * @returns {string[]} The problems found, empty when there are none.
  */
@@ -109,14 +203,23 @@ function check() {
             .filter((path) => !existsSync(join(ROOT, path)))
             .map((path) => `packages/${pkg}: ${path} is missing`)
     );
-    const pairs = ['.github/docs', ...packages.map((pkg) => `packages/${pkg}/docs`)];
+    const pairs = [
+        '.github/docs',
+        '.github/docs/adr',
+        '.github/docs/spec',
+        ...packages.flatMap((pkg) => [`packages/${pkg}/docs`, `packages/${pkg}/adr`, `packages/${pkg}/spec`]),
+    ];
 
     for (const dir of pairs) {
-        const en = markdown(`${dir}/en`);
-        const ru = markdown(`${dir}/ru`);
+        const en = tree(`${dir}/en`);
+        const ru = tree(`${dir}/ru`);
 
         en.filter((name) => !ru.includes(name)).forEach((name) => problems.push(`${dir}/ru/${name} is missing`));
         ru.filter((name) => !en.includes(name)).forEach((name) => problems.push(`${dir}/en/${name} is missing`));
+    }
+
+    for (const dir of ['.github/docs/spec', ...packages.map((pkg) => `packages/${pkg}/spec`)]) {
+        problems.push(...checkSpec(`${dir}/en`, 'done'), ...checkSpec(`${dir}/ru`, 'сделано'));
     }
 
     packages.forEach((pkg) => problems.push(...checkLessons(pkg)));
@@ -234,6 +337,7 @@ function pages() {
         { source: '.github/docs/en/RELEASING.md', route: 'dev/repo/releasing.md', lang: 'en' },
         { source: '.github/docs/ru/RELEASING.md', route: 'ru/dev/repo/releasing.md', lang: 'ru' },
         ...adr('.github/docs/adr', 'dev/repo/adr'),
+        ...spec('.github/docs/spec', 'dev/repo/spec'),
     ];
 
     for (const pkg of packages) {
@@ -245,6 +349,7 @@ function pages() {
             { source: `${dir}/docs/en/ARCHITECTURE.md`, route: `dev/${pkg}/index.md`, lang: 'en' },
             { source: `${dir}/docs/ru/ARCHITECTURE.md`, route: `ru/dev/${pkg}/index.md`, lang: 'ru' },
             ...adr(`${dir}/adr`, `dev/${pkg}/adr`),
+            ...spec(`${dir}/spec`, `dev/${pkg}/spec`),
             ...guide(pkg)
         );
     }
@@ -253,18 +358,39 @@ function pages() {
 }
 
 /**
- * @summary The pages of an ADR folder: its `README.md` becomes the index, every record keeps its file name.
+ * @summary The pages of a specification in both languages: its index, the index of every area and every requirement,
+ * under the same folders as in the repository.
  *
- * @param {string} dir - The ADR folder relative to the repository root.
- * @param {string} route - The route of the folder on the site.
- * @returns {Page[]} The pages, in English only.
+ * @param {string} dir - The folder relative to the repository root, the one that holds `en/` and `ru/`.
+ * @param {string} route - The route of the English folder on the site.
+ * @returns {Page[]} The pages.
+ */
+function spec(dir, route) {
+    return /** @type {const} */ (['en', 'ru']).flatMap((lang) =>
+        tree(`${dir}/${lang}`).map((name) => ({
+            source: `${dir}/${lang}/${name}`,
+            route: `${lang === 'en' ? '' : 'ru/'}${route}/${name.replace(/(?:^|(?<=\/))README\.md$/, 'index.md')}`,
+            lang,
+        }))
+    );
+}
+
+/**
+ * @summary The pages of an ADR folder in both languages: `en/` under the route, `ru/` under `ru/` +
+ * the route. Its `README.md` becomes the index, every other file keeps its name.
+ *
+ * @param {string} dir - The folder relative to the repository root, the one that holds `en/` and `ru/`.
+ * @param {string} route - The route of the English folder on the site.
+ * @returns {Page[]} The pages.
  */
 function adr(dir, route) {
-    return markdown(dir).map((name) => ({
-        source: `${dir}/${name}`,
-        route: `${route}/${name === 'README.md' ? 'index.md' : name}`,
-        lang: /** @type {const} */ ('en'),
-    }));
+    return /** @type {const} */ (['en', 'ru']).flatMap((lang) =>
+        markdown(`${dir}/${lang}`).map((name) => ({
+            source: `${dir}/${lang}/${name}`,
+            route: `${lang === 'en' ? '' : 'ru/'}${route}/${name === 'README.md' ? 'index.md' : name}`,
+            lang,
+        }))
+    );
 }
 
 /**
@@ -445,8 +571,30 @@ function sidebars(list) {
         const prefix = lang === 'en' ? '' : '/ru';
         const records = (/** @type {string} */ route) =>
             list
-                .filter((page) => page.route.startsWith(`${route}/`) && !page.route.endsWith('index.md'))
+                .filter((page) => page.route.startsWith(`${lang === 'en' ? '' : 'ru/'}${route}/`))
+                .filter((page) => !page.route.endsWith('index.md'))
                 .map((page) => ({ text: page.title, link: link(page.route) }));
+        // A specification: one collapsed group per area (its index) in the order of the top index, with the
+        // requirements inside
+        const areas = (/** @type {string} */ route) => {
+            const base = `${lang === 'en' ? '' : 'ru/'}${route}/`;
+            const top = list.find((page) => page.route === `${base}index.md`);
+            const order = top ? read(top.source) : '';
+            const position = (/** @type {Page} */ page) =>
+                order.indexOf(`](${dirname(page.route).slice(base.length)}/README.md)`);
+
+            return list
+                .filter((page) => page.route.startsWith(base) && /^[^/]+\/index\.md$/.test(page.route.slice(base.length)))
+                .sort((a, b) => position(a) - position(b))
+                .map((area) => ({
+                    text: area.title,
+                    link: link(area.route),
+                    collapsed: true,
+                    items: list
+                        .filter((page) => dirname(page.route) === dirname(area.route) && page !== area)
+                        .map((page) => ({ text: page.title, link: link(page.route) })),
+                }));
+        };
 
         for (const pkg of packages) {
             const reference = JSON.parse(readFileSync(join(OUT, `api/${pkg}/reference/typedoc-sidebar.json`), 'utf8'));
@@ -458,7 +606,8 @@ function sidebars(list) {
             ];
             result[`${prefix}/dev/${pkg}/`] = [
                 { text: words.architecture, link: `${prefix}/dev/${pkg}/` },
-                { text: words.adr, link: `/dev/${pkg}/adr/`, collapsed: true, items: records(`dev/${pkg}/adr`) },
+                { text: words.spec, link: `${prefix}/dev/${pkg}/spec/`, collapsed: true, items: areas(`dev/${pkg}/spec`) },
+                { text: words.adr, link: `${prefix}/dev/${pkg}/adr/`, collapsed: true, items: records(`dev/${pkg}/adr`) },
             ];
         }
 
@@ -466,7 +615,8 @@ function sidebars(list) {
             { text: words.architecture, link: `${prefix}/dev/repo/` },
             { text: words.contributing, link: `${prefix}/dev/repo/contributing` },
             { text: words.releasing, link: `${prefix}/dev/repo/releasing` },
-            { text: words.adr, link: '/dev/repo/adr/', collapsed: true, items: records('dev/repo/adr') },
+            { text: words.spec, link: `${prefix}/dev/repo/spec/`, collapsed: true, items: areas('dev/repo/spec') },
+            { text: words.adr, link: `${prefix}/dev/repo/adr/`, collapsed: true, items: records('dev/repo/adr') },
         ];
     }
 

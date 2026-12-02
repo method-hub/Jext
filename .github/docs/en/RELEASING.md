@@ -3,7 +3,7 @@
 [Русская версия](../ru/RELEASING.md)
 
 How a change gets from a pull request to npm and to the documentation site. The decision behind it:
-[ADR 0008](../adr/0008-versioning-and-releases.md).
+[ADR 0008](../adr/en/0008-versioning-and-releases.md).
 
 ## What is published
 
@@ -19,7 +19,7 @@ the other two). `prepack` copies the root `LICENSE` into the package; the copy i
 
 ## Branches
 
-Work goes to `develop`, releases go to `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). `develop` is
+Work goes to `develop`, releases go to `main` ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). `develop` is
 the default branch: every pull request targets it. `main` receives only the pull request `develop` → `main`, so
 `main`, npm and the site always show the same released version.
 

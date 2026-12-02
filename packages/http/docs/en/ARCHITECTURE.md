@@ -3,7 +3,7 @@
 [Русская версия](../ru/ARCHITECTURE.md)
 
 How `http.send()` turns a `Response` into a value, why it is built this way and how to extend it. Decisions:
-[`adr/`](../../adr/README.md).
+[`adr/`](../../adr/en/README.md).
 
 ## In one paragraph
 
@@ -16,13 +16,13 @@ failed one, and `extend()` makes a client that shares a base URL, headers, a tim
 `.onUploadProgress()` and `.onDownloadProgress()` report the progress of the bodies. `http.sse()` reads Server-Sent
 Events with `for await` and reconnects after a drop. Hooks of a client run around every request, and `.dedupe()`
 lets identical requests in flight share one response. `send()` never throws: it returns `{ data, error }`
-([ADR 0004](../../adr/0004-result-instead-of-exceptions.md)).
+([ADR 0004](../../adr/en/0004-result-instead-of-exceptions.md)).
 
 ## Pattern: Chain of Responsibility
 
 The chain is a [Chain of Responsibility](https://refactoring.guru/design-patterns/chain-of-responsibility) in its
 list form: `Root` keeps the decoders in order and asks them one by one, instead of each decoder holding a link to
-the next. Why this pattern and what was rejected: [ADR 0001](../../adr/0001-parser-chain.md).
+the next. Why this pattern and what was rejected: [ADR 0001](../../adr/en/0001-parser-chain.md).
 
 - **Handler** is `Decoder<T>`: `parse(data)` decides, `wrap(response)` decodes.
 - **Chain** is `Chain<T>`, implemented by `Root`: it builds `Data` once and stops at the first `true`.
@@ -268,7 +268,7 @@ the retries: see [Timeouts and retries](#timeouts-and-retries-timeout-retry).
 
 `http.get()`, `http.post()` and the other method helpers do not send anything. They return a **request object**:
 a description of a request (method, URL, options) that can be refined link by link and is sent when it is
-awaited ([ADR 0005](../../adr/0005-request-object.md)).
+awaited ([ADR 0005](../../adr/en/0005-request-object.md)).
 
 ```ts
 const { data, error } = await http
@@ -599,7 +599,7 @@ The transport stage (XHR for upload progress) will plug in behind the same inter
 By default the format comes from the response. Servers get Content-Type wrong often enough: JSON sent as
 `text/plain`, CSV as `application/octet-stream`, a JSON file that should be saved as a file. `.as(format)` tells
 the client what the body is, and the type of `data` follows the format
-([ADR 0006](../../adr/0006-format-and-schema.md)).
+([ADR 0006](../../adr/en/0006-format-and-schema.md)).
 
 ```ts
 const { data: rows } = await http.get('/report').as('csv'); // rows: string[][] | null, whatever Content-Type says
@@ -970,7 +970,7 @@ The schema `User` checks `{ id: number, name: string }` and drops other keys.
 
 An API is called with the same base URL and the same token every time. `http.extend(options)` returns a **new**
 client whose every request carries these settings, and leaves the client it was called on unchanged
-([ADR 0007](../../adr/0007-extend-timeout-retry.md)).
+([ADR 0007](../../adr/en/0007-extend-timeout-retry.md)).
 
 ```ts
 const api = http.extend({
@@ -1283,7 +1283,7 @@ decoded.
 
 A large upload or download needs a progress bar. `.onDownloadProgress(listener)` counts the response body while
 it arrives. `.onUploadProgress(listener)`, available only on `post`, `put` and `patch`, reports the request body
-while it is sent ([ADR 0008](../../adr/0008-transport-and-progress.md)).
+while it is sent ([ADR 0008](../../adr/en/0008-transport-and-progress.md)).
 
 ```ts
 const { data, error } = await http
@@ -1518,7 +1518,7 @@ with both:
 
 `http.sse(url)` returns a stream of server events (`text/event-stream`) that is read with `for await`. It goes
 through `fetch`, not `EventSource`, so it can be a POST with a body and carry any header, which LLM APIs need
-([ADR 0009](../../adr/0009-server-events.md)).
+([ADR 0009](../../adr/en/0009-server-events.md)).
 
 ```ts
 for await (const event of http.sse('/api/feed').reconnect()) {
@@ -1759,7 +1759,7 @@ controller.abort(); // from anywhere: closes the connection and ends the loop wi
 ## Hooks and dedupe: `hooks`, `.dedupe()`
 
 A client can run functions around every request, and can let identical requests sent at the same moment share
-one response ([ADR 0010](../../adr/0010-hooks-and-dedupe.md)).
+one response ([ADR 0010](../../adr/en/0010-hooks-and-dedupe.md)).
 
 ```ts
 const api = http.extend({
@@ -2008,7 +2008,7 @@ and `error instanceof ValidationError` tells it apart.
 
 ## The order of the chain
 
-The first match wins, so the order is behaviour. Reasons for each position: [ADR 0002](../../adr/0002-built-in-parsers.md).
+The first match wins, so the order is behaviour. Reasons for each position: [ADR 0002](../../adr/en/0002-built-in-parsers.md).
 
 ```mermaid
 flowchart TD
@@ -2084,7 +2084,7 @@ To reconnect, POST a body or parse JSON, use `http.sse()`: see [Server events](#
 
 Every lesson solves one task six times: with jext, `fetch`, `XMLHttpRequest`, axios, ky and ofetch. The variants
 talk to one lesson server, and a feature test checks that all six return the same value, so the comparison on the
-site cannot quietly go wrong ([ADR 0011](../../adr/0011-lessons-compare-tools.md)).
+site cannot quietly go wrong ([ADR 0011](../../adr/en/0011-lessons-compare-tools.md)).
 
 ### The files and what each one does
 
@@ -2222,7 +2222,7 @@ its line in `README.md` / `RUADME.md`.
 | Unit | `tests/Unit/Parsers/<Name>Parser/<Name>Parser.<method>.<case>.test.ts`, `Unit/Root/Root.<method>.<case>.test.ts`, `Unit/Root/Picker/…`, `Unit/Http/Http.<method>.<case>.test.ts`, `Unit/Request/<Class>/…`, `Unit/Error/<Class>/…`, `Unit/Delivery/<Class>/…`, `Unit/Transport/<Class>/…` | one decoder, the chain, `Picker`, the facade, the request object (with a stub `Sender`), `Encoder`, `QueryString`, the errors; no `fetch` except a `vi.spyOn` in `Unit/Http` |
 | Feature | `tests/Feature/Bootstrap/Bootstrap.<case>.test.ts` | the real chain from `Bootstrap` with `fetch` mocked in `beforeEach` |
 | Feature | `tests/Feature/Examples/Examples.<subject>.<case>.test.ts` | each lesson in `examples/`: its six variants against the lesson server return the same value |
-| Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | real requests to a `node:http` server started by the file in `beforeAll` ([ADR 0003](../../adr/0003-local-test-server.md)); fixtures stay in `tests/Integration/__fixtures__` |
+| Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | real requests to a `node:http` server started by the file in `beforeAll` ([ADR 0003](../../adr/en/0003-local-test-server.md)); fixtures stay in `tests/Integration/__fixtures__` |
 
 Every file is one scenario. Negative cases sit next to the positive ones: a parser rejects a foreign type,
 `wrap` rejects a broken body (invalid JSON or NDJSON, a multipart boundary mismatch), an SSE stream fails in the

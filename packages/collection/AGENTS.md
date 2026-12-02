@@ -22,7 +22,7 @@ Pure functions behind the methods live in `src/<Type>/extensions/<name>.ts` and 
 Diagrams and the method return table: `docs/en/ARCHITECTURE.md` (RU: `docs/ru/ARCHITECTURE.md`).
 
 Only `<T>Extensions` is concrete: it implements `self()` (returns `this`) and `wrap(value)` (a new wrapper), so the
-layers below never import their own Extensions at runtime ([ADR 0002](adr/0002-pipeline-callbacks-receive-the-wrapper.md)).
+layers below never import their own Extensions at runtime ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md)).
 
 Wired into `collection()`: Array, String, Number, Object, Set, Map. Other types (Bigint, Date, Json, RegExp, Symbol,
 WeakMap, WeakSet, Math) were removed and come back only after discussion.
@@ -57,7 +57,7 @@ WeakMap, WeakSet, Math) were removed and come back only after discussion.
 1. Create the ladder in `src/<Type>/`: `<Type>Pipeline`, `<Type>Root`, `<Type>Prototype`, `<Type>Extensions`
    (copy the Set folder as a small template). `<Type>Extensions` implements `self()` and `wrap()`.
 2. Add an overload and a type guard branch to `index.ts`; guards live in `src/types.ts`. The order of type
-   checks in `collection()` is a decision: record it in `packages/collection/adr/`.
+   checks in `collection()` is a decision: record it in `packages/collection/adr/{en,ru}/`.
 3. Unit tests per layer, a Feature test for `collection()` with the new type and an
    `Imports.<Type>Extensions.first` test.
 4. Update the diagrams.

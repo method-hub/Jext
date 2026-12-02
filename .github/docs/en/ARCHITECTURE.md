@@ -3,7 +3,7 @@
 [Русская версия](../ru/ARCHITECTURE.md)
 
 How the repository is laid out, how the monorepo works, what runs when and why it is set up this way.
-Decisions behind it are recorded in [ADRs](../adr/README.md). Instructions for AI agents are in
+Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions for AI agents are in
 [`AGENTS.md`](../../../AGENTS.md).
 
 ## Repository layout
@@ -18,7 +18,8 @@ Decisions behind it are recorded in [ADRs](../adr/README.md). Instructions for A
 ├── skills/                   # skills for agents that use the Jext libraries (empty for now)
 ├── .github/
 │   ├── docs/{en,ru}/         # human docs: README, CONTRIBUTING, ARCHITECTURE
-│   ├── docs/adr/             # decisions that affect the whole repository
+│   ├── docs/adr/{en,ru}/     # decisions that affect the whole repository, in English and Russian
+│   ├── docs/spec/{en,ru}/    # requirements for every package: the goal (speed, size, DX), code, tests
 │   ├── docs/{en,ru}/RELEASING.md # how CI/CD and releases work
 │   ├── ISSUE_TEMPLATE/       # bug and feature forms, blank issues off
 │   └── workflows/            # main.yml (CI), docs.yml (site → Pages), release.yml (npm)
@@ -49,7 +50,8 @@ packages/<pkg>/
 ├── AGENTS.md, CLAUDE.md, GEMINI.md
 ├── README.md, RUADME.md      # readme in English and in Russian
 ├── CHANGELOG.md
-├── adr/                      # decisions that affect only this package (created with the first one)
+├── adr/{en,ru}/              # decisions that affect only this package (created with the first one)
+├── spec/{en,ru}/             # what the package must do: a folder per area, a file per requirement
 ├── docs/{en,ru}/ARCHITECTURE.md
 ├── examples/                 # lessons: one task with jext, fetch, XHR, axios, ky, ofetch (see the package docs)
 ├── src/
@@ -99,8 +101,8 @@ its name, as its users do, works without a build: the lessons in `packages/http/
 
 ## Tests
 
-There are five test types ([ADR 0005](../adr/0005-test-taxonomy.md)), all on Vitest
-([ADR 0010](../adr/0010-all-tests-vitest.md)). Four are projects of the root `vitest.config.ts` and run in Node;
+There are five test types ([ADR 0005](../adr/en/0005-test-taxonomy.md)), all on Vitest
+([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Four are projects of the root `vitest.config.ts` and run in Node;
 browser tests have their own config.
 
 | Type        | Config                                    | Looks in                                      |
@@ -115,10 +117,13 @@ browser tests have their own config.
 - **Integration**: a package against something outside the code. For http that is a real request to a local
   `node:http` server started by the test file, which serves files from `tests/Integration/__fixtures__`. Tests
   never reach the internet.
-- **Feature**: parts working together. Inside a package, its modules (collection across value types). In the
-  root, whole packages (http fetches data, collection processes it).
+- **Feature**: a whole slice through the public API, from the call to the result, without mocks
+  ([ADR 0014](../adr/en/0014-feature-tests-without-mocks.md)). For http, `http` against a local `node:http` server
+  started by the test file; for collection, `collection()` across value types; in the root, whole packages together
+  (http fetches data, collection processes it). The `Feature/Bootstrap` tests of http still mock `fetch` until they
+  are moved to a local server.
 - **Browser**: what only a real browser shows: upload progress through `XMLHttpRequest`, streams, the UMD file in a
-  `<script>` tag. These tests run on Vitest Browser Mode ([ADR 0009](../adr/0009-browser-tests-vitest.md)):
+  `<script>` tag. These tests run on Vitest Browser Mode ([ADR 0009](../adr/en/0009-browser-tests-vitest.md)):
   Vitest serves each test file through Vite and Playwright opens it in Chromium, Firefox and WebKit, so the code under
   test runs in the browser itself, with its own `fetch`, `XMLHttpRequest` and streams.
 
@@ -228,7 +233,7 @@ The package builds are what npm publishes ([RELEASING.md](RELEASING.md)). Each p
 - `vite-plugin-dts` writes `dist/types/index.d.ts` with the `@Http/*` / `@Collection/*` aliases rewritten to
   relative paths.
 - Runtime dependencies stay external in `index.mjs` and `index.cjs`: `fast-xml-parser` in http
-  ([ADR 0004](../adr/0004-no-runtime-dependencies.md)), both packages in jext; `index.umd.js` bundles them. The
+  ([ADR 0004](../adr/en/0004-no-runtime-dependencies.md)), both packages in jext; `index.umd.js` bundles them. The
   aggregator's tsconfig clears `paths`, so its types point at the published packages, not at their sources; that is
   why it builds last. Its UMD pass maps the package names and the `@Http/*` / `@Collection/*` aliases to the sources
   instead.
@@ -253,7 +258,7 @@ flowchart LR
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, tests, `pack:dry`) and `docs.yml` (site build) run on
   pushes and pull requests to `develop` and `main`. On `develop`, `release.yml` opens the release pull request; on
   `main`, it publishes to npm and `docs.yml` deploys the site to Pages. Branches: work goes to `develop`, releases to
-  `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). Details: [RELEASING.md](RELEASING.md).
+  `main` ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). Details: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 
@@ -293,12 +298,13 @@ collection every class of the wrapper ladder is public API, because `collection(
 
 ## Documentation and decisions
 
-Three kinds of documents, each answers its own question:
+Four kinds of documents, each answers its own question:
 
 | Document | Answers | Where |
 | --- | --- | --- |
 | `ARCHITECTURE.md` | how it is built now: layout, classes, flow, diagrams | `.github/docs/{en,ru}/` for the repository, `packages/<pkg>/docs/{en,ru}/` for a package |
-| ADR | why it is built this way and what was rejected | `.github/docs/adr/` for the repository, `packages/<pkg>/adr/` for a package |
+| Specification | what the package must do: requirements `<PKG>-<AREA>-NN` with a level, a status and the tests that prove them | `.github/docs/spec/{en,ru}/` for every package, `packages/<pkg>/spec/{en,ru}/` for a package |
+| ADR | why it is built this way, what was rejected, who answers for it | `.github/docs/adr/{en,ru}/` for the repository, `packages/<pkg>/adr/{en,ru}/` for a package |
 | `CHANGELOG.md` | what changed for users of a package | `packages/<pkg>/CHANGELOG.md` |
 
 An ADR is written only for a decision that changes the architecture or how the project is used: structure or
@@ -306,6 +312,18 @@ patterns, package boundaries, public API or return types, a new dependency, a ch
 Bug fixes, renames, refactors inside a module, lint fixes, new tests and doc edits do not get one. A decision
 that affects more than one package, the tooling or the process goes to `.github/docs/adr/`; anything else to
 the package's `adr/`, numbered from `0001` in each place. Accepted ADRs are not edited: a new one supersedes them.
+
+Every ADR folder has `en/` and `ru/` with the same file names, like `docs/{en,ru}/`. English is canonical: when the
+two texts disagree, the Russian one is fixed. Besides `Status` and `Date`, the header of a record names the `Owner`,
+the GitHub nick and email of the person who took the decision and answers for it, and the `Agent`, the AI model that
+proposed and wrote the record or `none`. The owner is always a person. Only these lines, the status and the language
+link may change in an accepted record ([ADR 0012](../adr/en/0012-bilingual-adr-owner-and-agent.md)).
+
+A specification follows the same language rules. New behaviour starts as a requirement (`planned`), becomes `done`
+with links to its tests, and a change that breaks a `done` requirement needs an ADR
+([ADR 0013](../adr/en/0013-specifications.md)). Each area is a folder with an index, each requirement a file named by
+its id, so a requirement has its own page and link on the site. The rules for writing one: `AGENTS.md` ›
+Specifications.
 
 When a change touches an architectural concept, the matching `ARCHITECTURE.md` is updated in both languages in
 the same change.
@@ -324,8 +342,9 @@ is a private npm workspace (`jext-website`) with the configs and scripts; it is 
 | `/api/<pkg>/guide/` (and `/ru/…`) | `packages/<pkg>/examples/`: `README.md` / `RUADME.md` as the index, each lesson's `en.md` / `ru.md` with its six variants as tabs |
 | `/api/<pkg>/reference/` | JSDoc of everything `packages/<pkg>/index.ts` exports, through TypeDoc; English only |
 | `/dev/<pkg>/` and `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`, Mermaid diagrams included |
-| `/dev/<pkg>/adr/` | `packages/<pkg>/adr/`; English only, the Russian menu links to it |
-| `/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md` and `.github/docs/adr/` |
+| `/dev/<pkg>/spec/` and `/ru/dev/<pkg>/spec/` | `packages/<pkg>/spec/{en,ru}/` |
+| `/dev/<pkg>/adr/` and `/ru/dev/<pkg>/adr/` | `packages/<pkg>/adr/{en,ru}/` |
+| `/dev/repo/` and `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `.github/docs/spec/{en,ru}/` and `.github/docs/adr/{en,ru}/` |
 
 ```text
 website/
@@ -349,7 +368,10 @@ flowchart LR
 ```
 
 1. **check** fails when a package listed in `site.config.mjs` misses `index.ts`, `README.md`, `RUADME.md`,
-   `docs/{en,ru}/ARCHITECTURE.md` or `adr/README.md`, when an `en/` document has no `ru/` pair, or when a lesson
+   `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` or `spec/{en,ru}/README.md`, when an `en/` file has no
+   `ru/` pair (in `.github/docs`, its `adr/` and `spec/`, and every package's `docs/`, `adr/` and `spec/`, subfolders
+   included), when an index of a specification does not match its files (a requirement missing from the area table,
+   another title, level or status, wrong counts in the top table), or when a lesson
    misses a variant, a text, the `<!-- @variants -->` line, its feature test or its line in the lesson index.
 2. **typedoc** writes markdown pages of the reference. Its validation is strict: a type used by the public API but
    not exported from `index.ts`, a broken `{@link}` or an undocumented export is an error, not a warning.

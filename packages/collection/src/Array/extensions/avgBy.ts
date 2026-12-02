@@ -5,6 +5,11 @@ import type { ArrayCallback } from '../arrayTypes';
  * @param array - The input array.
  * @param selector - Selects the value or key for each item.
  * @returns The selected values averaged, or zero when empty.
+ *
+ * @example
+ * avgBy([{ age: 20 }, { age: 30 }], (user) => user.age); // 25
+ *
+ * @see tests/Unit/Array/Extensions/Units/avgBy
  */
 export const avgBy = <T>(array: readonly T[], selector: ArrayCallback<T, number>) => {
     let total = 0;

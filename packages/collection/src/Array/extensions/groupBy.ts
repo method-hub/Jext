@@ -9,6 +9,11 @@ import type { ArrayCallback } from '../arrayTypes';
  * @param array - The array to group.
  * @param keySelector - Returns the group key of an element.
  * @returns A `Map` from every key to the elements with that key, in their original order.
+ *
+ * @example
+ * groupBy(['one', 'two', 'three'], (word) => word.length); // Map { 3 => ['one', 'two'], 5 => ['three'] }
+ *
+ * @see tests/Unit/Array/Extensions/Units/groupBy
  */
 export const groupBy = <T, K>(array: readonly T[], keySelector: ArrayCallback<T, K>): Map<K, T[]> =>
     array.reduce((map, item, index) => {

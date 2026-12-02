@@ -105,6 +105,12 @@ function compare(left: unknown, right: unknown, path: ComparisonPath): boolean {
  * @param array - The input array.
  * @param other - The second array.
  * @returns Whether the nested values match.
+ *
+ * @example
+ * equal([{ a: [1] }], [{ a: [1] }]); // true
+ * equal([1, , 3], [1, undefined, 3]); // false
+ *
+ * @see tests/Unit/Array/Extensions/Units/equal
  */
 export const equal = (array: readonly unknown[], other: readonly unknown[]): boolean =>
     compare(array, other, { left: new WeakMap(), right: new WeakMap() });

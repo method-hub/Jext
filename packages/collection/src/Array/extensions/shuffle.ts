@@ -7,6 +7,11 @@
  * @param array - The array to shuffle; it is not changed.
  * @param rng - The source of random numbers in [0, 1).
  * @returns A new array with the same elements in random order.
+ *
+ * @example
+ * shuffle([1, 2, 3], () => 0); // [2, 3, 1]
+ *
+ * @see tests/Unit/Array/Extensions/Units/shuffle
  */
 export const shuffle = <T>(array: readonly T[], rng: () => number = Math.random): T[] => {
     const result = [...array];

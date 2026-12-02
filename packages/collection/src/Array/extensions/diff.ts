@@ -6,6 +6,11 @@
  * @param array - The array to take values from.
  * @param other - The values to leave out.
  * @returns A new array with the values of `array` that `other` does not contain.
+ *
+ * @example
+ * diff([1, 2, 3, 4], [2, 4]); // [1, 3]
+ *
+ * @see tests/Unit/Array/Extensions/Units/diff
  */
 export const diff = <T>(array: readonly T[], other: readonly T[]): T[] => {
     const otherSet = new Set(other);

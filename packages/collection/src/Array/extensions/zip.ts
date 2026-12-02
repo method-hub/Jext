@@ -5,6 +5,11 @@ import type { ZipRow } from '../arrayTypes';
  * @param array - The input array.
  * @param others - Additional input arrays.
  * @returns The combined rows.
+ *
+ * @example
+ * zip([1, 2, 3], ['a', 'b']); // [[1, 'a'], [2, 'b'], [3, undefined]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/zip
  */
 export const zip = <T, const Lists extends readonly (readonly unknown[])[] = readonly (readonly T[])[]>(
     array: readonly T[] = [],

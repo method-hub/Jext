@@ -3,6 +3,12 @@
  * @param array - The input array.
  * @param other - The second array.
  * @returns Whether the positions match.
+ *
+ * @example
+ * same([1, NaN], [1, NaN]); // true
+ * same([[1]], [[1]]); // false
+ *
+ * @see tests/Unit/Array/Extensions/Units/same
  */
 export const same = (array: readonly unknown[], other: readonly unknown[]): boolean => {
     if (array === other) {

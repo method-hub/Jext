@@ -6,6 +6,11 @@ import type { ArrayCallback } from '../arrayTypes';
  * @param selector - Selects the value or key for each item.
  * @param direction - The sort direction.
  * @returns A copy sorted by the selected keys.
+ *
+ * @example
+ * sortBy([{ age: 30 }, { age: 20 }], (user) => user.age); // [{ age: 20 }, { age: 30 }]
+ *
+ * @see tests/Unit/Array/Extensions/Units/sortBy
  */
 export const sortBy = <T>(
     array: readonly T[],

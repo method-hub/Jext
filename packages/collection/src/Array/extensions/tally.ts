@@ -5,6 +5,11 @@
  *
  * @param array - The values to count.
  * @returns A `Map` from every value to how many times it occurs.
+ *
+ * @example
+ * tally(['a', 'b', 'a']); // Map { 'a' => 2, 'b' => 1 }
+ *
+ * @see tests/Unit/Array/Extensions/Units/tally
  */
 export const tally = <T>(array: readonly T[]): Map<T, number> =>
     array.reduce((map, item) => {

@@ -7,6 +7,12 @@
  * @param array - The array to split.
  * @param size - The largest length of one chunk; `0` or less gives an empty result.
  * @returns A new array of chunks.
+ * @throws RangeError when `size` is not an integer.
+ *
+ * @example
+ * chunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/chunk
  */
 export const chunk = <T>(array: readonly T[], size: number): T[][] => {
     if (!Number.isSafeInteger(size)) {

@@ -4,6 +4,13 @@
  * @param size - The size of each window or batch.
  * @param step - The positive stride between windows.
  * @returns The complete windows.
+ * @throws RangeError when `size` or `step` is not an integer, or `step` is less than 1.
+ *
+ * @example
+ * windowed([1, 2, 3, 4], 2); // [[1, 2], [2, 3], [3, 4]]
+ * windowed([1, 2, 3, 4, 5], 2, 2); // [[1, 2], [3, 4]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/windowed
  */
 export const windowed = <T>(array: readonly T[], size: number, step = 1) => {
     if (!Number.isSafeInteger(size) || !Number.isSafeInteger(step) || step < 1) {

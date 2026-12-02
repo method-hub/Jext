@@ -87,6 +87,8 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      *
      * @example
      * collection([3, 1, 2]).transform((array) => array.sort()).get(); // [1, 2, 3]
+     *
+     * @see tests/Unit/Array/ArrayPipeline
      */
     public transform<R>(callback: (array: T[]) => R[]): ArrayExtensions<R> {
         return this.wrap(callback(this.inPlace ? this.value : this.value.slice()));
@@ -102,6 +104,8 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      *
      * @example
      * collection([3, 1, 2]).up([(array) => array.length, (array) => Math.max(...array)]).get(); // [3, 3]
+     *
+     * @see tests/Unit/Array/ArrayPipeline
      */
     public up<R>(calls: ReadonlyArray<(array: T[]) => R>): ArrayExtensions<R> {
         return this.wrap(calls.map((call) => call(this.value.slice())));
@@ -118,6 +122,8 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @example
      * const double = (self: ArrayExtensions<number>) => self.map((item) => item * 2);
      * collection([1, 2]).chain(double).get(); // [2, 4]
+     *
+     * @see tests/Unit/Array/ArrayPipeline
      */
     public chain<R>(callback: (self: ArrayExtensions<T>) => ArrayExtensions<R>): ArrayExtensions<R> {
         return callback(this.self());

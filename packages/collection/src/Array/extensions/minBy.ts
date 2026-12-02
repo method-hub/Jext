@@ -5,6 +5,11 @@ import type { ArrayCallback } from '../arrayTypes';
  * @param array - The input array.
  * @param selector - Selects the value or key for each item.
  * @returns The first item with the smallest key, if any.
+ *
+ * @example
+ * minBy([{ age: 20 }, { age: 30 }], (user) => user.age); // { age: 20 }
+ *
+ * @see tests/Unit/Array/Extensions/Units/minBy
  */
 export const minBy = <T>(array: readonly T[], selector: ArrayCallback<T, number>) => {
     let best: { item: T; key: number } | undefined;

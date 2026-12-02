@@ -5,6 +5,11 @@ import type { ArrayCallback } from '../arrayTypes';
  * @param array - The input array.
  * @param selector - Selects the value or key for each item.
  * @returns The first defined result, or undefined.
+ *
+ * @example
+ * findMap(['a', '12'], (text) => (/^\d+$/.test(text) ? Number(text) : undefined)); // 12
+ *
+ * @see tests/Unit/Array/Extensions/Units/findMap
  */
 export const findMap = <T, R>(array: readonly T[], selector: ArrayCallback<T, R | undefined>) => {
     for (let index = 0; index < array.length; index += 1) {

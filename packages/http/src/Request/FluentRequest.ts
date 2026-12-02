@@ -4,7 +4,8 @@ import type { Payload } from '@Http/Contract/Payload';
 import type { Query } from '@Http/Contract/Query';
 import type { Result } from '@Http/Contract/Result';
 import type { Sender } from '@Http/Contract/Sender';
-import type { Format, Formats } from '@Http/Contract/Format';
+import type { Feature } from '@Http/Contract/Feature';
+import type { FormatData, FormatName } from '@Http/Contract/Format';
 import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
@@ -101,8 +102,8 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
-    public as<F extends Format>(format: F): FluentRequest<Formats<T>[F], E> {
-        return this.with<Formats<T>[F]>({ as: format });
+    public as<K extends FormatName<Feature>>(format: K): FluentRequest<FormatData<Feature, K, T>, E> {
+        return this.with<FormatData<Feature, K, T>>({ as: format });
     }
 
     /** @inheritDoc */

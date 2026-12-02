@@ -50,8 +50,8 @@ const competitors: Record<string, string> = {
     axios: "export { default } from 'axios';",
 };
 
-/** The plugins, each measured together with the core. */
-const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary'];
+/** The plugins and `decoder()`, each measured together with the core. */
+const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'decoder'];
 
 describe('Http.all should be smaller than the clients with the same features, minified and gzipped', () => {
     const sizes = new Map<string, number>();

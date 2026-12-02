@@ -1,5 +1,4 @@
 import type { Extension, Placed } from '@Http/Contract/Extension';
-import type { Format } from '@Http/Contract/Format';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { ProgressOptions } from '@Http/Contract/Progress';
 import type { Sharing } from '@Http/Contract/Sharing';
@@ -33,7 +32,7 @@ export default class Kit {
         this.extensions = extensions;
 
         const all = [...placed, ...extensions.flatMap((extension) => extension.parsers ?? [])];
-        const formats: Partial<Record<Format, Placed['decoder']>> = {};
+        const formats: Partial<Record<string, Placed['decoder']>> = {};
 
         all.filter((entry) => typeof entry.rank === 'number')
             .sort((a, b) => (a.rank as number) - (b.rank as number))
@@ -76,7 +75,7 @@ export default class Kit {
      * @throws {HttpError} When no installed plugin decodes the format.
      * @see tests/Unit/Root/Kit
      */
-    public pick(response: Response, format: Format): Promise<unknown> {
+    public pick(response: Response, format: string): Promise<unknown> {
         if (!this.picker.has(format)) {
             throw Kit.missing(format);
         }

@@ -88,6 +88,11 @@
       "import": "./dist/plugins/all.mjs",
       "require": "./dist/plugins/all.cjs"
     },
+    "./decoder": {
+      "types": "./dist/types/plugins/decoder.d.ts",
+      "import": "./dist/plugins/decoder.mjs",
+      "require": "./dist/plugins/decoder.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

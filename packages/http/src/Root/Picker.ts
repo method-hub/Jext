@@ -1,6 +1,5 @@
 import type { Data } from '@Http/Contract/Data';
 import type { Decoder } from '@Http/Contract/Decoder';
-import type { Format } from '@Http/Contract/Format';
 
 /**
  * @summary Decodes a response with the decoder of a format the caller chose, skipping Content-Type detection.
@@ -11,9 +10,9 @@ import type { Format } from '@Http/Contract/Format';
  */
 export default class Picker {
     private readonly empty: Decoder<unknown>;
-    private readonly decoders: Readonly<Partial<Record<Format, Decoder<unknown>>>>;
+    private readonly decoders: Readonly<Partial<Record<string, Decoder<unknown>>>>;
 
-    constructor(empty: Decoder<unknown>, decoders: Readonly<Partial<Record<Format, Decoder<unknown>>>>) {
+    constructor(empty: Decoder<unknown>, decoders: Readonly<Partial<Record<string, Decoder<unknown>>>>) {
         this.empty = empty;
         this.decoders = decoders;
     }
@@ -24,7 +23,7 @@ export default class Picker {
      * @param format - The format given to `.as()`.
      * @returns `true` when the format can be decoded.
      */
-    public has(format: Format): boolean {
+    public has(format: string): boolean {
         return Boolean(this.decoders[format]);
     }
 
@@ -36,7 +35,7 @@ export default class Picker {
      * @returns The decoded body.
      * @see tests/Unit/Root/Picker
      */
-    public async decode(response: Response, format: Format): Promise<unknown> {
+    public async decode(response: Response, format: string): Promise<unknown> {
         const data: Data = {
             response,
             contentType: (response.headers.get('content-type') || '').toLowerCase(),

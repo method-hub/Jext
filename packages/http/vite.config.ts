@@ -5,7 +5,7 @@ import dts from 'vite-plugin-dts';
 import PrivateNames from './tooling/PrivateNames';
 
 /** The plugins, each a subpath export: `@metapraxis/jext-http/sse` is `dist/plugins/sse.mjs`. */
-const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'all'];
+const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'all', 'decoder'];
 
 /**
  * `vite build` writes the ES module, CommonJS and types for bundlers and Node: the core (`index`) and each plugin

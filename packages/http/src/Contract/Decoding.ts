@@ -1,5 +1,5 @@
 import type { Feature } from '@Http/Contract/Feature';
-import type { Format } from '@Http/Contract/Format';
+import type { FormatName } from '@Http/Contract/Format';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 
 /**
@@ -9,7 +9,7 @@ import type { StandardSchema } from '@Http/Contract/StandardSchema';
  */
 export interface Decoding<F extends Feature = Feature> {
     /** Decode with this format instead of detecting it from Content-Type. */
-    format?: Extract<F, Format>;
+    format?: FormatName<F>;
     /** Validate the decoded data with this schema; a mismatch becomes a `ValidationError`. */
     schema?: StandardSchema;
 }

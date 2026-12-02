@@ -320,6 +320,7 @@ function formats(): Route[] {
             'Content-Disposition': 'attachment; filename="report.csv"',
         }),
         fixture(/^\/settings$/u, 'settings.json', { 'Content-Type': 'text/plain' }),
+        fixture(/^\/app\.properties$/u, 'app.properties', { 'Content-Type': 'text/x-java-properties' }),
         {
             method: 'GET',
             path: /^\/echo\/headers$/u,

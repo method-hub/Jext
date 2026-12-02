@@ -7,12 +7,13 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 `index.ts` exports a ready client `http` (the core: JSON and text), `HttpError`, `ValidationError` and the `Result`, `ServerEvent`, `Format`,
 `Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `ClientOptions`, `Retry`, `RetryOptions`,
 `Progress`, `ProgressListener`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
-`Outgoing`, `BeforeRequest`, `AfterResponse` types and the request types `HttpRequest`, `BodyRequest`,
+`Outgoing`, `BeforeRequest`, `AfterResponse`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
 request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`,
-`form`, `binary`, `all`), each a subpath export `@metapraxis/jext-http/<name>`, installed with
+`form`, `binary`, `all`) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
+`CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`
 calls `fetch` and hands the `Response` to `Root`, a Chain of Responsibility over the decoders in `src/Parsers`: the first decoder
 whose `parse()` returns `true` decodes the response with `wrap()`, otherwise the result is an `ArrayBuffer`.

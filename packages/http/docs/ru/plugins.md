@@ -25,20 +25,21 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-02). Ядро весит 3,94 КБ, ядро со всеми плагинами 7,46 КБ.
+(замер 2026-12-02). Ядро весит 3,94 КБ, ядро со всеми плагинами 7,47 КБ.
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
 | `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1,32 |
 | `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` и одноимённые опции | — (транспорт) | 0,91 |
-| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` и `dedupe: true` | — (общий доступ к запросам) | 0,33 |
+| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` и `dedupe: true` | — (общий доступ к запросам) | 0,34 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML как объект, `.as('xml')` | `XmlParser` · 20 | 0,14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,78 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,07 |
-| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 3,52 |
+| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 3,53 |
+| `decoder()` | `@metapraxis/jext-http/decoder` | формат приложения: `decoder({ name, accepts, read })` создаёт плагин, `.as(name)` ([ниже](#формат-приложения-decoder)) | `CustomParser` · 115 | 0,15 |
 
 В ядре остаются `EmptyParser` (ранг 0), `JsonParser` (10) и `TextParser` (120). `fast-xml-parser` это необязательная
 peer-зависимость: приложение, которое импортирует плагин xml, ставит её само. UMD-файл (`index.umd.js`, для тега
@@ -179,8 +180,71 @@ core.get(url).as('csv'); // не компилируется
 - Запрос тоже несёт возможности: `HttpRequest<T, E, F>` это `Chained<T, E, F, false>`, пересечение `RequestBase`
   (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, и `RequestDownload`, когда есть `'progress'`;
   `BodyRequest` добавляет `RequestBody` и, с `'progress'`, `RequestUpload`.
-- `.as<K extends Extract<F, Format>>(format: K)` принимает только установленные форматы.
+- `.as<K extends FormatName<F>>(format: K)` принимает только установленные форматы: встроенные и имена плагинов
+  `decoder()`; `FormatData<F, K, T>` это тип данных для этого формата.
 - `Installed<'progress', F, ProgressListener>` делает `onUploadProgress` в опциях типом `never`, пока плагина нет.
+
+## Формат приложения: `decoder()`
+
+Приложение, которое читает YAML, TOML, MessagePack или свой `application/vnd.company+text`, не читает тело руками
+после `.as('text')`. `decoder()` из `@metapraxis/jext-http/decoder` превращает две функции в плагин: `accepts`
+говорит, когда ответ в этом формате, `read` читает его. Плагин встаёт в ту же цепочку, что и встроенные декодеры,
+поэтому работает на каждом запросе клиента, в `.as()` и со `.schema()`
+([ADR 0016](../../adr/ru/0016-custom-decoders.md), требование [HTTP-FMT-08](../../spec/ru/formats/HTTP-FMT-08.md)).
+
+```ts
+import { http } from '@metapraxis/jext-http';
+import { decoder } from '@metapraxis/jext-http/decoder';
+import YAML from 'yaml';
+
+const yaml = decoder<'yaml', Config>({
+    name: 'yaml',
+    accepts: ({ contentType }) => contentType.includes('yaml'),
+    read: async (response) => YAML.parse(await response.text()),
+});
+
+const api = http.extend({ use: [yaml] });
+
+const { data } = await api.get<Config>('/config.yaml'); // по Content-Type: application/yaml
+const { data: forced } = await api.get('/config').as('yaml'); // Config, даже если пришёл text/plain
+const { data: checked } = await api.get('/config.yaml').schema(Config); // и проверка схемой
+```
+
+| Опция | Что это |
+| --- | --- |
+| `name` | имя формата и плагина, аргумент `.as()` |
+| `accepts(data)` | `true`, когда ответ в этом формате; в `data` есть `contentType`, `status`, `headers` и остальное из `Data` |
+| `read(response)` | читает тело `Response`; то, что она вернёт, становится `data` |
+| `rank` | место в цепочке, по умолчанию 115: после всех встроенных декодеров (`MediaParser` плагина binary имеет 110), раньше `TextParser` (120). Меньший ранг перебивает встроенный декодер, например JSON с `BigInt` раньше `JsonParser` (10) |
+
+```mermaid
+sequenceDiagram
+    participant R as Root
+    participant C as CustomParser
+    participant A as accepts()
+    participant D as read()
+    R->>C: parse(data)
+    C->>A: accepts(data)
+    A-->>C: true
+    C-->>R: true
+    R->>C: wrap(response)
+    C->>D: read(response)
+    D-->>C: Config
+    C-->>R: Config
+```
+
+- **Типы.** `decoder<'yaml', Config>()` возвращает `Plugin<CustomFormat<'yaml', Config>>`. `CustomFormat` это
+  возможность, как `'csv'`, поэтому `.as('yaml')` компилируется только на клиенте с этим плагином и возвращает
+  `Config`. Без аргументов типа `name` выводится сам, а данные имеют тип `unknown`.
+- **Ошибки.** То, что бросает `accepts` или `read`, становится результатом `{ data: null, error }` с
+  `HttpError('The yaml decoder could not decode the response body')`, его `status`, `response` и брошенной ошибкой в
+  `cause`: по имени видно, чей декодер упал.
+- **Несколько декодеров.** `decoder()` создаёт свой класс на каждый вызов (`class extends CustomParser`), а цепочка
+  хранит один декодер на класс, поэтому два плагина из `decoder()` никогда не заменяют друг друга.
+- **Без плагина** ответ в этом формате читает ядро: `text/*` строкой, всё остальное как `ArrayBuffer`.
+
+Урок [Прочитать формат своего приложения](../../examples/36.format.custom/ru.md) показывает ту же задачу на fetch,
+XHR, axios (`transformResponse`), ky и ofetch (`parseResponse`).
 
 ## Как добавить плагин
 

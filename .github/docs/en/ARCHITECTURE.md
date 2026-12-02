@@ -250,8 +250,9 @@ flowchart LR
 - The hooks are local only: every workflow sets `HUSKY: '0'`, so a `git push` inside CI (the release branch of
   changesets) does not run the tests a second time.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, tests, `pack:dry`) and `docs.yml` (site build) run on
-  pushes and pull requests to `main`; on `main`, `docs.yml` also deploys the site to Pages and `release.yml` opens the
-  release pull request or publishes to npm. Details: [RELEASING.md](RELEASING.md).
+  pushes and pull requests to `develop` and `main`. On `develop`, `release.yml` opens the release pull request; on
+  `main`, it publishes to npm and `docs.yml` deploys the site to Pages. Branches: work goes to `develop`, releases to
+  `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). Details: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

@@ -1,12 +1,12 @@
-# Checks every push to main and every pull request: code style, types, all tests, the builds and what npm would publish.
+# Checks every push to develop and main and every pull request to them: code style, types, all tests, the builds and what npm would publish.
 # How CI/CD fits together: .github/docs/en/RELEASING.md
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   pull_request:
-    branches: [main]
+    branches: [develop, main]
 
 permissions:
   contents: read

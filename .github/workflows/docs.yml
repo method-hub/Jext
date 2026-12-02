@@ -1,12 +1,13 @@
-# Builds the documentation site on every pull request and deploys it to GitHub Pages from main.
+# Builds the documentation site on every push and pull request to develop and main; deploys it to GitHub Pages only
+# from main, so the site always matches the released packages.
 # Pages must use "GitHub Actions" as the source (Settings › Pages). How it works: .github/docs/en/RELEASING.md
 name: Docs
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
   pull_request:
-    branches: [main]
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:
@@ -46,13 +47,13 @@ jobs:
         run: npm run docs:build
 
       - name: Upload the site for Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: website/.vitepress/dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
 

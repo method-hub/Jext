@@ -250,8 +250,9 @@ flowchart LR
 - Хуки работают только локально: каждый workflow задаёт `HUSKY: '0'`, поэтому `git push` внутри CI (релизная ветка
   changesets) не запускает тесты второй раз.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, тесты, `pack:dry`) и `docs.yml` (сборка сайта)
-  запускаются на push и pull request в `main`; в `main` `docs.yml` ещё и выкладывает сайт на Pages, а `release.yml`
-  открывает релизный pull request или публикует в npm. Подробности: [RELEASING.md](RELEASING.md).
+  запускаются на push и pull request в `develop` и `main`. В `develop` `release.yml` открывает релизный pull request;
+  в `main` он публикует в npm, а `docs.yml` выкладывает сайт на Pages. Ветки: работа идёт в `develop`, релизы в
+  `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). Подробности: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

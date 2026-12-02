@@ -48,7 +48,7 @@ classDiagram
         +toJson() string
         +toXML(root, item) string
         +toObject() ObjectExtensions
-        +toSet() SetExtensions
+        +toSet() Set
     }
     class ArrayPrototype~T~ {
         +map(callback) ArrayExtensions
@@ -93,8 +93,10 @@ layers with their own methods:
 | `BooleanExtensions`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | — (none in `Boolean.prototype`) | `and`, `or`, `xor`, `not`, `choose` |
 | `StringExtensions`    | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | `trim`, `split`          | `capitalize`, `palindrome` |
 | `ObjectExtensions<T>` | `toString`, `toJson`, `toXML`, `toArray`, `toMap`          | `keys`, `entries`        | `pick`, `omit`          |
-| `SetExtensions<T>`    | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |
-| `MapExtensions<K, V>` | `toString`, `toJson`, `toXML`, `toObject`, `toArray`       | `set`, `has`             | `mapValues`, `filter`   |
+| `SetExtensions<T>` ¹  | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |
+| `MapExtensions<K, V>` ¹ | `toString`, `toJson`, `toXML`, `toObject`, `toArray`       | `set`, `has`             | `mapValues`, `filter`   |
+
+¹ A plugin: `collection.extend({ use: [set, map] })` ([plugins](plugins.md)).
 
 Plain objects have no useful prototype methods, so `ObjectPrototype` wraps the `Object.keys` and `Object.entries`
 statics. `MapPrototype` wraps `has` and `set` but not `get`: the name `get()` already belongs to `Value` and ends
@@ -131,12 +133,11 @@ flowchart BT
     AP -. "import type" .-> AE
     APr -. "import type" .-> AE
     AR -- "toObject()" --> OE[ObjectExtensions]
-    AR -- "toSet()" --> SE[SetExtensions]
-    SE -. "… SetRoot.toArray()" .-> AE
+    AR -- "toSet()" --> RS[["Set, raw"]]
 ```
 
 Solid arrows are runtime imports, dotted ones are type-only. Conversions to another type do import that type at
-runtime (`ArrayRoot` creates `ObjectExtensions` and `SetExtensions`, `SetRoot` creates `ArrayExtensions`), so the
+runtime (`ArrayRoot` creates `ObjectExtensions`, `SetRoot` creates `ArrayExtensions`), so the
 types still form cycles with each other. They are safe when a module is entered through `index.ts` or a
 `<T>Extensions` file: every class is defined before any method runs. Importing an abstract layer such as
 `SetRoot` first fails; `tests/Feature/Imports` checks that every `<T>Extensions` works as the first import.

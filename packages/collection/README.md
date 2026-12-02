@@ -2,7 +2,8 @@
 
 [Русская версия](RUADME.md)
 
-`collection(value)` wraps an array, string, number, boolean, object, `Set` or `Map` into a typed chainable object. Array writes use copy-on-write by default.
+`collection(value)` wraps an array, string, number, boolean or object into a typed chainable object; `Set`, `Map` and `ArrayBuffer`
+come as plugins. Array writes use copy-on-write by default.
 
 ```ts
 import collection from '@metapraxis/jext-collection';
@@ -32,7 +33,7 @@ collection(15)
 Conversions move a value to another wrapper or out of the chain:
 
 ```ts
-collection([1, 2, 2, 3]).toSet().get(); // Set {1, 2, 3}
+collection([1, 2, 2, 3]).toSet(); // Set {1, 2, 3}: a raw Set, its wrapper is a plugin
 collection({ id: 1, name: 'Ann', password: 'x' }).omit(['password']).toJson(); // '{"id":1,"name":"Ann"}'
 collection('hello').capitalize().toArray().get(); // ['H', 'e', 'l', 'l', 'o']
 collection(new Map([['a', 1]]))
@@ -51,8 +52,10 @@ The Array functions can be imported individually from the package, for example v
 | `Boolean` | `and`, `or`, `xor`, `not`, `choose`         | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `String` | `capitalize`, `palindrome`, `trim`, `split`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `Object` | `pick`, `omit`, `keys`, `entries`             | `toString`, `toJson`, `toXML`, `toArray`, `toMap`        |
-| `Set`    | `map`, `filter`, `add`, `has`                 | `toString`, `toJson`, `toXML`, `toArray`                 |
-| `Map`    | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
+| `Set` ¹  | `map`, `filter`, `add`, `has`                 | `toString`, `toJson`, `toXML`, `toArray`                 |
+| `Map` ¹  | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
+
+¹ A plugin, see below.
 
 Every type also has `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `tap`, `when`, `unless`, `alt`, `cond`,
 `whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `validate`, `catch` and `result`. A check (`is`, `every`, `has`, `inRange`…)
@@ -89,7 +92,29 @@ stops early ([lazy arrays](docs/en/lazy.md)):
 collection(million).lazy().map((n) => n * 2).filter((n) => n % 3 === 0).take(3).get(); // reads 7 items: [0, 6, 12]
 ```
 
-Wrappers go straight into `JSON.stringify`, `for…of` and spread: `JSON.stringify({ tags: collection(set) })`.
+### Plugins
+
+A type not every app needs is a plugin in a subpath export, like the plugins of `@metapraxis/jext-http`. The core
+knows none of them, and an app that does not import a plugin does not bundle it
+([plugins](docs/en/plugins.md), [ADR 0009](adr/en/0009-plugins.md)):
+
+```ts
+import collection from '@metapraxis/jext-collection';
+import { set } from '@metapraxis/jext-collection/set';
+import { map } from '@metapraxis/jext-collection/map';
+import { arrayBuffer } from '@metapraxis/jext-collection/array-buffer';
+
+const app = collection.extend({ use: [set, map, arrayBuffer] });
+
+app(new Set([1, 2])).has(2).get(); // true
+app(new Map([['a', 1]])).mapValues((n) => n * 2).toObject().get(); // { a: 2 }
+app(Uint8Array.of(1, 2, 3).buffer).slice(1).toArray().get(); // [2, 3]
+app([1, 2]).map((n) => n * 2).get(); // [2, 4]: the core types as before
+```
+
+The core is 6.0 KB min + gzip; the three plugins add 0.6 KB.
+
+Wrappers go straight into `JSON.stringify`, `for…of` and spread: `JSON.stringify({ tags: app(set) })`.
 
 - How it works and what each method returns: [docs/en/README.md](docs/en/README.md)
 - Decisions: [adr/](adr/en/README.md)

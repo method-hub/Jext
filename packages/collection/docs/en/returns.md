@@ -33,7 +33,7 @@ another `*Extensions`; **raw** — a plain value.
 | `ArrayLazy`          | `get(), first(), find(predicate), toJSON(), [Symbol.iterator]` | `T[]`, `T \| undefined`, iterator | raw value (runs the steps) |
 | `ArrayRoot`          | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | raw                          |
 | `ArrayRoot`          | `toObject()`                                         | `ObjectExtensions<Record<number, T>>`  | other wrapper                |
-| `ArrayRoot`          | `toSet()`                                            | `SetExtensions<T>`                     | other wrapper                |
+| `ArrayRoot`          | `toSet()`                                            | `Set<T>`                               | raw                |
 | `ArrayPrototype`     | `map(callback)`                                      | `ArrayExtensions<U>`                   | new, same type               |
 | `ArrayPrototype`     | `filter(predicate)`                                  | `ArrayExtensions<T>`                   | new, same type               |
 | `ArrayPrototype`     | `push, unshift, pop, shift, splice, fill, copyWithin, reverse, sort` | `ArrayExtensions<T>` | new, same type; same instance in mutable mode |
@@ -56,7 +56,7 @@ another `*Extensions`; **raw** — a plain value.
 | `StringExtensions`   | `palindrome()`                                       | `BooleanExtensions`                    | other wrapper                |
 | `ObjectRoot`         | `toString(separator), toJson(), toXML(root)`         | `string`                               | raw                          |
 | `ObjectRoot`         | `toArray()`                                          | `ArrayExtensions<T[keyof T]>`          | other wrapper                |
-| `ObjectRoot`         | `toMap()`                                            | `MapExtensions<string, T[keyof T]>`    | other wrapper                |
+| `ObjectRoot`         | `toMap()`                                            | `Map<string, T[keyof T]>`              | raw                |
 | `ObjectPrototype`    | `keys()`                                             | `ArrayExtensions<string>`              | other wrapper                |
 | `ObjectPrototype`    | `entries()`                                          | `ArrayExtensions<[string, T[keyof T]]>`| other wrapper                |
 | `ObjectExtensions`   | `of(value)` (static)                                 | `ObjectExtensions<T>`                  | new, same type               |
@@ -74,6 +74,10 @@ another `*Extensions`; **raw** — a plain value.
 | `MapPrototype`       | `has(key)`                                           | `BooleanExtensions`                    | other wrapper                |
 | `MapExtensions`      | `of(map)` (static), `filter(predicate)`              | `MapExtensions<K, V>`                  | new, same type               |
 | `MapExtensions`      | `mapValues(callback)`                                | `MapExtensions<K, U>`                  | new, same type               |
+| `ArrayBufferPrototype` | `byteLength()`                                     | `number`                               | raw                          |
+| `ArrayBufferPrototype` | `slice(start, end)`                               | `ArrayBufferExtensions`                | new, same type               |
+| `ArrayBufferRoot`    | `toArray()`                                          | `ArrayExtensions<number>`              | other wrapper                |
+| `ArrayBufferExtensions` | `of(buffer)` (static)                             | `ArrayBufferExtensions`                | new, same type               |
 | `ArrayPrototype`     | `every, some, includes`                              | `BooleanExtensions`                    | other wrapper                |
 | `ArrayExtensions`    | `empty(), equal(other), same(other)`                 | `BooleanExtensions`                    | other wrapper                |
 | `<T>Root`            | `[Symbol.iterator]()` (Array, String, Object, Set, Map) | `Iterator`                             | raw                          |
@@ -82,5 +86,7 @@ another `*Extensions`; **raw** — a plain value.
 | `BooleanRoot`        | `toArray()`                                          | `ArrayExtensions<boolean>`             | other wrapper                |
 | `BooleanExtensions`  | `of(value)` (static), `and, or, xor, not`            | `BooleanExtensions`                    | new, same type               |
 | `BooleanExtensions`  | `choose(onTrue, onFalse)`                            | `Wrapped<A \| B>`                      | other wrapper or raw         |
+
+`SetExtensions`, `MapExtensions` and `ArrayBufferExtensions` come from plugins (`collection.extend({ use: [set, map, arrayBuffer] })`, [plugins](plugins.md)).
 
 A method that runs a callback and returns a wrapper returns a failed chain (`Failure`) when the callback throws; see [Errors](errors.md).

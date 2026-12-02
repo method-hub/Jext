@@ -19,6 +19,7 @@
 - [Чистые функции и копии](functions.md)
 - [Режимы записи массива: `mutable()` и `immutable()`](write-modes.md)
 - [Ленивые массивы: один проход через `lazy()`](lazy.md)
+- [Плагины: `collection.extend({ use })`](plugins.md)
 - [Замеры производительности](performance.md)
 
 ## В одном абзаце

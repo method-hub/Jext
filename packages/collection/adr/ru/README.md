@@ -14,3 +14,4 @@
 | [0006](0006-errors-travel-the-chain.md)                | Ошибка едет по цепочке до `catch`                               | принято |
 | [0007](0007-pipe-fork-and-empty-values.md)             | `pipe`, `fork`, пустые значения, перебор и JSON                 | принято |
 | [0008](0008-lazy-arrays-and-validate.md)               | Ленивые массивы и `validate` по Standard Schema                 | принято |
+| [0009](0009-plugins.md)                                | Плагины через `collection.extend({ use })`, ядро не знает ни одного из них | принято |

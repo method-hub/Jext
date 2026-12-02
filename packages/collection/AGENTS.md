@@ -27,7 +27,9 @@ and `wrapAny(value)` (any wrapper, through `src/Abstracts/wrapAny.ts`, the same 
 below never import their own Extensions at runtime ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md),
 [ADR 0004](adr/en/0004-shared-pipeline-methods.md)).
 
-Wired into `collection()`: Array, String, Number, Boolean, Set, Map, Object ([ADR 0005](adr/en/0005-boolean-wrapper.md)). Other types (Bigint, Date, Json, RegExp, Symbol,
+Wired into `collection()`: Array, String, Number, Boolean, Object ([ADR 0005](adr/en/0005-boolean-wrapper.md)). Set, Map
+and ArrayBuffer are plugins in `plugins/<name>.ts`, subpath exports added with `collection.extend({ use })`; the core
+never imports a plugin or names its type ([ADR 0009](adr/en/0009-plugins.md), `docs/en/plugins.md`). Other types (Bigint, Date, Json, RegExp, Symbol,
 WeakMap, WeakSet, Math) were removed and come back only after discussion.
 
 ## Rules

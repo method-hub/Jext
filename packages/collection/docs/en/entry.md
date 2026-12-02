@@ -12,17 +12,14 @@ flowchart LR
     N -- yes --> NE[NumberExtensions]
     N -- no --> B{isBoolean?}
     B -- yes --> BE[BooleanExtensions]
-    B -- no --> ST{isSet?}
-    ST -- yes --> STE["SetExtensions#lt;T#gt;"]
-    ST -- no --> M{isMap?}
-    M -- yes --> ME["MapExtensions#lt;K, V#gt;"]
-    M -- no --> O{isObject?}
+    B -- no --> O{isObject?}
     O -- yes --> OE["ObjectExtensions#lt;T#gt;"]
     O -- no --> U[undefined]
 ```
 
-Source: `index.ts`, which calls `src/Abstracts/wrapAny.ts`; type guards in `src/types.ts`. Arrays, sets and maps are
-objects too, so they are checked before `isObject` (a `Date` or a `RegExp` gets `ObjectExtensions`). Any other value
+Source: `index.ts`, which calls `src/Abstracts/wrapAny.ts`; type guards in `src/types.ts`. Arrays are objects
+too, so they are checked before `isObject` (a `Set`, a `Map`, a `Date` or a `RegExp` gets `ObjectExtensions`; sets and
+maps have their wrappers in [plugins](plugins.md)). Any other value
 (`null`, `undefined`, a function, a bigint, a symbol) returns `undefined`. `pipe`, `choose` and `catch` pick the
 wrapper of their result the same way, but give such a value back as it is. The value is not
 copied when it is wrapped: `collection(array).get()` is the same array. By default, writes use a shallow copy. An Array chain may opt into in-place writes.
@@ -32,7 +29,6 @@ collection([1, 2]);                 // ArrayExtensions<number>
 collection('abc');                  // StringExtensions
 collection(42);                     // NumberExtensions
 collection(true);                   // BooleanExtensions
-collection(new Set([1]));           // SetExtensions<number>
-collection(new Map([['a', 1]]));    // MapExtensions<string, number>
+collection(new Set([1]));           // ObjectExtensions<Set<number>>: SetExtensions is a plugin
 collection({ a: 1 });               // ObjectExtensions<{ a: number }>
 ```

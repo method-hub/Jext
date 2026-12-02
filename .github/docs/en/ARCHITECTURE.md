@@ -101,7 +101,8 @@ its name, as its users do, works without a build: the lessons in `packages/http/
 `packages/jext/index.ts`. They are declared in `tsconfig.json`, `vitest.config.ts` and the UMD build of
 `packages/jext/vite.config.ts`; the other package builds do not need them. The subpath exports of http follow the same
 rule: `@metapraxis/jext-http/<name>` → `packages/http/plugins/<name>.ts` in `tsconfig.json` and, as a regular
-expression before the other aliases, in `vitest.config.ts`, so tests and lessons import a plugin as an app does.
+expression before the other aliases, in `vitest.config.ts`, so tests and lessons import a plugin as an app does. The
+plugins of collection follow the same rule: `@metapraxis/jext-collection/<name>` → `packages/collection/plugins/<name>.ts`.
 
 ## Tests
 

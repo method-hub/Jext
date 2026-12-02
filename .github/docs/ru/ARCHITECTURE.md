@@ -11,6 +11,7 @@
 ```text
 /
 ├── AGENTS.md                 # инструкции для ИИ-агентов (единый источник)
+├── scopes.yaml               # рабочие зоны: какие файлы может менять задача каждого scope коммита (ADR 0015)
 ├── CONTRIBUTING.md           # превью для участников, ссылки на .github/docs/{en,ru}/CONTRIBUTING.md
 ├── SECURITY.md               # как сообщить об уязвимости приватно
 ├── CLAUDE.md, GEMINI.md      # по одной строке: @AGENTS.md
@@ -22,7 +23,8 @@
 │   ├── docs/spec/{en,ru}/    # требования ко всем пакетам: цель (скорость, размер, DX), код, тесты
 │   ├── docs/{en,ru}/RELEASING.md # как устроены CI/CD и релизы
 │   ├── ISSUE_TEMPLATE/       # формы bug и feature, пустые issue выключены
-│   └── workflows/            # main.yml (CI), docs.yml (сайт → Pages), release.yml (npm)
+│   ├── scripts/              # changes.sh (какие проверки нужны), check-scope.mjs (файлы против зоны)
+│   └── workflows/            # main.yml (CI), scope.yml, docs.yml (сайт → Pages), release.yml (npm)
 ├── .changeset/               # ожидающие поднятия версий для следующего релиза (Changesets, ADR 0008)
 ├── .husky/                   # git-хуки
 ├── packages/                 # npm workspaces
@@ -246,7 +248,7 @@ flowchart LR
     C --> D[commit-msg<br/>commitlint]
     D --> E[git push]
     E --> F[pre-push<br/>tests:guardian]
-    F --> G[GitHub Actions<br/>main.yml, docs.yml, release.yml]
+    F --> G[GitHub Actions<br/>main.yml, scope.yml, docs.yml, release.yml]
 ```
 
 - `lint-staged` проверяет только застейдженные файлы `packages/**/*.ts`.
@@ -255,7 +257,10 @@ flowchart LR
 - Хуки работают только локально: каждый workflow задаёт `HUSKY: '0'`, поэтому `git push` внутри CI (релизная ветка
   changesets) не запускает тесты второй раз.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, тесты, `pack:dry`) и `docs.yml` (сборка сайта)
-  запускаются на push и pull request в `develop` и `main`. В `develop` `release.yml` открывает релизный pull request;
+  запускаются на push и pull request в `develop` и `main`. `scope.yml` запускает `npm run scope:check` на каждом pull
+  request и снова, когда меняются его заголовок или описание: изменённые файлы должны принадлежать зоне из заголовка
+  в `scopes.yaml`, общему файлу нужна строка `Scope-exception: <путь> <зачем>` в описании
+  ([ADR 0015](../adr/ru/0015-work-scopes.md)). В `develop` `release.yml` открывает релизный pull request;
   в `main` он публикует в npm, а `docs.yml` выкладывает сайт на Pages. Ветки: работа идёт в `develop`, релизы в
   `main` ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md)). Подробности: [RELEASING.md](RELEASING.md).
 

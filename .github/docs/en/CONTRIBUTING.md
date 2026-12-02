@@ -150,7 +150,7 @@ generate the changelog and makes navigating the project history easier.
 
 ### Available `<scope>`s
 
-- `main`: Core logic.
+- `main`: The whole repository: tooling or several packages at once, only when a person chose it.
 - `docs`: Changes related to documentation.
 - `deps`: Dependency management or updates.
 - `ci`: Changes to CI/CD (GitHub Actions).
@@ -159,6 +159,12 @@ generate the changelog and makes navigating the project history easier.
 - `other`: Anything that doesn't fit into the other scopes.
 
 A change inside one package uses the package name as its scope: `collection`, `http` or `jext`.
+
+The scope is also the work area of the pull request. `scopes.yaml` lists for each scope the files it owns, the shared
+places it may touch and the shared files that need a `Scope-exception: <path> <why>` line in the description; the
+workflow `scope.yml` fails a pull request that changes anything else. Run `npm run scope:check -- <scope>` before
+you push. A change that belongs to another area goes into its own pull request, merged first
+([ADR 0015](../adr/en/0015-work-scopes.md)).
 
 ### Git hooks
 

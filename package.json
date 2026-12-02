@@ -44,7 +44,8 @@
     "release:status": "changeset status --verbose",
     "release:version": "changeset version && npm install --package-lock-only",
     "release": "npm run packages:build && changeset publish",
-    "prepare": "husky"
+    "prepare": "husky",
+    "scope:check": "node .github/scripts/check-scope.mjs"
   },
   "lint-staged": {
     "packages/**/*.ts": [
@@ -74,7 +75,8 @@
     "typescript": "^6.0.2",
     "vite": "^8.3.5",
     "vite-plugin-dts": "^5.1.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "yaml": "^2.9.1"
   },
   "repository": {
     "type": "git",

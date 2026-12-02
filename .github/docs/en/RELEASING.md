@@ -39,6 +39,7 @@ flowchart LR
 flowchart LR
     PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, typecheck, tests,<br/>browser, build]
     PR --> DB[docs.yml<br/>docs:build]
+    PR --> SC[scope.yml<br/>scope:check]
     D[push to develop] --> CI
     D --> DB
     D --> V{release.yml<br/>files in .changeset/?}
@@ -51,6 +52,9 @@ flowchart LR
 - `.github/workflows/main.yml`: every pull request and push to `develop` and `main`. ESLint, Prettier, the type
   check (`npm run typecheck`), unit, integration, feature and browser tests (Vitest) and `npm run pack:dry`, which
   builds the three packages and lists the files npm would publish.
+- `.github/workflows/scope.yml`: every pull request, and again when its title or description changes. Checks that
+  the changed files belong to the scope of the title in `scopes.yaml` (`npm run scope:check`,
+  [ADR 0015](../adr/en/0015-work-scopes.md)).
 - `.github/workflows/docs.yml`: builds the site (`npm run docs:build`, which fails on a dead link or an
   undocumented export) on every pull request and push to `develop` and `main`; only on `main` it also deploys it to
   GitHub Pages at `/<repository>/`.

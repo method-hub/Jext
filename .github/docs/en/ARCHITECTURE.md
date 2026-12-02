@@ -11,6 +11,7 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 ```text
 /
 ├── AGENTS.md                 # instructions for AI agents (single source)
+├── scopes.yaml               # work scopes: which files a task of each commit scope may change (ADR 0015)
 ├── CONTRIBUTING.md           # contributor preview, links to .github/docs/{en,ru}/CONTRIBUTING.md
 ├── SECURITY.md               # how to report a vulnerability privately
 ├── CLAUDE.md, GEMINI.md      # one line each: @AGENTS.md
@@ -22,7 +23,8 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 │   ├── docs/spec/{en,ru}/    # requirements for every package: the goal (speed, size, DX), code, tests
 │   ├── docs/{en,ru}/RELEASING.md # how CI/CD and releases work
 │   ├── ISSUE_TEMPLATE/       # bug and feature forms, blank issues off
-│   └── workflows/            # main.yml (CI), docs.yml (site → Pages), release.yml (npm)
+│   ├── scripts/              # changes.sh (which checks a change needs), check-scope.mjs (files vs scope)
+│   └── workflows/            # main.yml (CI), scope.yml, docs.yml (site → Pages), release.yml (npm)
 ├── .changeset/               # pending version bumps for the next release (Changesets, ADR 0008)
 ├── .husky/                   # git hooks
 ├── packages/                 # npm workspaces
@@ -247,7 +249,7 @@ flowchart LR
     C --> D[commit-msg<br/>commitlint]
     D --> E[git push]
     E --> F[pre-push<br/>tests:guardian]
-    F --> G[GitHub Actions<br/>main.yml, docs.yml, release.yml]
+    F --> G[GitHub Actions<br/>main.yml, scope.yml, docs.yml, release.yml]
 ```
 
 - `lint-staged` runs only on staged `packages/**/*.ts` files.
@@ -256,7 +258,10 @@ flowchart LR
 - The hooks are local only: every workflow sets `HUSKY: '0'`, so a `git push` inside CI (the release branch of
   changesets) does not run the tests a second time.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, tests, `pack:dry`) and `docs.yml` (site build) run on
-  pushes and pull requests to `develop` and `main`. On `develop`, `release.yml` opens the release pull request; on
+  pushes and pull requests to `develop` and `main`. `scope.yml` runs `npm run scope:check` on every pull request and
+  again when its title or description changes: the changed files must belong to the scope of the title in
+  `scopes.yaml`, a shared file needs a `Scope-exception: <path> <why>` line in the description
+  ([ADR 0015](../adr/en/0015-work-scopes.md)). On `develop`, `release.yml` opens the release pull request; on
   `main`, it publishes to npm and `docs.yml` deploys the site to Pages. Branches: work goes to `develop`, releases to
   `main` ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). Details: [RELEASING.md](RELEASING.md).
 

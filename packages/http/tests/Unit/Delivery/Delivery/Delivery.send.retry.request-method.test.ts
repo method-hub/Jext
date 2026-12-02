@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Delivery from '@Http/Delivery/Delivery';
+import FetchTransport from '@Http/Transport/FetchTransport';
 
 describe('Delivery.send should take the method from a Request object', () => {
     let fetch: MockInstance;
@@ -13,7 +14,7 @@ describe('Delivery.send should take the method from a Request object', () => {
     it('when a POST Request is given without init.method', async () => {
         const request = new Request('https://api.example.com/orders', { method: 'POST' });
 
-        await Delivery.send(request, {}, { retry: { limit: 2, delay: 0 } });
+        await Delivery.send({ url: request, init: {} }, { retry: { limit: 2, delay: 0 } }, new FetchTransport());
 
         expect(fetch).toHaveBeenCalledTimes(1);
     });

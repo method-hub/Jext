@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { sse } from '@metapraxis/jext-http/sse';
 import type { ServerEvent } from '@Http/Contract/ServerEvent';
 
 describe('http should return an async iterable of events', () => {
@@ -22,8 +23,11 @@ describe('http should return an async iterable of events', () => {
     });
 
     it('when Content-Type is text/event-stream', async () => {
-        const { data: events } = await http.send<AsyncIterable<ServerEvent>>(`${origin}/events`);
+        const client = http.extend({ use: [sse] });
+
+        const { data: events } = await client.send<AsyncIterable<ServerEvent>>(`${origin}/events`);
         const received: ServerEvent[] = [];
+
         for await (const event of events ?? []) {
             received.push(event);
         }

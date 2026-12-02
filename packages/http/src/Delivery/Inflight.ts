@@ -1,3 +1,7 @@
+import type { Outgoing } from '@Http/Contract/Hooks';
+import type { SendOptions } from '@Http/Contract/SendOptions';
+import type { Sharing } from '@Http/Contract/Sharing';
+
 /**
  * @summary A shared request: its response, the controller that aborts it and how many callers wait for it.
  */
@@ -19,8 +23,36 @@ interface Entry {
  * `AbortController`: a caller's signal stops only that caller's wait, and the request is aborted when every caller
  * has stopped waiting.
  */
-export default class Inflight {
+export default class Inflight implements Sharing {
     private readonly entries = new Map<string, Entry>();
+
+    /**
+     * @summary Shares a GET or HEAD request with a string URL and without progress listeners when `dedupe` is on;
+     * any other request runs on its own.
+     *
+     * @param request - The URL (or a `Request`) and the settings of the request.
+     * @param options - The delivery options.
+     * @param run - Sends the request with these settings.
+     * @returns A copy of the shared response, or the response of the request alone.
+     */
+    public share(
+        { url, init }: Outgoing,
+        options: SendOptions,
+        run: (init: RequestInit) => Promise<Response>
+    ): Promise<Response> {
+        const method = (init.method ?? 'GET').toUpperCase();
+        const shareable =
+            typeof url === 'string' &&
+            (method === 'GET' || method === 'HEAD') &&
+            !options.onUploadProgress &&
+            !options.onDownloadProgress;
+
+        if (!shareable) {
+            return run(init);
+        }
+
+        return this.send(Inflight.key(url, init), init.signal ?? null, (signal) => run({ ...init, signal }));
+    }
 
     /**
      * @summary The key of a request: its method, URL and headers (names are lowercased and sorted by `Headers`).
@@ -54,6 +86,7 @@ export default class Inflight {
         }
 
         const entry = this.entries.get(key) ?? this.open(key, start);
+
         entry.waiting += 1;
 
         return this.wait(key, entry, signal);

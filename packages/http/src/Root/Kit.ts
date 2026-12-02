@@ -1,0 +1,166 @@
+import type { Extension, Placed } from '@Http/Contract/Extension';
+import type { Format } from '@Http/Contract/Format';
+import type { Kernel } from '@Http/Contract/Kernel';
+import type { ProgressOptions } from '@Http/Contract/Progress';
+import type { Sharing } from '@Http/Contract/Sharing';
+import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
+import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
+import type { Transport } from '@Http/Contract/Transport';
+import HttpError from '@Http/Error/HttpError';
+import EmptyParser from '@Http/Parsers/EmptyParser';
+import Picker from '@Http/Root/Picker';
+import Root from '@Http/Root/Root';
+
+/** The transport of the core: `fetch` as it is. */
+const direct: Transport = { send: (url, init) => fetch(url, init) };
+
+/**
+ * @summary What a client is built from: the decoders of the core and the plugins installed on top of them.
+ *
+ * @description Builds the chain that detects the format by Content-Type, ordered by the rank of each decoder, and
+ * the `Picker` of `.as()`. Asks the plugins for what the core leaves out: the transport of a request with progress
+ * listeners, the sharing of identical requests, the streams of server events and of NDJSON. A part that no installed plugin adds
+ * is an `HttpError` that names it.
+ */
+export default class Kit {
+    private readonly placed: readonly Placed[];
+    private readonly extensions: readonly Extension[];
+    private readonly chain = new Root<unknown>();
+    private readonly picker: Picker;
+
+    constructor(placed: readonly Placed[], extensions: readonly Extension[] = []) {
+        this.placed = placed;
+        this.extensions = extensions;
+
+        const all = [...placed, ...extensions.flatMap((extension) => extension.parsers ?? [])];
+        const formats: Partial<Record<Format, Placed['decoder']>> = {};
+
+        all.filter((entry) => typeof entry.rank === 'number')
+            .sort((a, b) => (a.rank as number) - (b.rank as number))
+            .forEach((entry) => this.chain.add(entry.decoder));
+        all.forEach((entry) => entry.formats?.forEach((format) => (formats[format] = entry.decoder)));
+        this.picker = new Picker(new EmptyParser(), formats);
+    }
+
+    /**
+     * @summary Returns a kit with these plugins installed too; a plugin already installed is not added again.
+     *
+     * @param plugins - The plugins to install.
+     * @returns A new kit, or this one when nothing is new.
+     */
+    public with(plugins: readonly Extension[]): Kit {
+        const names = new Set(this.extensions.map((extension) => extension.name));
+        const added = plugins.filter((plugin) => !names.has(plugin.name) && names.add(plugin.name));
+
+        return added.length > 0 ? new Kit(this.placed, [...this.extensions, ...added]) : this;
+    }
+
+    /**
+     * @summary Decodes a response by its Content-Type with the chain.
+     *
+     * @param response - The response.
+     * @returns The decoded body.
+     */
+    public decode(response: Response): Promise<unknown> {
+        return this.chain.decode(response);
+    }
+
+    /**
+     * @summary Decodes a response with the decoder of the format given to `.as()`.
+     *
+     * @param response - The response.
+     * @param format - The format.
+     * @returns The decoded body.
+     * @throws {HttpError} When no installed plugin decodes the format.
+     */
+    public pick(response: Response, format: Format): Promise<unknown> {
+        if (!this.picker.has(format)) {
+            throw Kit.missing(format);
+        }
+
+        return this.picker.decode(response, format);
+    }
+
+    /**
+     * @summary The transport of a request: `fetch`, or the one of the progress plugin when the request has a
+     * progress listener.
+     *
+     * @param url - The URL or a `Request`.
+     * @param options - The progress listeners.
+     * @returns The transport.
+     * @throws {HttpError} When the request has a progress listener and the progress plugin is not installed.
+     */
+    public transport(url: string | Request, options: ProgressOptions): Transport {
+        if (!options.onUploadProgress && !options.onDownloadProgress) {
+            return direct;
+        }
+
+        return this.part('transport', 'progress')(url, options);
+    }
+
+    /**
+     * @summary Creates the sharing of identical requests for a client, when the dedupe plugin is installed.
+     *
+     * @returns The sharing, `null` without the plugin.
+     */
+    public share(): Sharing | null {
+        return this.extensions.find((extension) => extension.share)?.share?.() ?? null;
+    }
+
+    /**
+     * @summary Opens a stream of server events through the client.
+     *
+     * @param kernel - The client.
+     * @param url - The URL of the stream.
+     * @param options - The settings of the stream.
+     * @returns The stream.
+     * @throws {HttpError} When the sse plugin is not installed.
+     */
+    public open(kernel: Kernel, url: string, options: StreamOptions): StreamRequest {
+        return this.part('open', 'sse')(kernel, url, options);
+    }
+
+    /**
+     * @summary Opens a stream of NDJSON values through the client.
+     *
+     * @param kernel - The client.
+     * @param url - The URL of the stream.
+     * @param options - The settings of the stream.
+     * @returns The stream.
+     * @throws {HttpError} When the ndjson plugin is not installed.
+     */
+    public feed(kernel: Kernel, url: string, options: NdjsonOptions): NdjsonRequest {
+        return this.part('feed', 'ndjson')(kernel, url, options);
+    }
+
+    /**
+     * @summary The part of the first installed plugin that adds it: the transport, the stream of server events or
+     * the stream of NDJSON.
+     *
+     * @param key - The part.
+     * @param feature - The feature the part gives, for the error.
+     * @returns The part.
+     * @throws {HttpError} When no installed plugin adds the part.
+     */
+    private part<K extends 'transport' | 'open' | 'feed'>(key: K, feature: string): NonNullable<Extension[K]> {
+        const part = this.extensions.find((extension) => extension[key])?.[key];
+
+        if (!part) {
+            throw Kit.missing(feature);
+        }
+
+        return part;
+    }
+
+    /**
+     * @summary The error of a feature that no installed plugin adds.
+     *
+     * @param feature - The feature: a format of `.as()`, `progress`, `dedupe`, `sse` or `ndjson`.
+     * @returns The error.
+     */
+    public static missing(feature: string): HttpError {
+        const message = `No plugin adds "${feature}": install it with http.extend({ use: [plugin] })`;
+
+        return new HttpError(message, { status: 0, response: null, data: null });
+    }
+}

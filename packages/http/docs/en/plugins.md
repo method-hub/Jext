@@ -1,0 +1,207 @@
+# Plugins: `http.extend({ use })`
+
+[Русская версия](../ru/plugins.md)
+
+The core of the package reads JSON and text and has everything a request needs: the request object, `baseUrl`,
+headers, timeouts, retries, hooks and the result `{ data, error }`. The rest is a plugin: the other formats,
+Server-Sent Events, progress and dedupe. A plugin lives in a subpath export of the same package, so a bundler keeps
+only the plugins an app imports ([ADR 0012](../../adr/en/0012-plugins.md), requirements
+[HTTP-NFR-01](../../spec/en/quality/HTTP-NFR-01.md) and [HTTP-NFR-02](../../spec/en/quality/HTTP-NFR-02.md)).
+
+```ts
+import { http } from '@metapraxis/jext-http';
+import { csv } from '@metapraxis/jext-http/csv';
+import { sse } from '@metapraxis/jext-http/sse';
+
+const api = http.extend({ baseUrl: '/api', use: [csv, sse] });
+
+const { data: rows } = await api.get<string[][]>('/report.csv'); // string[][]
+for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
+```
+
+`http` itself stays the core: `extend()` never changes a client, it returns a new one
+([Shared settings](client.md)).
+
+## What each plugin adds
+
+Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
+(measured on 2026-12-02). The core is 3.94 KB, the core with every plugin 7.46 KB.
+
+| Plugin | Import | Adds | Decoders · rank | + KB |
+| --- | --- | --- | --- | --- |
+| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1.32 |
+| `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` and the options of the same name | — (a transport) | 0.91 |
+| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` and `dedupe: true` | — (a sharing) | 0.33 |
+| `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
+| `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
+| `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
+| `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.78 |
+| `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |
+| `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 3.52 |
+
+The core keeps `EmptyParser` (rank 0), `JsonParser` (10) and `TextParser` (120). `fast-xml-parser` is an optional
+peer dependency: an app that imports the xml plugin installs it. The UMD file (`index.umd.js`, for a `<script>`
+tag) contains the core and every plugin, `fast-xml-parser` included, and exposes the plugins as `JextHttp.csv`,
+`JextHttp.all` and so on.
+
+## Classes
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Plugin~F~ {
+        <<interface>>
+        name: string
+        ~features: F
+    }
+
+    class Extension {
+        <<interface>>
+        name: string
+        parsers: Placed[]
+        +transport(url, options) Transport
+        +share() Sharing
+        +open(kernel, url, options) StreamRequest
+    }
+
+    class Placed {
+        <<interface>>
+        decoder: Decoder
+        rank: number
+        formats: Format[]
+    }
+
+    class Kit {
+        -Placed[] placed
+        -Extension[] extensions
+        -Root chain
+        -Picker picker
+        +with(plugins) Kit
+        +decode(response) Promise~unknown~
+        +pick(response, format) Promise~unknown~
+        +transport(url, options) Transport
+        +share() Sharing or null
+        +open(kernel, url, options) StreamRequest
+        +missing(feature)$ HttpError
+    }
+
+    class Http {
+        -Kit kit
+        -Sharing sharing
+        +extend(options) Http
+        +sse(url, options) StreamRequest
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Kernel {
+        <<interface>>
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Sharing {
+        <<interface>>
+        +share(request, options, run) Promise~Response~
+    }
+
+    Plugin <.. Extension : the same object, typed for users
+    Extension o-- Placed
+    Kit o-- Extension
+    Kit o-- Root
+    Kit o-- Picker
+    Http o-- Kit
+    Kernel <|.. Http
+    Sharing <|.. Inflight
+    Extension ..> Transport : progress
+    Extension ..> Sharing : dedupe
+    Extension ..> EventStream : sse
+```
+
+| File | What it does |
+| --- | --- |
+| `src/Contract/Plugin.ts` | `Plugin<F>`, the public type of a plugin. It has only a `name`: the features `F` live in the type (`'~features'` is never set), so the client returned by `extend()` knows what was installed. `Installs<P>` reads them back. |
+| `src/Contract/Extension.ts` | `Extension`, what a plugin is inside: its decoders with a rank and their formats, and optionally a transport (progress), a sharing (dedupe) or a stream opener (sse). Every plugin object is an `Extension` typed as a `Plugin`. |
+| `src/Contract/Feature.ts` | `Feature` (a format, `'progress'` or `'dedupe'`), `Core` (`'json' \| 'text'`) and `Installed<K, F, T>`, which gives an option its type only when the client has the feature. |
+| `src/Contract/Client.ts` | `Client<F>` and `Http<F>`, the public type of a client with the features `F`; `Streaming` adds `sse()` when `F` has `'sse'`. |
+| `src/Contract/Kernel.ts`, `Sharing.ts` | What a plugin may ask of the client (send one request through its hooks, build the error of an error status) and what the dedupe plugin gives back. |
+| `src/Root/Kit.ts` | Everything one client can decode and do. Built from the core and the installed plugins; sorts every decoder by rank into `Root` and fills `Picker` with the formats. |
+| `plugins/*.ts` | One plugin per file; `all.ts` lists them. |
+
+## Step by step
+
+`http.extend({ use: [csv] })`, then `api.get('/report.csv')`, the server answers `text/csv`:
+
+1. `Http.extend()` merges the options as before and calls `kit.with([csv])`.
+2. `Kit.with()` skips the plugins already installed (by `name`); when something is new it returns a new `Kit` with
+   the same core and one more extension, otherwise the same kit. The old client keeps its kit.
+3. The constructor of `Kit` puts the decoders of the core and of every plugin into one list, sorts it by rank and
+   adds them to a new `Root` in that order: `EmptyParser` 0, `JsonParser` 10, `CsvParser` 90, `TextParser` 120. It
+   fills `Picker` with `json`, `text` and `csv`.
+4. The request goes through `Delivery` as always. `kit.transport()` returns `fetch`, because there is no progress
+   listener.
+5. `kit.decode()` asks the chain: `EmptyParser` and `JsonParser` say no, `CsvParser` says yes and returns the rows.
+6. Without the plugin the same response reaches `TextParser`, which accepts `text/*`: `data` is the CSV as a
+   string.
+
+The order of `use` does not matter: ranks decide, so `use: [csv, xml]` and `use: [xml, csv]` build the same chain,
+and a plugin given twice, or installed by a parent client, is installed once.
+
+## A feature without its plugin
+
+The types do not offer what is not installed, and JavaScript, which has no types, gets an error that says what to
+install instead of `undefined is not a function`:
+
+| Call on a client without the plugin | TypeScript | At runtime |
+| --- | --- | --- |
+| `http.sse(url)` | `sse` does not exist on the type | throws `HttpError('No plugin adds "sse": install it with http.extend({ use: [plugin] })')` |
+| `.as('csv')` | `'csv'` is not assignable | `{ data: null, error: HttpError('No plugin adds "csv": …') }` |
+| `.onUploadProgress()`, `.onDownloadProgress()` | the methods do not exist; the options have type `never` | `{ data: null, error: HttpError('No plugin adds "progress": …') }`, nothing is sent |
+| `.dedupe()`, `dedupe: true` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, nothing is sent |
+| a response in a format with no decoder | — | decoded by the core: `text/*`, XML, NDJSON and urlencoded as a string, anything else as an `ArrayBuffer` |
+
+`sse()` throws because it returns a stream object, not a result; its errors are thrown from the loop anyway
+([Server events](streams.md)).
+
+## How the types follow the plugins
+
+```ts
+const core = http; // Http<'json' | 'text'>
+const api = http.extend({ use: [csv, sse] }); // Http<'json' | 'text' | 'csv' | 'sse'>
+
+api.get(url).as('csv'); // HttpRequest<string[][], unknown, 'json' | 'text' | 'csv' | 'sse'>
+core.get(url).as('csv'); // does not compile
+```
+
+- `extend<P>(options: ExtendOptions<F | Installs<P[number]>, P>)` infers the tuple of plugins from `use` and returns
+  `Http<F | Installs<P[number]>>`: the features of the parent plus those of the plugins.
+- A request carries the features too: `HttpRequest<T, E, F>` is `Chained<T, E, F, false>`, an intersection of
+  `RequestBase` (always) with `RequestDedupe` when `F` has `'dedupe'` and `RequestDownload` when it has
+  `'progress'`; `BodyRequest` adds `RequestBody` and, with `'progress'`, `RequestUpload`.
+- `.as<K extends Extract<F, Format>>(format: K)` takes only installed formats.
+- `Installed<'progress', F, ProgressListener>` makes `onUploadProgress` of the options `never` without the plugin.
+
+## Adding a plugin
+
+1. Write `plugins/<name>.ts`: a `const extension: Extension` with a `name` equal to the file name, and an export
+   `export const <name>: Plugin<'<feature>'> = extension;` with JSDoc and an `@example`. A decoder goes into
+   `parsers` with a rank that puts it before every decoder that would accept its responses.
+2. A new format gets a key in `Formats` (`src/Contract/Format.ts`); a feature that is not a format goes into
+   `Feature`, and the methods and options it adds are typed with `Installed`.
+3. Add it to `plugins/all.ts`, `umd.ts`, the entries of `vite.config.ts` and the `exports` of `package.json`.
+4. Tests: the plugin's own code in `tests/Unit/`, `http.extend({ use: [plugin] })` against a local server in
+   `tests/Feature/Http/`, and the error without the plugin.
+5. Update this chapter, `formats.md` when it decodes, `README.md`/`RUADME.md`, the size table here and the
+   specification.
+
+## Where it is tested
+
+| What | Tests |
+| --- | --- |
+| `Kit` | `tests/Unit/Root/Kit/`: decoders by rank, a plugin's decoder placed by rank, a plugin installed twice, the errors of a missing format, transport and stream, `fetch` without listeners, no sharing without dedupe |
+| the types | `tests/Unit/Http/Http.extend.use.types.test.ts`: `sse()`, `.as('csv')` and the progress methods appear only with their plugin; `use: all` |
+| the core without plugins | `tests/Feature/Http/Http.core.*`: other formats as text, the errors of `sse()`, `.as()`, progress and dedupe |
+| each plugin | `tests/Feature/Http/` and `tests/Integration/Http/` for its formats and methods, the lessons in `examples/` |
+| size | `tests/Size/Http/Http.core.size.test.ts` (the core against ofetch, ky, axios), `Http.all.size.test.ts` (every plugin against ky, axios; the cost of each plugin) |

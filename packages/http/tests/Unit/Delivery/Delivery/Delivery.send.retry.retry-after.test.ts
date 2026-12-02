@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Delivery from '@Http/Delivery/Delivery';
+import FetchTransport from '@Http/Transport/FetchTransport';
 
 describe('Delivery.send should wait as long as Retry-After says', () => {
     let fetch: MockInstance;
@@ -13,10 +14,15 @@ describe('Delivery.send should wait as long as Retry-After says', () => {
     });
 
     it('when the server answers 429 with Retry-After: 2', async () => {
-        const sending = Delivery.send('https://api.example.com/users', {}, { retry: 1 });
+        const sending = Delivery.send(
+            { url: 'https://api.example.com/users', init: {} },
+            { retry: 1 },
+            new FetchTransport()
+        );
 
         await vi.advanceTimersByTimeAsync(1999);
         const before = fetch.mock.calls.length;
+
         await vi.advanceTimersByTimeAsync(1);
         await sending;
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.extend should not repeat the request', () => {
@@ -14,7 +14,7 @@ describe('Http.extend should not repeat the request', () => {
     });
 
     it('when the request turns retries off with retry(0)', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
         const api = http.extend({ retry: { limit: 2, delay: 0 } });
         const request = api.get<string>('/users').retry(0);
 

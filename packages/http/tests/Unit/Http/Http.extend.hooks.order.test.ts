@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.extend should run the hooks of the parent client first', () => {
@@ -10,7 +10,7 @@ describe('Http.extend should run the hooks of the parent client first', () => {
 
     it('when both clients have a beforeRequest hook', async () => {
         const calls: string[] = [];
-        const api = new Http(new Root<string>().add(new TextParser()))
+        const api = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]))
             .extend({ hooks: { beforeRequest: [() => void calls.push('parent')] } })
             .extend({ hooks: { beforeRequest: [() => void calls.push('child')] } });
 

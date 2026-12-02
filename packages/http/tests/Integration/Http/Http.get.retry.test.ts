@@ -14,6 +14,7 @@ describe('Http.get should get the data from a local server after it recovers', (
 
             if (hits < 3) {
                 response.writeHead(503, { 'Content-Type': 'text/plain' }).end('busy');
+
                 return;
             }
 

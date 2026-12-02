@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { binary } from '@metapraxis/jext-http/binary';
 
 describe('http should return an image as a Blob', () => {
     let server: Server;
@@ -21,7 +22,9 @@ describe('http should return an image as a Blob', () => {
     });
 
     it('when Content-Type is image/png', async () => {
-        const { data } = await http.send<Blob>(`${origin}/logo.png`);
+        const client = http.extend({ use: [binary] });
+
+        const { data } = await client.send<Blob>(`${origin}/logo.png`);
 
         expect(data).toBeInstanceOf(Blob);
         expect(data?.type).toBe('image/png');

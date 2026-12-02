@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { form } from '@metapraxis/jext-http/form';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'form.multipart'));
 
@@ -21,7 +22,7 @@ describe('Http.send should return FormData from a local server', () => {
     });
 
     it('when Content-Type is multipart/form-data', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [form] });
 
         const { data } = await http.send<FormData>(url);
 

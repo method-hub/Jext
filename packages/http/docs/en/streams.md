@@ -1,12 +1,18 @@
-# Server events: `http.sse()`
+# Streams: `http.sse()` and `http.ndjson()`
 
 [Русская версия](../ru/streams.md)
 
 `http.sse(url)` returns a stream of server events (`text/event-stream`) that is read with `for await`. It goes
 through `fetch`, not `EventSource`, so it can be a POST with a body and carry any header, which LLM APIs need
-([ADR 0009](../../adr/en/0009-server-events.md)).
+([ADR 0009](../../adr/en/0009-server-events.md)). `http.sse()` comes with the `sse` plugin
+([Plugins](plugins.md)): without it the method is not in the types, and a JavaScript call throws
+`HttpError('No plugin adds "sse": …')`.
 
 ```ts
+import { sse } from '@metapraxis/jext-http/sse';
+
+const http = base.extend({ use: [sse] });
+
 for await (const event of http.sse('/api/feed').reconnect()) {
     console.log(event.event, event.data, event.id); // data is a string
 }
@@ -40,12 +46,15 @@ adds the reconnects, the JSON and a shorter loop.
 | `src/Contract/StreamRequest.ts` | interface | The stream as the caller sees it: `method`, `headers`, `query`, `body`, `signal`, `reconnect`, `json`, and `AsyncIterable<ServerEvent<T>>` | `Http.sse()` returns it |
 | `src/Contract/StreamOptions.ts` | interface | The options object of `http.sse(url, options)`, named like the chain | `EventStream` |
 | `src/Contract/Reconnect.ts` | interface, type | `ReconnectOptions { retries?, delay? }` and `Reconnect = number \| ReconnectOptions` | `.reconnect()`, `Reconnection` |
-| `src/Contract/Streamer.ts` | interface | `stream(url, init, settings)`: whatever opens the stream; `StreamSettings { reconnect?, json? }` | `EventStream` calls it, `Http` implements it |
+| `src/Contract/Streamer.ts` | interface | `stream(url, init, settings)`: whatever opens the stream; `StreamSettings { reconnect?, json? }` | `EventStream` calls it, `Subscription` implements it |
 | `src/Contract/ServerEvent.ts` | interface | `ServerEvent<T = string> { event, data: T, id, retry }` | `SseParser`, `Http`, the caller |
-| `src/Request/EventStream.ts` | class | The stream object: lazy and immutable; `[Symbol.asyncIterator]()` builds the URL and `RequestInit` and asks the `Streamer` | `Http.sse()` |
-| `src/Http.ts` | class | `sse()` creates the `EventStream`; `stream()` opens connections, checks the answer, parses `data`, reconnects | the caller, `EventStream` |
-| `src/Delivery/Reconnection.ts` | class | The reconnect state of one loop: the last id, the wait, the count of reconnects in a row | `Http.stream()` |
-| `src/Parsers/SseParser.ts` | class | Splits the body into events (unchanged) | `Http.stream()` |
+| `src/Request/EventStream.ts` | class | The stream object: lazy and immutable; `[Symbol.asyncIterator]()` builds the URL and `RequestInit` with `StreamInit` and asks the `Streamer` | `Http.sse()` |
+| `plugins/sse.ts` | plugin | Adds `SseParser` (rank 100) and `open()`: `new EventStream(new Subscription(kernel), url, options)` | `Kit.open()` |
+| `src/Http.ts` | class | `sse()` asks `Kit.open()` for the stream; `exchange()` sends one connection through `baseUrl`, the client headers and the hooks; `failure()` builds the `HttpError` of an error status | the caller, `Subscription` |
+| `src/Contract/Kernel.ts` | interface | `exchange()` and `failure()`: what a plugin may ask of the client | `Subscription` |
+| `src/Delivery/Subscription.ts` | class | `stream()` opens connections, checks the answer, parses `data`, reconnects | `EventStream` |
+| `src/Delivery/Reconnection.ts` | class | The reconnect state of one loop: the last id, the wait, the count of reconnects in a row | `Subscription.stream()` |
+| `src/Parsers/SseParser.ts` | class | Splits the body into events (unchanged) | `Subscription.stream()` |
 
 ## Classes
 
@@ -78,6 +87,18 @@ classDiagram
 
     class Http {
         +sse(url, options) StreamRequest
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Kernel {
+        <<interface>>
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Subscription {
+        -Kernel kernel
         +stream(url, init, settings) AsyncGenerator~ServerEvent~
         -connection(stream) AsyncGenerator~ServerEvent~
         -open(url, init) Promise~Response~
@@ -105,10 +126,12 @@ classDiagram
     AsyncIterable <|-- StreamRequest
     StreamRequest <|.. EventStream
     EventStream o-- Streamer
-    Streamer <|.. Http
-    Http ..> EventStream : creates
-    Http ..> Reconnection : one per loop
-    Http ..> SseParser : reads each connection
+    Streamer <|.. Subscription
+    Kernel <|.. Http
+    Subscription o-- Kernel
+    Http ..> EventStream : sse(), through the sse plugin
+    Subscription ..> Reconnection : one per loop
+    Subscription ..> SseParser : reads each connection
     SseParser ..> ServerEvent : yields
 ```
 
@@ -118,8 +141,8 @@ classDiagram
 sequenceDiagram
     participant C as for await
     participant S as EventStream
-    participant H as Http
-    participant K as hooks
+    participant H as Subscription
+    participant K as Http.exchange: hooks
     participant F as fetch
     participant P as SseParser
     participant R as Reconnection
@@ -156,8 +179,8 @@ sequenceDiagram
    the method (`GET`, or `POST` when there is a body), the headers with `Accept: text/event-stream` unless the
    caller set `Accept`, the body encoded by `Encoder` as for `post()`, the signal. A body that cannot be encoded, or
    a GET with a body, throws `HttpError('The request could not be built')` from the first `next()`.
-2. `EventStream` hands the URL, `RequestInit` and `{ reconnect, json }` to `Http.stream()` and returns its iterator.
-3. `Http.stream()` creates one `Reconnection` for the loop and opens the first connection. Each connection gets its
+2. `EventStream` hands the URL, `RequestInit` and `{ reconnect, json }` to `Subscription.stream()` and returns its iterator.
+3. `Subscription.stream()` creates one `Reconnection` for the loop and opens the first connection. Each connection gets its
    own `AbortController`, joined with the caller's signal, and `Last-Event-ID` once the server has sent an id.
 4. The request goes through the client: `baseUrl`, the client headers, the `beforeRequest` hooks, then `fetch`, then
    the `afterResponse` hooks. `timeout`, `retry` and `dedupe` do not apply to a stream.
@@ -225,12 +248,117 @@ controller.abort(); // from anywhere: closes the connection and ends the loop wi
 | Step | What happens |
 | --- | --- |
 | 1 | `for await` starts: `EventStream` builds `POST`, `Content-Type: application/json`, `Accept: text/event-stream`, body `{"prompt":"Hi"}` |
-| 2 | `Http.stream()`: `Reconnection` with 2 reconnects in a row, delay 1000 ms |
+| 2 | `Subscription.stream()`: `Reconnection` with 2 reconnects in a row, delay 1000 ms |
 | 3 | `prepare()`: `https://api.example.com/api/chat`; `sign` adds `Authorization`; `fetch` |
 | 4 | 200 `text/event-stream`: `SseParser` yields `{ data: '{"delta":"Hel"}', id: '1' }`, `Http` parses it into `{ delta: 'Hel' }` |
 | 5 | the connection drops: `allows()` is true, `wait()` sleeps 1000 ms |
 | 6 | the second connection carries `Last-Event-ID: 1`; `sign` runs again with a fresh token |
 | 7 | the server ends the stream: the loop ends |
+
+## NDJSON: `http.ndjson()`
+
+The `ndjson` plugin adds `http.ndjson<T>(url)`: a stream of the values of an NDJSON response (`application/x-ndjson`,
+JSON Lines), one per line, given to the loop as soon as the line arrives. A long export, a log tail or the output of
+a model is read while the server writes it ([ADR 0014](../../adr/en/0014-ndjson-stream.md)). `.as('ndjson')` and the
+automatic detection still read a whole response into an array.
+
+```ts
+import { ndjson } from '@metapraxis/jext-http/ndjson';
+
+const api = http.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) {
+    table.add(log); // each line, parsed, as soon as it arrives
+}
+
+for await (const row of api.ndjson<Row>('/api/export').body({ from: '2026-01-01' }).signal(controller.signal)) {
+    rows.push(row); // a body makes it a POST
+}
+```
+
+| | `http.sse()` | `http.ndjson()` |
+| --- | --- | --- |
+| what the loop gets | `ServerEvent<T>`: `event`, `data`, `id`, `retry` | `T`: the parsed line |
+| `Accept` | `text/event-stream` | `application/x-ndjson` |
+| chain | `method`, `headers`, `query`, `body`, `signal`, `reconnect`, `json` | `method`, `headers`, `query`, `body`, `signal` |
+| a dropped connection | opened again with `Last-Event-ID` after `.reconnect()` | an `HttpError`: NDJSON has no id to resume from, so a new connection would repeat the lines |
+| `Content-Type` of the answer | must be `text/event-stream` | not checked: every line must be JSON |
+
+| File | Kind | What it does | Who uses it |
+| --- | --- | --- | --- |
+| `src/Contract/StreamRequest.ts` | interface | `NdjsonRequest<T>`: `method`, `headers`, `query`, `body`, `signal`, and `AsyncIterable<T>` | `Http.ndjson()` returns it |
+| `src/Contract/StreamOptions.ts` | type | `NdjsonOptions`: the options of `http.ndjson(url, options)`, `StreamOptions` without `reconnect` and `json` | `NdjsonStream` |
+| `src/Contract/Client.ts` | interface | `Feeding`: the `ndjson()` method; `Http<F>` has it when `F` has `'ndjson'` | the caller |
+| `src/Request/StreamInit.ts` | class | What both stream objects share: merging headers, the URL with the query, the `RequestInit` with the `Accept` of the stream, the failing iterator of a stream that cannot be built | `EventStream`, `NdjsonStream` |
+| `src/Request/NdjsonStream.ts` | class | The stream object: lazy and immutable; `[Symbol.asyncIterator]()` builds the URL and `RequestInit` and asks `Feed` | `Http.ndjson()` |
+| `src/Delivery/Feed.ts` | class | `read()` sends the request through `Kernel.exchange()`, turns an error status into the client's `HttpError`, yields the values, closes the connection in `finally` | `NdjsonStream` |
+| `src/Parsers/NdjsonParser.ts` | class | `values()` splits the body into lines as the chunks arrive and parses each one; `wrap()` still reads the whole body into an array | `Feed`, the chain |
+| `plugins/ndjson.ts` | plugin | Adds `NdjsonParser` (rank 80) and `feed()`: `new NdjsonStream(new Feed(kernel), url, options)` | `Kit.feed()` |
+
+```mermaid
+classDiagram
+    direction LR
+
+    class NdjsonRequest~T~ {
+        <<interface>>
+        +method(method) NdjsonRequest
+        +headers(headers) NdjsonRequest
+        +query(query) NdjsonRequest
+        +body(body) NdjsonRequest
+        +signal(signal) NdjsonRequest
+    }
+
+    class NdjsonStream~T~ {
+        -Feed feed
+        -string url
+        -NdjsonOptions options
+        +[Symbol.asyncIterator]() AsyncIterator
+    }
+
+    class StreamInit {
+        +headers(current, added)$ Headers
+        +target(url, options)$ string
+        +init(options, accept)$ RequestInit
+        +failed(cause)$ AsyncIterator
+    }
+
+    class Feed {
+        -Kernel kernel
+        +read(url, init) AsyncGenerator
+    }
+
+    class NdjsonParser~T~ {
+        +parse(data) boolean
+        +wrap(response) Promise~T[]~
+        +values(response) AsyncGenerator
+    }
+
+    NdjsonRequest <|.. NdjsonStream
+    NdjsonStream ..> StreamInit : builds the request
+    EventStream ..> StreamInit : builds the request
+    NdjsonStream --> Feed : read()
+    Feed --> Kernel : exchange(), failure()
+    Feed ..> NdjsonParser : values()
+```
+
+### Step by step
+
+`api.ndjson<Row>('/export').body({ from: 1 })` on `http.extend({ baseUrl: 'https://api.example.com', use: [ndjson] })`,
+and the server writes `{"id":1}\n{"id"` and then `:2}\n`:
+
+| Step | What happens |
+| --- | --- |
+| 1 | `Http.ndjson()` asks `Kit.feed()`, which calls the `feed()` of the plugin: a new `NdjsonStream`, nothing is sent |
+| 2 | `for await` starts: `StreamInit.init()` builds `POST`, `Content-Type: application/json`, `Accept: application/x-ndjson`, body `{"from":1}` |
+| 3 | `Feed.read()` joins the signal of the caller with its own and sends the request through `Kernel.exchange()`: `baseUrl`, the client headers and the hooks apply |
+| 4 | 200: `NdjsonParser.values()` decodes the first chunk; `{"id":1}` is a whole line and goes to the loop, `{"id"` waits |
+| 5 | the second chunk completes the line: `{ id: 2 }` goes to the loop |
+| 6 | the body ends: the last line, even without a line break, is parsed, and the loop ends |
+
+A line that is not JSON throws `HttpError('The NDJSON line could not be decoded')` with the status and the response;
+the lines before it have reached the loop. An error status throws the `HttpError` the client builds for it, with the
+decoded body in `data`. A dropped connection throws `HttpError('The NDJSON stream was interrupted')`. `break` and the
+signal close the connection without an error, as for `http.sse()`.
 
 ## Where it is tested
 
@@ -241,3 +369,7 @@ controller.abort(); // from anywhere: closes the connection and ends the loop wi
 | the facade | `tests/Unit/Http/Http.sse.*`: events, json, data that is not JSON, error status, not an event stream, 204, network error, interrupted, reconnect after a drop and after a network error, reconnects run out, no reconnect at the end, `break`, abort, `extend()` with hooks, hooks per connection, a hook that throws, the types |
 | `http` against a local server | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json` |
 | over the wire | `tests/Integration/Http/Http.sse` (small chunks), `Http.sse.post` (body and token), `Http.sse.reconnect` (the server drops, `Last-Event-ID`), `Http.sse.break` (the server sees the close) |
+| NDJSON: reading lines | `tests/Unit/Parsers/NdjsonParser/NdjsonParser.values.*`: a line split across chunks, CRLF and a two-byte character, the last line without a break and blank lines, no body, a line that is not JSON |
+| NDJSON: the stream object | `tests/Unit/Request/NdjsonStream/`: GET with `Accept: application/x-ndjson` and the query, immutable, GET with a body |
+| NDJSON: reading through the client | `tests/Unit/Delivery/Feed/`: the error of the status, no response, aborted by the caller; `tests/Unit/Root/Kit/Kit.feed.missing`; `tests/Unit/Http/Http.ndjson.types` (only with the plugin, no `reconnect` and `json`) |
+| NDJSON against a local server | `tests/Feature/Http/Http.ndjson.stream.*`: lines while the response arrives, POST with query and headers, error status, a broken line, a dropped connection, `break` closes the connection, abort; `Http.core.ndjson` (without the plugin); the lesson [83.ndjson.stream](../../examples/83.ndjson.stream/en.md) |

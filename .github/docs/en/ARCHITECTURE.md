@@ -30,7 +30,7 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 ├── packages/                 # npm workspaces
 │   ├── collection/           # @metapraxis/jext-collection (active)
 │   ├── http/                 # @metapraxis/jext-http (active)
-│   └── jext/                 # @metapraxis/jext, aggregator: index.ts re-exports the packages
+│   └── jext/                 # @metapraxis/jext, aggregator: index.ts re-exports the packages, plugins/ the http plugins
 ├── website/                  # documentation site built from the packages (see below)
 ├── tests/                    # cross-package tests only
 │   ├── Feature/              # packages working together
@@ -99,12 +99,15 @@ Two more mappings are not aliases of the source: `@metapraxis/jext-http` → `pa
 `packages/collection/index.ts`. They point a package name at its entry file, so the code that imports a package by
 its name, as its users do, works without a build: the lessons in `packages/http/examples` and the aggregator
 `packages/jext/index.ts`. They are declared in `tsconfig.json`, `vitest.config.ts` and the UMD build of
-`packages/jext/vite.config.ts`; the other package builds do not need them.
+`packages/jext/vite.config.ts`; the other package builds do not need them. The subpath exports of http follow the same
+rule: `@metapraxis/jext-http/<name>` → `packages/http/plugins/<name>.ts` in `tsconfig.json` and, as a regular
+expression before the other aliases, in `vitest.config.ts`, so tests and lessons import a plugin as an app does.
 
 ## Tests
 
 There are six test types ([ADR 0005](../adr/en/0005-test-taxonomy.md), [ADR 0016](../adr/en/0016-size-tests.md)), all on
-Vitest ([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Five are projects of the root `vitest.config.ts` and run in Node;
+Vitest ([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Before writing one, read the reference test of its type in
+[TESTING.md](TESTING.md). Five are projects of the root `vitest.config.ts` and run in Node;
 browser tests have their own config.
 
 | Type        | Config                                    | Looks in                                      |
@@ -277,7 +280,8 @@ flowchart LR
 - A browser without a bundler loads `index.umd.js` from unpkg or jsdelivr with a `<script>` tag. Nothing is
   installed there, and UMD has no way to load a dependency on its own, so this file bundles everything: http carries
   `fast-xml-parser`, and the aggregator carries both packages built from their source. `<script>` with
-  `@metapraxis/jext/dist/index.umd.js` alone gives the global `Jext` (`Jext.collection(...)`, `Jext.http.get(...)`).
+  `@metapraxis/jext/dist/index.umd.js` alone gives the global `Jext` (`Jext.collection(...)`, `Jext.http.get(...)`,
+  and every http plugin: `Jext.http.extend({ use: Jext.all })`).
 
 The UMD pass keeps the files of the first one (`emptyOutDir: false`) and writes no types.
 
@@ -285,14 +289,26 @@ The package builds are what npm publishes ([RELEASING.md](RELEASING.md)). Each p
 (extends the root, `include` is `index.ts` and `src`, so tests and lessons stay out) and `vite.config.ts`:
 
 - `index.ts` is the entry; `es` becomes `index.mjs` and `cjs` becomes `index.cjs`, so Node knows the format without
-  a `"type"` field, and `umd` stays `index.umd.js` with a global (`JextHttp`, `JextCollection`, `Jext`).
+  a `"type"` field, and `umd` stays `index.umd.js` with a global (`JextHttp`, `JextCollection`, `Jext`). http has
+  more entries: one per plugin (`plugins/<name>.ts` → `dist/plugins/<name>.mjs`/`.cjs`, `dist/types/plugins/`), each a
+  subpath export in `package.json`, and its UMD file is built from `umd.ts`, the core with every plugin.
+- http shortens the names of its private members in every file it builds: `tooling/PrivateNames.ts` asks the
+  TypeScript checker which `private` names no other property, key or string uses, and a plugin of its
+  `vite.config.ts` hands that one map to esbuild (`mangleProps` with `mangleCache`) for each chunk, so the core and
+  the plugins agree. `vite build --mode size` builds the same files without types, for the Size tests
+  ([http ADR 0013](../../../packages/http/adr/en/0013-private-names.md)).
 - `vite-plugin-dts` writes `dist/types/index.d.ts` with the `@Http/*` / `@Collection/*` aliases rewritten to
   relative paths.
-- Runtime dependencies stay external in `index.mjs` and `index.cjs`: `fast-xml-parser` in http
+- Runtime dependencies stay external in `index.mjs` and `index.cjs`: `fast-xml-parser` in http (an optional peer
+  dependency of its xml plugin)
   ([ADR 0004](../adr/en/0004-no-runtime-dependencies.md)), both packages in jext; `index.umd.js` bundles them. The
   aggregator's tsconfig clears `paths`, so its types point at the published packages, not at their sources; that is
-  why it builds last. Its UMD pass maps the package names and the `@Http/*` / `@Collection/*` aliases to the sources
-  instead.
+  why it builds last. Its UMD pass maps the package names, the plugin subpaths and the `@Http/*` / `@Collection/*`
+  aliases to the sources instead.
+- The aggregator re-exports the http plugins under its own name: `plugins/<name>.ts` is one line,
+  `export { csv } from '@metapraxis/jext-http/csv'`, built into `dist/plugins/<name>.mjs`/`.cjs` and exported as
+  `@metapraxis/jext/<name>`. The plugin stays external, so an app that imports `@metapraxis/jext/csv` and
+  `@metapraxis/jext-http/csv` gets the same object once. `umd.ts` is the entry of its UMD file, like in http.
 
 ## What runs automatically
 
@@ -336,6 +352,28 @@ carry them to JavaScript users together with the types. The API reference of the
 Types are never written in braces (`@param {string} url`): TypeScript already has them in the signature, and braces
 go stale when a type is renamed. A public method gets `@deprecated <replacement>` before it is removed and, after
 1.0.0, `@since <version>` when it is added.
+
+Tags go in one order: `@summary`, `@description`, `@template`, `@param`, `@returns`, `@throws`, `@deprecated`,
+`@since`, `@example`, `@see`; ESLint checks it (`jsdoc/sort-tags`). A function or method with its own tests closes the
+block with `@see` and the folder of those tests, a plain path from the package root:
+
+```ts
+/**
+ * @summary Splits an array into chunks of `size` elements.
+ *
+ * @param array - The array to split.
+ * @param size - The length of every chunk but the last.
+ * @returns The chunks.
+ *
+ * @example
+ * chunk([1, 2, 3], 2); // [[1, 2], [3]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/chunk
+ */
+```
+
+The path is plain text, not `{@link}`: editors resolve links in JSDoc badly, and a path is still readable on hover.
+`npm run docs:check` fails when the folder does not exist, so a moved test folder cannot leave a dead path behind.
 
 ```ts
 /**

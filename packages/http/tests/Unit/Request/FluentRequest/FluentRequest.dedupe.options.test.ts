@@ -21,6 +21,7 @@ describe('FluentRequest.dedupe should give the same options as the dedupe option
         await new FluentRequest<string>(sender, { ...target, options: { dedupe: true } });
 
         const [[, , fromChain], [, , fromOptions]] = send.mock.calls;
+
         expect(fromOptions).toEqual(fromChain);
     });
 });

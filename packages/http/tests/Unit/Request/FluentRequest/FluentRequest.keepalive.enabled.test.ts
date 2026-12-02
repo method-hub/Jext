@@ -22,6 +22,7 @@ describe('FluentRequest.keepalive should keep the request alive', () => {
         await request.keepalive();
 
         const [[, init]] = send.mock.calls;
+
         expect(init.keepalive).toBe(true);
     });
 });

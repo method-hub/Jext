@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
+import { progress } from '@metapraxis/jext-http/progress';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.get should not share a request', () => {
@@ -13,7 +15,7 @@ describe('Http.get should not share a request', () => {
     });
 
     it('when one of the requests has a download listener', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [dedupe, progress] });
 
         await Promise.all([
             http.get<string>('https://api.example.com/file').dedupe(),

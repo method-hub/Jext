@@ -23,6 +23,7 @@ describe('FluentRequest.retry should pass the retries to the sender', () => {
         await request.retry(retry);
 
         const [[, , options]] = send.mock.calls;
+
         expect(options.retry).toEqual(retry);
     });
 });

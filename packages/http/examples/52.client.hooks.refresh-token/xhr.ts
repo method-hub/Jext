@@ -11,11 +11,14 @@ let token = 'expired-token';
 function send(method: string, path: string, body?: URLSearchParams): Promise<XMLHttpRequest> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
+
         xhr.open(method, `${API}${path}`);
         xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
         if (body) {
             xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
         }
+
         xhr.responseType = 'json';
         xhr.onload = () => resolve(xhr);
         xhr.onerror = () => reject(new Error('Network error'));
@@ -28,6 +31,7 @@ async function api<T>(path: string): Promise<T> {
 
     if (xhr.status === 401) {
         const login = await send('POST', '/login', new URLSearchParams({ username: 'alice', password: 'wonderland' }));
+
         ({ token } = login.response as { token: string });
         xhr = await send('GET', path);
     }

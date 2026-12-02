@@ -11,6 +11,7 @@ describe('Reconnection.wait should wait 1000 ms', () => {
         void reconnection.wait(null).then(listener);
         await vi.advanceTimersByTimeAsync(999);
         const early = listener.mock.calls.length;
+
         await vi.advanceTimersByTimeAsync(1);
 
         expect(early).toBe(0);

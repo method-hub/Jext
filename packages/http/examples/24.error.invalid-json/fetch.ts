@@ -5,6 +5,7 @@ export default async function run(): Promise<boolean> {
 
     try {
         await response.json();
+
         return false;
     } catch (error) {
         return (error as Error).name === 'SyntaxError';

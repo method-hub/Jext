@@ -8,11 +8,14 @@ import type { ArrayCallback } from '../arrayTypes';
  */
 export const minBy = <T>(array: readonly T[], selector: ArrayCallback<T, number>) => {
     let best: { item: T; key: number } | undefined;
+
     array.forEach((item, index) => {
         const key = selector(item, index, array);
+
         if (!Number.isNaN(key) && (!best || key < best.key)) {
             best = { item, key };
         }
     });
+
     return best?.item;
 };

@@ -19,8 +19,13 @@ export default class Root<T> extends Hub<T> implements Chain<T> {
         const contentType = (response.headers?.get('content-type') || '').toLowerCase();
         const disposition = (response.headers?.get('content-disposition') || '').toLowerCase();
 
+        const data = { response, contentType, disposition };
+
         for (const parser of this.parsers.values()) {
-            if (await parser.parse({ response, contentType, disposition })) {
+            const accepted = parser.parse(data);
+
+            // A decoder that answers at once is not awaited: each await is one more turn of the microtask queue
+            if (accepted === true || (accepted !== false && (await accepted))) {
                 return parser.wrap(response);
             }
         }

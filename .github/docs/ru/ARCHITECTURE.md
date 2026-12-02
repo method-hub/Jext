@@ -30,7 +30,7 @@
 ├── packages/                 # npm workspaces
 │   ├── collection/           # @metapraxis/jext-collection (активный)
 │   ├── http/                 # @metapraxis/jext-http (активный)
-│   └── jext/                 # @metapraxis/jext, агрегатор: index.ts реэкспортирует пакеты
+│   └── jext/                 # @metapraxis/jext, агрегатор: index.ts реэкспортирует пакеты, plugins/ плагины http
 ├── website/                  # сайт документации, собранный из пакетов (см. ниже)
 ├── tests/                    # только межпакетные тесты
 │   ├── Feature/              # пакеты вместе
@@ -97,12 +97,15 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 `@metapraxis/jext-collection` → `packages/collection/index.ts`. Они ведут имя пакета к его входному файлу, поэтому код, который
 импортирует пакет по имени, как его пользователи, работает без сборки: уроки в `packages/http/examples` и агрегатор
 `packages/jext/index.ts`. Они объявлены в `tsconfig.json`, `vitest.config.ts` и UMD-сборке
-`packages/jext/vite.config.ts`; остальным сборкам пакетов они не нужны.
+`packages/jext/vite.config.ts`; остальным сборкам пакетов они не нужны. Subpath-экспорты http устроены так же:
+`@metapraxis/jext-http/<name>` → `packages/http/plugins/<name>.ts` в `tsconfig.json` и, регулярным выражением перед
+остальными алиасами, в `vitest.config.ts`, поэтому тесты и уроки импортируют плагин так же, как приложение.
 
 ## Тесты
 
 Видов тестов шесть ([ADR 0005](../adr/ru/0005-test-taxonomy.md), [ADR 0016](../adr/ru/0016-size-tests.md)), все на
-Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Пять из них — проекты корневого `vitest.config.ts`, они идут в Node;
+Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Перед тем как писать тест, прочитайте эталон его типа в
+[TESTING.md](TESTING.md). Пять из них — проекты корневого `vitest.config.ts`, они идут в Node;
 у браузерных тестов свой конфиг.
 
 | Вид         | Конфиг                                    | Где ищет                                      |
@@ -275,7 +278,7 @@ flowchart LR
 - Браузер без сборщика подключает `index.umd.js` с unpkg или jsdelivr тегом `<script>`. Там ничего не установлено, а
   UMD сам загрузить зависимость не умеет, поэтому этот файл содержит всё: http несёт `fast-xml-parser`, а агрегатор —
   оба пакета, собранные из исходников. Один `<script>` с `@metapraxis/jext/dist/index.umd.js` даёт глобальный `Jext`
-  (`Jext.collection(...)`, `Jext.http.get(...)`).
+  (`Jext.collection(...)`, `Jext.http.get(...)` и все плагины http: `Jext.http.extend({ use: Jext.all })`).
 
 UMD-проход сохраняет файлы первого (`emptyOutDir: false`) и типы не пишет.
 
@@ -284,13 +287,26 @@ UMD-проход сохраняет файлы первого (`emptyOutDir: fal
 `vite.config.ts`:
 
 - точка входа — `index.ts`; `es` становится `index.mjs`, а `cjs` — `index.cjs`, так что Node понимает формат без поля
-  `"type"`, а `umd` остаётся `index.umd.js` с глобальным именем (`JextHttp`, `JextCollection`, `Jext`).
+  `"type"`, а `umd` остаётся `index.umd.js` с глобальным именем (`JextHttp`, `JextCollection`, `Jext`). У http
+  входов больше: по одному на плагин (`plugins/<name>.ts` → `dist/plugins/<name>.mjs`/`.cjs`, `dist/types/plugins/`),
+  каждый это subpath-экспорт в `package.json`, а его UMD-файл собирается из `umd.ts`, ядра со всеми плагинами.
+- http сокращает имена своих приватных членов во всех собранных файлах: `tooling/PrivateNames.ts` спрашивает у
+  проверки типов TypeScript, какие имена `private` не использует ни одно другое свойство, ключ или строка, а плагин
+  его `vite.config.ts` передаёт эту одну карту esbuild (`mangleProps` с `mangleCache`) для каждого чанка, так что ядро
+  и плагины согласны. `vite build --mode size` собирает те же файлы без типов, для Size-тестов
+  ([http ADR 0013](../../../packages/http/adr/ru/0013-private-names.md)).
 - `vite-plugin-dts` пишет `dist/types/index.d.ts`, заменяя алиасы `@Http/*` / `@Collection/*` относительными путями.
-- Зависимости времени выполнения остаются внешними в `index.mjs` и `index.cjs`: `fast-xml-parser` в http
+- Зависимости времени выполнения остаются внешними в `index.mjs` и `index.cjs`: `fast-xml-parser` в http (необязательная
+  peer-зависимость его плагина xml)
   ([ADR 0004](../adr/ru/0004-no-runtime-dependencies.md)), оба пакета в jext; `index.umd.js` содержит их внутри.
   tsconfig агрегатора очищает `paths`, так что его типы указывают на опубликованные пакеты, а не на их исходники;
-  поэтому он собирается последним. Его UMD-проход, наоборот, ведёт имена пакетов и алиасы `@Http/*` / `@Collection/*`
-  к исходникам.
+  поэтому он собирается последним. Его UMD-проход, наоборот, ведёт имена пакетов, подпути плагинов и алиасы
+  `@Http/*` / `@Collection/*` к исходникам.
+- Агрегатор реэкспортирует плагины http под своим именем: `plugins/<name>.ts` — одна строка,
+  `export { csv } from '@metapraxis/jext-http/csv'`, она собирается в `dist/plugins/<name>.mjs`/`.cjs` и
+  экспортируется как `@metapraxis/jext/<name>`. Плагин остаётся внешним, поэтому приложение, которое импортирует и
+  `@metapraxis/jext/csv`, и `@metapraxis/jext-http/csv`, получает один и тот же объект один раз. `umd.ts` — вход его
+  UMD-файла, как в http.
 
 ## Что запускается автоматически
 
@@ -334,6 +350,28 @@ flowchart LR
 Типы в фигурных скобках не пишем (`@param {string} url`): в TypeScript они уже есть в сигнатуре, а скобки
 устаревают при переименовании типа. Публичный метод перед удалением получает `@deprecated <чем заменить>`, а после
 1.0.0 новый метод получает `@since <версия>`.
+
+Теги идут в одном порядке: `@summary`, `@description`, `@template`, `@param`, `@returns`, `@throws`, `@deprecated`,
+`@since`, `@example`, `@see`; его проверяет ESLint (`jsdoc/sort-tags`). Функция или метод со своими тестами закрывает
+блок тегом `@see` с папкой этих тестов, простым путём от корня пакета:
+
+```ts
+/**
+ * @summary Splits an array into chunks of `size` elements.
+ *
+ * @param array - The array to split.
+ * @param size - The length of every chunk but the last.
+ * @returns The chunks.
+ *
+ * @example
+ * chunk([1, 2, 3], 2); // [[1, 2], [3]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/chunk
+ */
+```
+
+Путь — простой текст, а не `{@link}`: редакторы плохо разрешают ссылки в JSDoc, а путь читается и в подсказке.
+`npm run docs:check` падает, если папки нет, поэтому перенесённые тесты не оставят мёртвый путь.
 
 ```ts
 /**

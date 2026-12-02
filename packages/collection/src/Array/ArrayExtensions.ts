@@ -56,6 +56,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      */
     public after(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
         const index = anchorIndex(this.value, anchor);
+
         return this.edit((target) => {
             if (index !== -1) {
                 target.splice(index + 1, 0, ...flattenInsert(items));
@@ -73,6 +74,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      */
     public before(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
         const index = anchorIndex(this.value, anchor);
+
         return this.edit((target) => {
             if (index !== -1) {
                 target.splice(index, 0, ...flattenInsert(items));
@@ -493,6 +495,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      */
     public splitAt(index: number): [ArrayExtensions<T>, ArrayExtensions<T>] {
         const [left, right] = extensions.splitAt(this.value, index);
+
         return [this.wrap(left), this.wrap(right)];
     }
 
@@ -647,6 +650,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      */
     public partition(predicate: ArrayCallback<T, boolean>): [Value<T[]>, Value<T[]>] {
         const [kept, rest] = extensions.partition(this.value, predicate);
+
         return [this.wrap(kept), this.wrap(rest)];
     }
 

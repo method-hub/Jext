@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { html } from '@metapraxis/jext-http/html';
 
 describe('http should decode the error body into error.data', () => {
     let server: Server;
@@ -26,7 +27,9 @@ describe('http should decode the error body into error.data', () => {
     });
 
     it('when the server answers 500 with an HTML page', async () => {
-        const { error } = await http.send<unknown, Document>(`${origin}/users`);
+        const client = http.extend({ use: [html] });
+
+        const { error } = await client.send<unknown, Document>(`${origin}/users`);
 
         expect(error?.status).toBe(500);
         expect(error?.data?.querySelector('h1')?.textContent).toBe('Internal Server Error');

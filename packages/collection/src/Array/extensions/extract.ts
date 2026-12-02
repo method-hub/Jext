@@ -10,5 +10,6 @@ export const extract = <T>(array: readonly T[], ...items: (ArrayLeaf<T> | readon
     const selected = new Set<ArrayLeaf<T>>(
         items.flatMap((item) => (Array.isArray(item) ? (item as ArrayLeaf<T>[]) : [item as ArrayLeaf<T>]))
     );
+
     return (array.flat(Infinity) as ArrayLeaf<T>[]).filter((value) => selected.has(value));
 };

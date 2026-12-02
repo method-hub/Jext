@@ -8,17 +8,22 @@ export const same = (array: readonly unknown[], other: readonly unknown[]): bool
     if (array === other) {
         return true;
     }
+
     if (array.length !== other.length) {
         return false;
     }
+
     for (let index = 0; index < array.length; index += 1) {
         const present = Object.prototype.hasOwnProperty.call(array, index);
+
         if (present !== Object.prototype.hasOwnProperty.call(other, index)) {
             return false;
         }
+
         if (present && array[index] !== other[index] && !Object.is(array[index], other[index])) {
             return false;
         }
     }
+
     return true;
 };

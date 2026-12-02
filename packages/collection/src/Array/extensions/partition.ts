@@ -14,6 +14,7 @@ export const partition = <T>(array: readonly T[], predicate: ArrayCallback<T, bo
     array.reduce<[T[], T[]]>(
         (acc, item, index) => {
             acc[predicate(item, index, array) ? 0 : 1].push(item);
+
             return acc;
         },
         [[], []]

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import JsonParser from '@Http/Parsers/JsonParser';
 import HttpError from '@Http/Error/HttpError';
 
@@ -12,7 +12,7 @@ describe('Http.send should return an HttpError with the decoding error as cause'
     });
 
     it('when a 2xx body cannot be decoded', async () => {
-        const http = new Http(new Root<{ id: number }>().add(new JsonParser<{ id: number }>()));
+        const http = new Http(new Kit([{ decoder: new JsonParser<{ id: number }>(), rank: 0 }]));
 
         const { data, error } = await http.send<{ id: number }>('https://api.example.com/data');
 

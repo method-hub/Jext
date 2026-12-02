@@ -28,6 +28,7 @@ describe('EventStream should ask the streamer to reconnect', () => {
         }
 
         const [[, , settings]] = stream.mock.calls;
+
         expect(settings.reconnect).toEqual(expected);
     });
 });

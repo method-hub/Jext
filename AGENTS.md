@@ -13,7 +13,7 @@ with no runtime dependencies unless an ADR allows one.
 | --------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
 | `packages/collection` | active     | `collection(value)` wraps a value into a typed chainable object (Array, String, Number, Object, Set, Map) |
 | `packages/http`       | active     | HTTP client: `http.send(url)` fetches and parses the response by Content-Type                   |
-| `packages/jext`       | active     | Aggregator: `index.ts` re-exports `collection` and everything `http` exports                   |
+| `packages/jext`       | active     | Aggregator: `index.ts` re-exports `collection` and everything `http` exports; `plugins/` re-exports the http plugins as `@metapraxis/jext/<name>` |
 | `website`             | tooling    | Documentation site (VitePress + TypeDoc) built from the packages; not published to npm         |
 
 Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008).
@@ -134,6 +134,11 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
   interface property gets a one-line `/** … */`. No types in braces: the TypeScript signature is the type, and
   `.d.ts` carries it to JavaScript users too. A member that implements a documented interface member may use
   `/** @inheritDoc */` instead.
+- The order of tags: `@summary`, `@description`, `@template`, `@param`, `@returns`, `@throws`, `@deprecated`,
+  `@since`, `@example`, `@see` (ESLint `jsdoc/sort-tags`). `@example` shows the result in a comment
+  (`chunk([1, 2, 3], 2); // [[1, 2], [3]]`). A function or method with its own tests ends with
+  `@see tests/<Type>/<…>/<subject>`: the folder of its tests, a plain path from the package root (not `{@link}`:
+  editors resolve it badly). `npm run docs:check` fails when that folder does not exist.
 - Public API means everything exported from `packages/<pkg>/index.ts`, plus the methods of the interfaces it
   returns (for http: `http`, `Http`, `HttpError`, `ValidationError`, `HttpRequest`, `BodyRequest`,
   `StreamRequest`). Public API also needs `@example`: a short call of 1–5 lines that would compile. Internal
@@ -160,7 +165,49 @@ Before touching a package, read in this order: its `AGENTS.md`; `spec/en/` (what
 area you change); `docs/en/README.md` and the chapter you change (how it is built); `adr/en/` (why, when you change a decision);
 `README.md` and `examples/` (how people use it).
 
+## Code style
+
+ESLint (`@stylistic/padding-line-between-statements`) and Prettier format the lines; `npm run lint:fix` and the
+pre-commit hook fix them. What a linter cannot see is up to you.
+
+- A blank line before and after every block statement (`if`, `for`, `while`, `switch`, `try`) and before `return`,
+  unless it is the first or the last line of its block; a blank line after a group of `const`/`let`. ESLint.
+- A function reads in steps: prepare the values, compute, return. Steps are separated by a blank line; lines that
+  belong to one step stay together.
+- A long condition or a long expression in `return` is split into named constants that say what each part means.
+  When a part is expensive and the answer may already be known, return early instead of computing it.
+
+Bad: one block, one `return` that does everything.
+
+```ts
+function sameProperties(left: object, right: object): boolean {
+    const keys = Reflect.ownKeys(left).filter((key) => Object.hasOwn(left, key));
+    const other = Reflect.ownKeys(right).filter((key) => Object.hasOwn(right, key));
+    return keys.length === other.length && keys.every((key) => Object.hasOwn(right, key) && compare(left, right, key));
+}
+```
+
+Good: prepare, return early when the cheap check already answers, then the named result.
+
+```ts
+function sameProperties(left: object, right: object): boolean {
+    const keys = Reflect.ownKeys(left).filter((key) => Object.hasOwn(left, key));
+    const otherKeys = Reflect.ownKeys(right).filter((key) => Object.hasOwn(right, key));
+
+    if (keys.length !== otherKeys.length) {
+        return false;
+    }
+
+    const sameValues = keys.every((key) => Object.hasOwn(right, key) && compare(left, right, key));
+
+    return sameValues;
+}
+```
+
 ## Tests
+
+**Before writing a test, read the reference tests in `.github/docs/en/TESTING.md`** (one per test type, with what
+to copy from each) and write yours the same way.
 
 Types (ADR 0005, ADR 0014, ADR 0016): **unit** checks one function or class with everything else stubbed. **Integration**
 checks a module against something outside the code: for http, real requests to a local `node:http` server started in

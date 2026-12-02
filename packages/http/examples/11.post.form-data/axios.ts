@@ -9,6 +9,7 @@ interface Feedback {
 export default async function run(): Promise<Feedback> {
     try {
         const form = new FormData();
+
         form.append('name', 'Eve Laurent');
         form.append('message', 'The lessons helped a lot!');
         const { data } = await axios.post<Feedback>(`${API}/feedback`, form);

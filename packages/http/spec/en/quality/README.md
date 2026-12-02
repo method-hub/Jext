@@ -7,9 +7,9 @@ Requirements that are not one feature: how small and fast the package is and whe
 
 | Id | Requirement | Level | Status |
 | --- | --- | --- | --- |
-| [HTTP-NFR-01](HTTP-NFR-01.md) | The smallest core | `MUST` | `planned` |
-| [HTTP-NFR-02](HTTP-NFR-02.md) | Plugins in subpath exports | `MUST` | `planned` |
-| [HTTP-NFR-03](HTTP-NFR-03.md) | Per-request overhead | `SHOULD` | `planned` |
+| [HTTP-NFR-01](HTTP-NFR-01.md) | The smallest core | `MUST` | `done` |
+| [HTTP-NFR-02](HTTP-NFR-02.md) | Plugins in subpath exports | `MUST` | `done` |
+| [HTTP-NFR-03](HTTP-NFR-03.md) | Per-request overhead | `SHOULD` | `done` |
 | [HTTP-NFR-04](HTTP-NFR-04.md) | Lessons for every behaviour | `MUST` | `done` |
 | [HTTP-NFR-05](HTTP-NFR-05.md) | Browsers and Node | `MUST` | `done` |
 | [HTTP-NFR-06](HTTP-NFR-06.md) | Build formats | `MUST` | `done` |

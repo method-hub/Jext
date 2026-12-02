@@ -13,6 +13,7 @@ export const sortBy = <T>(
     direction: 'asc' | 'desc' = 'asc'
 ) => {
     const sign = direction === 'asc' ? 1 : -1;
+
     return array
         .map((item, index) => ({ item, key: selector(item, index, array) }))
         .sort(({ key: left }, { key: right }) => sign * (left < right ? -1 : Number(left > right)))

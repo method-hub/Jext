@@ -48,11 +48,14 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
     protected edit(change: (array: T[]) => void): ArrayExtensions<T> {
         if (this.inPlace) {
             change(this.value);
+
             return this.self();
         }
 
         const copy = this.value.slice();
+
         change(copy);
+
         return this.wrap(copy);
     }
 

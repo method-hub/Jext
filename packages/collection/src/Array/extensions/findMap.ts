@@ -11,10 +11,13 @@ export const findMap = <T, R>(array: readonly T[], selector: ArrayCallback<T, R 
         if (!(index in array)) {
             continue;
         }
+
         const result = selector(array[index], index, array);
+
         if (typeof result !== 'undefined') {
             return result;
         }
     }
+
     return void 0;
 };

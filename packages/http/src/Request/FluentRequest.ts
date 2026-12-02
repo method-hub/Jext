@@ -48,6 +48,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     /** @inheritDoc */
     public headers(headers: HeadersInit): FluentRequest<T, E> {
         const merged = new Headers(this.target.options.headers);
+
         new Headers(headers).forEach((value, name) => merged.set(name, value));
 
         return this.with({ headers: merged });
@@ -135,20 +136,13 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      */
     private dispatch(): Promise<Result<T, E>> {
         try {
-            const {
-                as: format,
-                schema,
-                timeout,
-                retry,
-                dedupe,
-                onUploadProgress,
-                onDownloadProgress,
-            } = this.target.options;
-            const options = { format, schema, timeout, retry, dedupe, onUploadProgress, onDownloadProgress };
+            // The settings that went into the URL and RequestInit go along too: the sender reads only its own
+            const { as: format, ...options } = this.target.options;
 
-            return this.sender.send<T, E>(this.url(), this.init(), options);
+            return this.sender.send<T, E>(this.url(), this.init(), { ...options, format });
         } catch (cause: unknown) {
             const failure = { status: 0, response: null, data: null, cause };
+
             return Promise.resolve({ data: null, error: new HttpError<E>('The request could not be built', failure) });
         }
     }
@@ -183,13 +177,25 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      */
     private init(): RequestInit {
         const { method, options } = this.target;
-        const headers = new Headers(options.headers);
         const { body, contentType } = Encoder.encode(options.body ?? null);
+        const init: RequestInit = {
+            method,
+            body,
+            signal: options.signal ?? null,
+            keepalive: options.keepalive ?? false,
+        };
 
-        if (contentType && !headers.has('Content-Type')) {
-            headers.set('Content-Type', contentType);
+        // Headers are built only when there are any: a request without them skips the cost of a Headers object
+        if (options.headers || contentType) {
+            const headers = new Headers(options.headers);
+
+            if (contentType && !headers.has('Content-Type')) {
+                headers.set('Content-Type', contentType);
+            }
+
+            init.headers = headers;
         }
 
-        return { method, headers, body, signal: options.signal ?? null, keepalive: options.keepalive ?? false };
+        return init;
     }
 }

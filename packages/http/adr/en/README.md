@@ -17,3 +17,7 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0009](0009-server-events.md) | `http.sse()` returns a stream object read with `for await`, reconnects on a drop, `data` is a string | accepted |
 | [0010](0010-hooks-and-dedupe.md) | Client hooks around every request, `dedupe` shares identical GET and HEAD requests in flight | accepted |
 | [0011](0011-lessons-compare-tools.md) | Lessons compare jext with fetch, XMLHttpRequest, axios, ky and ofetch against a lesson server | accepted |
+| [0012](0012-plugins.md) | A core of JSON and text, everything else in plugins installed with `extend({ use })` | accepted |
+| [0013](0013-private-names.md) | The build shortens private member names, the Size tests measure the built package | accepted |
+| [0014](0014-ndjson-stream.md) | `http.ndjson()` reads NDJSON line by line, without reconnects | accepted |
+| [0015](0015-request-fast-path.md) | A fast path for plain requests, paid for with 70 bytes of the core | accepted |

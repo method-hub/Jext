@@ -5,8 +5,10 @@
  */
 export const min = (array: readonly number[]): number => {
     let result = Infinity;
+
     for (const value of array) {
         result = Math.min(result, value);
     }
+
     return result;
 };

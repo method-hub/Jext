@@ -24,6 +24,7 @@ describe('FluentRequest.signal should pass the signal to the sender', () => {
         await request.signal(controller.signal);
 
         const [[, init]] = send.mock.calls;
+
         expect(init.signal).toBe(controller.signal);
     });
 });

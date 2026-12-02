@@ -5,6 +5,7 @@ describe('equal should distinguish differently linked cycles', () => {
     it('when one array refers to itself and the other to a nested cycle', () => {
         const left: unknown[] = [];
         const nested: unknown[] = [];
+
         left.push(left);
         nested.push(nested);
         const right = [nested];

@@ -9,6 +9,8 @@
 
 ## В чём разница
 
+- **jext** ставит на свой клиент плагин `ndjson`, `http.extend({ use: [ndjson] })` из `@metapraxis/jext-http/ndjson`:
+  ядро читает JSON и текст, а без него строки приходят одной строкой.
 - **jext** разбирает `application/x-ndjson` (и `application/jsonl`) построчно и пропускает пустые строки.
 - **fetch**, **XMLHttpRequest**, **axios**, **ky** и **ofetch** читают тело как текст, делят его по переносам строк и
   вызывают `JSON.parse` для каждой строки.

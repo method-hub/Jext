@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 
 /**
@@ -30,11 +31,12 @@ describe('Http.sse should throw an HttpError after the events received', () => {
     });
 
     it('when the connection drops and reconnect is off', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
         const received: string[] = [];
 
         const loop = async (): Promise<void> => {
             const events = http.sse('https://api.example.com/events');
+
             for await (const event of events) {
                 received.push(event.data);
             }

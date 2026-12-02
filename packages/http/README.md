@@ -2,8 +2,9 @@
 
 [Русская версия](RUADME.md)
 
-HTTP client that fetches a resource and returns it already parsed by Content-Type: JSON, XML, HTML, forms, CSV,
-NDJSON, Server-Sent Events, media and binary data.
+HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.9 KB min + gzip,
+smaller than ofetch, ky and axios) reads JSON and text and has retries, timeouts and hooks; XML, HTML, forms, CSV,
+NDJSON, files, Server-Sent Events, progress and dedupe are plugins you install when you need them.
 
 ```ts
 import { http } from '@metapraxis/jext-http';
@@ -25,11 +26,37 @@ await http.get('/api/users').query({ page: 2, tags: ['a', 'b'] }).headers({ Auth
 await http.get('/api/users', { query: { page: 2 } }); // the same settings as an options object
 ```
 
+Plugins come from subpath exports, so a bundler keeps only those you import. The client they are installed on gets
+their formats and methods, in the types too:
+
+```ts
+import { csv } from '@metapraxis/jext-http/csv';
+import { sse } from '@metapraxis/jext-http/sse';
+import { all } from '@metapraxis/jext-http/all'; // every plugin
+
+const api = http.extend({ use: [csv, sse] });
+
+await api.get<string[][]>('/report.csv'); // rows; without the plugin the body comes back as a string
+api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript gets an HttpError naming the plugin
+```
+
+| Plugin | Adds |
+| --- | --- |
+| `csv` | `text/csv` and `text/tab-separated-values` as `string[][]`, `.as('csv')` |
+| `xml` | XML as an object through `fast-xml-parser` (an optional peer dependency: install it), `.as('xml')` |
+| `html` | `text/html` as a `Document`, `.as('html')` |
+| `ndjson` | `http.ndjson()`: the lines of NDJSON while they arrive; `application/x-ndjson` and JSON Lines as an array, `.as('ndjson')` |
+| `form` | `multipart/form-data` as `FormData`, `application/x-www-form-urlencoded` as `URLSearchParams` |
+| `binary` | files and media as `Blob`, `application/octet-stream` as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` |
+| `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
+| `progress` | `.onUploadProgress()` and `.onDownloadProgress()` |
+| `dedupe` | `.dedupe()` and `dedupe: true` |
+
 The format comes from Content-Type unless you choose it, and any Standard Schema (Zod, Valibot, ArkType…) checks
 the data and gives it a type:
 
 ```ts
-const { data: rows } = await http.get('/report').as('csv'); // string[][], even if sent as text/plain
+const { data: rows } = await api.get('/report').as('csv'); // string[][], even if sent as text/plain (csv plugin)
 const { data: user, error } = await http.get('/api/users/1').schema(User); // typed by the schema
 // error instanceof ValidationError → error.issues lists what did not match
 ```
@@ -42,16 +69,19 @@ const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Auth
 await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; repeats a 503 or a dropped connection
 ```
 
-Progress of an upload (through `XMLHttpRequest`, in every browser) and of a download:
+Progress of an upload (through `XMLHttpRequest`, in every browser) and of a download, with the `progress` plugin:
 
 ```ts
+const http = base.extend({ use: [progress] });
+
 await http.post('/api/files').body(file).onUploadProgress(({ loaded, total, percent }) => render(percent));
 await http.get('/api/report.csv').onDownloadProgress(({ loaded }) => show(loaded)); // no Content-Length: no total
 ```
 
-Server-Sent Events with reconnects, also as a POST with a token, which `EventSource` cannot do:
+Server-Sent Events with reconnects, also as a POST with a token, which `EventSource` cannot do (`sse` plugin):
 
 ```ts
+const http = base.extend({ use: [sse] });
 const chat = http.sse('/api/chat').headers({ Authorization: `Bearer ${token}` }).body({ prompt }).json<Delta>();
 
 for await (const { data } of chat) {
@@ -61,7 +91,17 @@ for await (const { data } of chat) {
 for await (const event of http.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID on reconnect
 ```
 
-Hooks around every request of a client, and one network request for identical requests sent at the same moment:
+NDJSON read line by line while the server writes it: a log tail, a long export, the output of a model (`ndjson`
+plugin):
+
+```ts
+const api = base.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // each line, parsed, as soon as it arrives
+```
+
+Hooks around every request of a client, and one network request for identical requests sent at the same moment
+(`dedupe` plugin):
 
 ```ts
 const sign: BeforeRequest = async ({ url, init }) => {
@@ -69,12 +109,22 @@ const sign: BeforeRequest = async ({ url, init }) => {
     headers.set('Authorization', `Bearer ${await auth.token()}`);
     return { url, init: { ...init, headers } };
 };
-const api = http.extend({ dedupe: true, hooks: { beforeRequest: [sign] } });
+const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
 
 await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 ```
 
-- How it works and what each content type returns: [docs/en/](docs/en/README.md)
+## Size and speed
+
+The core is 3.94 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (22.04); with every plugin it is
+7.46 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+
+A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
+large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).
+
+## Read more
+
+- How it works, the plugins and what each content type returns: [docs/en/](docs/en/README.md)
   ([по-русски](docs/ru/README.md))
 - Lessons, each next to fetch, XMLHttpRequest, axios, ky and ofetch: [examples/](examples/README.md)
 - What the package must do: [spec/](spec/en/README.md)

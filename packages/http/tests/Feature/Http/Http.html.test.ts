@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { html } from '@metapraxis/jext-http/html';
 
 describe('http should return a Document', () => {
     let server: Server;
@@ -25,7 +26,9 @@ describe('http should return a Document', () => {
     });
 
     it('when Content-Type is text/html', async () => {
-        const { data } = await http.send<Document>(`${origin}/page`);
+        const client = http.extend({ use: [html] });
+
+        const { data } = await client.send<Document>(`${origin}/page`);
 
         expect(data?.querySelector('p')?.textContent).toBe('Hello');
     });

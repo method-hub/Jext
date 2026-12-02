@@ -27,7 +27,9 @@ const api = ky.create({
                     .post(`${API}/login`, { body: new URLSearchParams({ username: 'alice', password: 'wonderland' }) })
                     .json<{ token: string }>());
                 const headers = new Headers(request.headers);
+
                 headers.set('Authorization', `Bearer ${token}`);
+
                 return ky.retry({ request: new Request(request, { headers }) });
             },
         ],

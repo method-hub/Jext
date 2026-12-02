@@ -25,6 +25,7 @@ describe('FluentRequest.dedupe should leave the original request without dedupe'
         await request;
 
         const [[, , options]] = send.mock.calls;
+
         expect(linked).not.toBe(request);
         expect(options.dedupe).toBeUndefined();
     });

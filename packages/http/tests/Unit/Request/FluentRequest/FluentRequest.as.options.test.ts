@@ -25,6 +25,7 @@ describe('FluentRequest should pass the same format and schema from options as f
         await new FluentRequest<unknown>(sender, { ...target, options: {} }).as('json').schema(schema);
 
         const [[, , fromOptions], [, , fromChain]] = send.mock.calls;
+
         expect(fromOptions).toEqual({ format: 'json', schema });
         expect(fromChain).toEqual(fromOptions);
     });

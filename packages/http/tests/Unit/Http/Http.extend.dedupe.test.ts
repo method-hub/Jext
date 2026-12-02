@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.extend should share identical requests of the client', () => {
@@ -13,7 +14,7 @@ describe('Http.extend should share identical requests of the client', () => {
     });
 
     it('when the client is extended with dedupe: true', async () => {
-        const api = new Http(new Root<string>().add(new TextParser())).extend({ dedupe: true });
+        const api = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [dedupe], dedupe: true });
 
         await Promise.all([
             api.get<string>('https://api.example.com/users'),

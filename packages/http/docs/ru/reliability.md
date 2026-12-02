@@ -15,7 +15,7 @@ await http.get('/api/report').retry({ limit: 3, statuses: [503], delay: 1000 });
 
 | Файл | Что это | Что делает | Кто использует |
 | --- | --- | --- | --- |
-| `src/Delivery/Delivery.ts` | класс, статический | `send(url, init, { timeout, retry })`: отправляет каждую попытку через транспорт (`fetch` или XHR, см. [Транспорты и прогресс](progress.md#транспорты-и-прогресс-onuploadprogress-ondownloadprogress)) с таймаутом и повторяет неудачные, пока разрешает политика. Отдаёт последний `Response` или отклоняется последней ошибкой. | `Http.send()` |
+| `src/Delivery/Delivery.ts` | класс, статический | `send({ url, init }, { timeout, retry }, transport)`: отправляет каждую попытку через транспорт, выбранный клиентом (`fetch` или транспорт плагина progress, см. [Транспорты и прогресс](progress.md#транспорты-и-прогресс-onuploadprogress-ondownloadprogress)) с таймаутом и повторяет неудачные, пока разрешает политика. Отдаёт последний `Response` или отклоняется последней ошибкой. Без таймаута и повторов возвращает промис транспорта как есть, без политики и таймера. | `Http.send()` |
 | `src/Delivery/RetryPolicy.ts` | класс | Создаётся на каждый запрос из `retry` и метода. `retries(attempt, response)` и `recovers(attempt, error)` говорят, повторять ли, `wait(attempt, response)` сколько ждать. | `Delivery` |
 | `src/Contract/RetryOptions.ts` | интерфейс, тип | `RetryOptions { limit, methods?, statuses?, delay? }` и `Retry = number \| RetryOptions`. | `.retry()`, `ClientOptions` |
 | `src/Contract/DeliveryOptions.ts` | интерфейс | `{ timeout?, retry? }`. | `SendOptions`, `ClientOptions` |
@@ -34,7 +34,7 @@ classDiagram
     }
 
     class Delivery {
-        +send(url, init, options)$ Promise~Response~
+        +send(request, options, transport)$ Promise~Response~
         -attempt(url, init, state)$ Promise~Response~
         -signal(signal, timeout)$ AbortSignal
         -sleep(ms, signal)$ Promise~void~

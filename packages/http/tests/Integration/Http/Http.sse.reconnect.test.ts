@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { sse } from '@metapraxis/jext-http/sse';
 
 describe('Http.sse should reconnect to a local server with Last-Event-ID', () => {
     let server: Server;
@@ -11,6 +12,7 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
     beforeAll(async () => {
         server = createServer((request, response) => {
             const lastId = request.headers['last-event-id'] as string | undefined;
+
             lastIds.push(lastId);
             response.writeHead(200, { 'Content-Type': 'text/event-stream' });
 
@@ -19,6 +21,7 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
                 response.write('retry: 10\nid: 1\ndata: first\n\n', () =>
                     setTimeout(() => response.socket?.destroy(), 20)
                 );
+
                 return;
             }
 
@@ -30,7 +33,7 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
     });
 
     it('when the server drops the first connection after one event', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [sse] });
         const received: string[] = [];
         const events = http.sse(url).reconnect(3);
 

@@ -14,7 +14,9 @@ export const groupBy = <T, K>(array: readonly T[], keySelector: ArrayCallback<T,
     array.reduce((map, item, index) => {
         const key = keySelector(item, index, array);
         const collection = map.get(key) || [];
+
         collection.push(item);
         map.set(key, collection);
+
         return map;
     }, new Map<K, T[]>());

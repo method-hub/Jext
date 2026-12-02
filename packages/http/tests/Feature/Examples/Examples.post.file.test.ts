@@ -44,6 +44,7 @@ describe('Examples.post.file should give every tool the name, size and type of t
         ['ofetch', viaOfetch, node],
     ])('when the lesson uses %s', async (_tool, run, bodies) => {
         const expected = { file: { name: 'hello.txt', size: 12, type: 'text/plain' } };
+
         Object.assign(globalThis, bodies);
 
         const actual = await run();

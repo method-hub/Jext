@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { csv } from '@metapraxis/jext-http/csv';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'data.csv'));
 
@@ -21,7 +22,7 @@ describe('Http.send should return CSV rows from a local server', () => {
     });
 
     it('when Content-Type is text/csv', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [csv] });
 
         const { data } = await http.send<string[][]>(url);
 

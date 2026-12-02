@@ -8,6 +8,8 @@
 
 ## What differs
 
+- **jext** installs the `binary` plugin on its client, `http.extend({ use: [binary] })` from
+  `@metapraxis/jext-http/binary`: the core reads JSON and text, and without it the image comes back as an `ArrayBuffer`.
 - **jext** returns a `Blob` for images, audio, video and other binary types without being asked.
 - **fetch** and **ky** call `.blob()`.
 - **XMLHttpRequest** and **axios** set `responseType: 'blob'`; without it XMLHttpRequest gives a string and axios tries

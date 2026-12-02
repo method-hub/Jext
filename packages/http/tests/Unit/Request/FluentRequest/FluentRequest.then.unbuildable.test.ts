@@ -21,6 +21,7 @@ describe('FluentRequest.then should resolve with an HttpError and send nothing',
 
     it('when the body cannot be serialized to JSON', async () => {
         const circular: { self?: object } = {};
+
         circular.self = circular;
 
         const { data, error } = await request.body(circular);

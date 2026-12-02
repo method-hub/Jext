@@ -25,6 +25,7 @@ describe('EventStream should leave the original stream as it was', () => {
         }
 
         const [[url, init, settings]] = stream.mock.calls;
+
         expect(linked).not.toBe(events);
         expect(url).toBe('https://api.example.com/events');
         expect(init.method).toBe('GET');

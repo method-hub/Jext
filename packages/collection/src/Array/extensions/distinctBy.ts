@@ -12,12 +12,16 @@ import type { ArrayCallback } from '../arrayTypes';
  */
 export const distinctBy = <T, K>(array: readonly T[], keySelector: ArrayCallback<T, K>): T[] => {
     const seen = new Set<K>();
+
     return array.filter((item, index) => {
         const key = keySelector(item, index, array);
+
         if (seen.has(key)) {
             return false;
         }
+
         seen.add(key);
+
         return true;
     });
 };

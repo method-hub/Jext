@@ -13,6 +13,7 @@ async function refresh(): Promise<void> {
         method: 'POST',
         body: new URLSearchParams({ username: 'alice', password: 'wonderland' }),
     });
+
     ({ token } = (await response.json()) as { token: string });
 }
 
@@ -21,6 +22,7 @@ async function api<T>(path: string, retried = false): Promise<T> {
 
     if (response.status === 401 && !retried) {
         await refresh();
+
         return api<T>(path, true);
     }
 

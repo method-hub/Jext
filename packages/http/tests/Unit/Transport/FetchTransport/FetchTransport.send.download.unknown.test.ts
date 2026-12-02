@@ -11,6 +11,7 @@ describe('FetchTransport.send should report only the loaded bytes', () => {
         const reports: Progress[] = [];
 
         const response = await new FetchTransport((progress) => reports.push(progress)).send('/x', {});
+
         await response.text();
 
         expect(reports).toEqual([{ loaded: 5 }]);

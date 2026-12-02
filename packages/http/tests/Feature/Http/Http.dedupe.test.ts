@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http, type StandardSchema } from '@metapraxis/jext-http';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
 
 describe('http should give each shared request its own copy of the body', () => {
     let server: Server;
@@ -19,7 +20,7 @@ describe('http should give each shared request its own copy of the body', () => 
     });
 
     it('when one caller decodes as text and another validates with a schema', async () => {
-        const client = http.extend({ dedupe: true });
+        const client = http.extend({ use: [dedupe], dedupe: true });
         const User: StandardSchema<unknown, { id: number }> = {
             '~standard': { version: 1, vendor: 'test', validate: (value) => ({ value: value as { id: number } }) },
         };

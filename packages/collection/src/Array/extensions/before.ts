@@ -11,8 +11,10 @@ import type { ArrayInsert } from '../arrayTypes';
 export const before = <T>(array: readonly T[], anchor: T, ...items: ArrayInsert<T>[]) => {
     const copy = array.slice();
     const index = anchorIndex(array, anchor);
+
     if (index !== -1) {
         copy.splice(index, 0, ...flattenInsert(items));
     }
+
     return copy;
 };

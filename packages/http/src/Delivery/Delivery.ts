@@ -1,9 +1,7 @@
 import type { DeliveryOptions } from '@Http/Contract/DeliveryOptions';
-import type { ProgressOptions } from '@Http/Contract/Progress';
+import type { Outgoing } from '@Http/Contract/Hooks';
 import type { Transport } from '@Http/Contract/Transport';
 import RetryPolicy from '@Http/Delivery/RetryPolicy';
-import FetchTransport from '@Http/Transport/FetchTransport';
-import XhrTransport from '@Http/Transport/XhrTransport';
 
 /**
  * @summary The state of one attempt: the policy of the request, the timeout and the number of the attempt.
@@ -22,8 +20,8 @@ interface Attempt {
 /**
  * @summary Sends each attempt through a transport with a timeout and repeats failed attempts by the retry policy.
  *
- * @description The transport is `fetch`, or `XMLHttpRequest` when the request has an upload listener (and XHR
- * exists, so not in Node) and is not a `Request` object. Every attempt reports its progress from zero. Resolves
+ * @description The client gives the transport: `fetch`, or the one of the progress plugin for a request with a
+ * progress listener, so every attempt reports its progress from zero. Resolves
  * with the last `Response`, whatever its status, and rejects with the last error when no attempt got a response.
  * The caller's `signal` cancels the current attempt and the wait between attempts.
  */
@@ -31,37 +29,22 @@ export default class Delivery {
     /**
      * @summary Sends the request, repeating it while the retry policy allows.
      *
-     * @param url - The resource URL or a `Request`.
-     * @param init - The settings of the request; its signal cancels the attempts and the waits.
-     * @param options - The timeout, the retries and the progress listeners.
+     * @param request - The URL (or a `Request`) and its settings; the signal of the settings cancels the attempts
+     * and the waits.
+     * @param options - The timeout and the retries.
+     * @param transport - Sends each attempt.
      * @returns The response of the last attempt.
      */
-    public static send(
-        url: string | Request,
-        init: RequestInit,
-        options: DeliveryOptions & ProgressOptions
-    ): Promise<Response> {
+    public static send({ url, init }: Outgoing, options: DeliveryOptions, transport: Transport): Promise<Response> {
+        // One attempt without a timer: the transport answers for it, with no policy to build
+        if (!options.retry && !options.timeout) {
+            return transport.send(url, init);
+        }
+
         const method = init.method ?? (url instanceof Request ? url.method : 'GET');
         const policy = new RetryPolicy(options.retry, method);
-        const transport = Delivery.transport(url, options);
 
         return Delivery.attempt(url, init, { transport, policy, timeout: options.timeout ?? 0, number: 1 });
-    }
-
-    /**
-     * @summary Picks the transport: XHR for a request with an upload listener when XHR exists, `fetch` otherwise.
-     *
-     * @param url - The resource URL or a `Request`.
-     * @param options - The progress listeners.
-     * @returns The transport for every attempt of the request.
-     */
-    private static transport(url: string | Request, options: ProgressOptions): Transport {
-        const { onUploadProgress, onDownloadProgress } = options;
-        const xhr = typeof XMLHttpRequest === 'function' && !(url instanceof Request);
-
-        return onUploadProgress && xhr
-            ? new XhrTransport(onUploadProgress, onDownloadProgress ?? null)
-            : new FetchTransport(onDownloadProgress ?? null);
     }
 
     /**
@@ -87,6 +70,7 @@ export default class Delivery {
             }
 
             await Delivery.sleep(policy.wait(number, null), init.signal ?? null);
+
             return Delivery.attempt(url, init, { ...state, number: number + 1 });
         }
 
@@ -96,6 +80,7 @@ export default class Delivery {
 
         await response.body?.cancel();
         await Delivery.sleep(policy.wait(number, response), init.signal ?? null);
+
         return Delivery.attempt(url, init, { ...state, number: number + 1 });
     }
 
@@ -123,6 +108,7 @@ export default class Delivery {
         return new Promise<void>((resolve, reject) => {
             if (signal?.aborted) {
                 reject(Delivery.reason(signal));
+
                 return;
             }
 

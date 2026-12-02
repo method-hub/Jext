@@ -25,6 +25,7 @@ describe('EventStream should pass the signal to the streamer', () => {
         }
 
         const [[, init]] = stream.mock.calls;
+
         expect(init.signal).toBe(controller.signal);
     });
 });

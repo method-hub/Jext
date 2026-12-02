@@ -23,10 +23,10 @@
 | --- | --- | --- | --- |
 | [HTTP-REQ](requests/README.md) | Запросы | 8 | 8 |
 | [HTTP-RES](results/README.md) | Результат и ошибки | 5 | 5 |
-| [HTTP-FMT](formats/README.md) | Форматы ответа | 7 | 5 |
+| [HTTP-FMT](formats/README.md) | Форматы ответа | 7 | 7 |
 | [HTTP-SCH](schema/README.md) | Проверка данных | 4 | 4 |
-| [HTTP-CLI](client/README.md) | Клиенты | 6 | 5 |
-| [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение | 6 | 5 |
-| [HTTP-PRG](progress/README.md) | Прогресс | 4 | 3 |
-| [HTTP-STR](streams/README.md) | Потоки | 8 | 6 |
-| [HTTP-NFR](quality/README.md) | Размер, скорость, платформы | 6 | 3 |
+| [HTTP-CLI](client/README.md) | Клиенты | 6 | 6 |
+| [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение | 6 | 6 |
+| [HTTP-PRG](progress/README.md) | Прогресс | 4 | 4 |
+| [HTTP-STR](streams/README.md) | Потоки | 8 | 8 |
+| [HTTP-NFR](quality/README.md) | Размер, скорость, платформы | 6 | 6 |

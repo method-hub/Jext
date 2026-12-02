@@ -13,7 +13,7 @@
 | ответа нет: сеть, CORS, отмена | `0` | `null` | `null` | отказ `fetch` (последний после повторов) |
 | попытка дольше `.timeout()` | `0`, сообщение `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
 | 2xx, но тело не читается или не разбирается (в том числе в формате из `.as()`) | статус | `null` | `Response` | ошибка (`SyntaxError`, `TypeError`) |
-| `.as()` у `Http`, собранного без `Picker` | статус | `null` | `Response` | `TypeError` |
+| `.as()` с форматом, слушатель прогресса или `dedupe`, чей плагин не стоит (вызов из JavaScript; TypeScript такое не компилирует) | `0`, сообщение `No plugin adds "<feature>": install it with http.extend({ use: [plugin] })` | `null` | `null` | — |
 | 2xx, данные не прошли `.schema()`: `ValidationError` | статус | `null` | `Response` | — (вместо него `issues` и `value`) |
 | 2xx, `validate()` схемы бросает | статус | `null` | `Response` | брошенная ошибка |
 | хук `beforeRequest` бросил ошибку, сообщение `A beforeRequest hook failed` | `0` | `null` | `null` | ошибка хука |
@@ -36,3 +36,6 @@ render(data.name);
 `HttpError` наследует `Error`, его `name` это `HttpError`, так что его можно бросить или залогировать как обычно.
 Тело `error.response` к этому моменту уже прочитано. `ValidationError` наследует `HttpError`, поэтому
 `if (error)` ловит и его, а `error instanceof ValidationError` позволяет его отличить.
+
+`http.sse()` на клиенте без плагина sse бросает ту же `HttpError` вместо того, чтобы вернуть поток: результата, куда её
+положить, у него нет ([Плагины](plugins.md#возможность-без-своего-плагина)).

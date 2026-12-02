@@ -44,6 +44,7 @@ describe('Examples.post.form-data should give every tool the fields the server r
         ['ofetch', viaOfetch, node],
     ])('when the lesson uses %s', async (_tool, run, bodies) => {
         const expected = { name: 'Eve Laurent', message: 'The lessons helped a lot!' };
+
         Object.assign(globalThis, bodies);
 
         const actual = await run();

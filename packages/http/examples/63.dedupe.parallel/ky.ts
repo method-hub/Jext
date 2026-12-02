@@ -10,6 +10,7 @@ const inflight = new Map<string, Promise<Counter>>();
 
 function once(url: string, request: (target: string) => Promise<Counter>): Promise<Counter> {
     const pending = inflight.get(url) ?? request(url).finally(() => inflight.delete(url));
+
     inflight.set(url, pending);
 
     return pending;

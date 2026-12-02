@@ -8,9 +8,11 @@
 export const scan = <T, R>(array: readonly T[], step: (state: R, value: T, index: number) => R, initial: R) => {
     let state = initial;
     const results: R[] = [];
+
     array.forEach((value, index) => {
         state = step(state, value, index);
         results.push(state);
     });
+
     return results;
 };

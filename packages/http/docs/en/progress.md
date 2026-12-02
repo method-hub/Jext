@@ -4,9 +4,14 @@
 
 A large upload or download needs a progress bar. `.onDownloadProgress(listener)` counts the response body while
 it arrives. `.onUploadProgress(listener)`, available only on `post`, `put` and `patch`, reports the request body
-while it is sent ([ADR 0008](../../adr/en/0008-transport-and-progress.md)).
+while it is sent ([ADR 0008](../../adr/en/0008-transport-and-progress.md)). Both come with the `progress` plugin
+([Plugins](plugins.md)): without it the methods are not in the types, and a listener passed from JavaScript gives
+`HttpError('No plugin adds "progress": …')` before anything is sent.
 
 ```ts
+import { progress } from '@metapraxis/jext-http/progress';
+
+const http = base.extend({ use: [progress] });
 const { data, error } = await http
     .post<Upload>('/api/files')
     .body(formData)
@@ -40,7 +45,9 @@ when someone listens to its upload, and through `fetch` otherwise.
 | `src/Transport/XhrTransport.ts` | class | Sends with `XMLHttpRequest`, reports `upload.onprogress` and `onprogress`, wraps the answer into a real `Response`. | `Delivery` |
 | `src/Transport/Meter.ts` | class, static | `of(loaded, total)` builds `Progress`, `total(headers)` reads the size from `Content-Length`, `count(body, total, listener)` counts a stream. | both transports |
 | `src/Contract/Progress.ts` | interfaces, type | `Progress { loaded, total?, percent? }`, `ProgressListener`, `ProgressOptions { onUploadProgress?, onDownloadProgress? }`. | `FluentRequest`, `SendOptions`, transports |
-| `src/Delivery/Delivery.ts` | class, static | `transport(url, options)` picks the transport for the request; every attempt goes through it. | `Http.send()` |
+| `plugins/progress.ts` | plugin | `transport(url, options)` picks the transport by the table above. | `Kit.transport()` |
+| `src/Root/Kit.ts` | class | `transport(url, options)`: plain `fetch` without listeners, the transport of the progress plugin with them, `HttpError` when the plugin is not installed. | `Http.send()` |
+| `src/Delivery/Delivery.ts` | class, static | `send(request, options, transport)` sends every attempt through the transport it is given. | `Http.send()` |
 
 ## Classes
 
@@ -49,9 +56,12 @@ classDiagram
     direction LR
 
     class Delivery {
-        +send(url, init, options)$ Promise~Response~
-        -transport(url, options)$ Transport
+        +send(request, options, transport)$ Promise~Response~
         -attempt(url, init, state)$ Promise~Response~
+    }
+
+    class Kit {
+        +transport(url, options) Transport
     }
 
     class Transport {
@@ -88,6 +98,7 @@ classDiagram
         percent: number
     }
 
+    Kit ..> Transport : direct fetch, or the one of the progress plugin
     Delivery ..> Transport : one per request
     Transport <|.. FetchTransport
     Transport <|.. XhrTransport
@@ -216,7 +227,7 @@ with both:
 | Step | What happens |
 | --- | --- |
 | 1 | `FluentRequest` sends `{ onUploadProgress: render }` with the other options to `Http.send()` |
-| 2 | `Delivery.transport()`: there is an upload listener, `XMLHttpRequest` exists, the URL is a string: `XhrTransport` |
+| 2 | `Kit.transport()` asks the progress plugin: there is an upload listener, `XMLHttpRequest` exists, the URL is a string: `XhrTransport` |
 | 3 | `xhr.open('POST', '/api/files')`, no Content-Type is set (`Encoder` leaves a `Blob` to the browser), `xhr.send(file)` |
 | 4 | the browser fires `upload.onprogress`: `render({ loaded: 65536, total: 1000000, percent: 6 })`, … |
 | 5 | the last event: `render({ loaded: 1000000, total: 1000000, percent: 100 })` |
@@ -230,7 +241,7 @@ with both:
 | `Meter` | `tests/Unit/Transport/Meter/`: percent from a known total, unknown total, empty body, more bytes than the total, `Content-Length`, missing or invalid, compressed, counting chunks, lazy, cancel, an error of the source |
 | `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: no listener, download with and without `Content-Length`, nothing before the body is read, no body, status and headers kept, `fetch` rejected |
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` with a fake `XMLHttpRequest`: what is opened and sent, credentials, the `Response`, 204, upload with a known total, total from the body and the 100% at the end, unknown total, download, network error, abort, aborted before, a stream body |
-| choosing the transport | `tests/Unit/Delivery/Delivery/Delivery.send.transport.*`: XHR for an upload listener, `fetch` for a download listener, no XHR (Node), a `Request` object, retries report each attempt |
+| choosing the transport | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` without listeners, the error without the plugin), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` with the transport of the plugin: XHR for an upload listener, `fetch` for a download listener, no XHR (Node), a `Request` object, retries report each attempt |
 | the request object | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (the compile-time check); `Http.send.download-progress` |
 | `http` against a local server | `tests/Feature/Http/Http.download-progress`, `Http.upload-progress` |
 | over the wire | `tests/Integration/Http/Http.get.download-progress`, `Http.get.download-progress.unknown`, `Http.post.upload-progress` (jsdom's XHR to a local server) |

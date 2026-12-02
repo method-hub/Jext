@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import JsonParser from '@Http/Parsers/JsonParser';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import ValidationError from '@Http/Error/ValidationError';
@@ -13,7 +13,7 @@ describe('Http.send should return an HttpError with the thrown error as cause', 
     });
 
     it('when validate throws', async () => {
-        const http = new Http(new Root<unknown>().add(new JsonParser()));
+        const http = new Http(new Kit([{ decoder: new JsonParser(), rank: 0 }]));
         const cause = new RangeError('Broken schema');
         const schema: StandardSchema = {
             '~standard': {

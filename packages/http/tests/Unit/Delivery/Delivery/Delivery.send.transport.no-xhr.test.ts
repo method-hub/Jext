@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import type { Extension } from '@Http/Contract/Extension';
 import Delivery from '@Http/Delivery/Delivery';
+import { progress } from '@metapraxis/jext-http/progress';
+
+/** The transport the progress plugin picks for a request. */
+const pick = (progress as Extension).transport as NonNullable<Extension['transport']>;
 
 describe('Delivery.send should fall back to fetch without calling the upload listener', () => {
     let fetch: MockInstance;
@@ -11,8 +16,9 @@ describe('Delivery.send should fall back to fetch without calling the upload lis
 
     it('when XMLHttpRequest does not exist, as in Node', async () => {
         const upload = vi.fn();
+        const options = { onUploadProgress: upload };
 
-        await Delivery.send('/upload', { method: 'POST', body: 'x' }, { onUploadProgress: upload });
+        await Delivery.send({ url: '/upload', init: { method: 'POST', body: 'x' } }, {}, pick('/upload', options));
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(upload).not.toHaveBeenCalled();

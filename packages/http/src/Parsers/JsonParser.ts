@@ -16,22 +16,12 @@ export default class JsonParser<T> implements Decoder<T> {
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
      */
-    public async parse({ response, contentType }: Data): Promise<boolean> {
+    public parse({ response, contentType }: Data): boolean | Promise<boolean> {
         if (contentType.startsWith('application/json') || /\b\+json\b/.test(contentType)) {
             return true;
         }
 
-        if (contentType !== '') {
-            return false;
-        }
-
-        try {
-            await response.clone().json();
-
-            return true;
-        } catch {
-            return false;
-        }
+        return contentType === '' && JsonParser.sniff(response);
     }
 
     /**
@@ -42,5 +32,21 @@ export default class JsonParser<T> implements Decoder<T> {
      */
     public wrap(response: Response): Promise<T> {
         return response.json() as Promise<T>;
+    }
+
+    /**
+     * @summary Tries to read a copy of a response without Content-Type as JSON.
+     *
+     * @param response - The response.
+     * @returns `true` when its body is JSON.
+     */
+    private static async sniff(response: Response): Promise<boolean> {
+        try {
+            await response.clone().json();
+
+            return true;
+        } catch {
+            return false;
+        }
     }
 }

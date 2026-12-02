@@ -8,9 +8,12 @@
 export const sampleSize = <T>(array: readonly T[], count: number, rng: () => number = Math.random) => {
     const copy = array.slice();
     const size = Math.min(copy.length, Math.max(0, Math.trunc(count)));
+
     for (let index = 0; index < size; index += 1) {
         const other = index + Math.floor(rng() * (copy.length - index));
+
         [copy[index], copy[other]] = [copy[other], copy[index]];
     }
+
     return copy.slice(0, size);
 };

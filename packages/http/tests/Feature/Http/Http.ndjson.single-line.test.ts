@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { ndjson } from '@metapraxis/jext-http/ndjson';
 
 describe('http should return NDJSON as an array, not as the object itself', () => {
     let server: Server;
@@ -21,7 +22,9 @@ describe('http should return NDJSON as an array, not as the object itself', () =
     });
 
     it('when the body has a single line', async () => {
-        const { data } = await http.send<Array<{ id: number }>>(`${origin}/events`);
+        const client = http.extend({ use: [ndjson] });
+
+        const { data } = await client.send<Array<{ id: number }>>(`${origin}/events`);
 
         expect(data).toEqual([{ id: 1 }]);
     });

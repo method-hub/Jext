@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.get should end only the aborted request with an HttpError', () => {
@@ -13,7 +14,7 @@ describe('Http.get should end only the aborted request with an HttpError', () =>
     });
 
     it('when one of two shared requests is aborted', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [dedupe] });
         const controller = new AbortController();
         const first = http.get<string>('https://api.example.com/users').dedupe().signal(controller.signal);
         const second = http.get<string>('https://api.example.com/users').dedupe();
@@ -22,6 +23,7 @@ describe('Http.get should end only the aborted request with an HttpError', () =>
         controller.abort();
 
         const [aborted, answered] = await pending;
+
         expect(aborted.error?.status).toBe(0);
         expect(aborted.error?.cause).toHaveProperty('name', 'AbortError');
         expect(answered).toEqual({ data: 'ok', error: null });

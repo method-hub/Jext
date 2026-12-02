@@ -11,6 +11,7 @@ export const zip = <T, const Lists extends readonly (readonly unknown[])[] = rea
     ...others: Lists
 ): ZipRow<T, Lists>[] => {
     const count = others.reduce((longest, list) => Math.max(longest, list.length), array.length);
+
     return Array.from(
         { length: count },
         (_, index) => [array[index], ...others.map((other) => other[index])] as unknown as ZipRow<T, Lists>

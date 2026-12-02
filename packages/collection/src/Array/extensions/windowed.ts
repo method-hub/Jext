@@ -9,12 +9,16 @@ export const windowed = <T>(array: readonly T[], size: number, step = 1) => {
     if (!Number.isSafeInteger(size) || !Number.isSafeInteger(step) || step < 1) {
         throw new RangeError('Window size and step must be integers and step must be positive');
     }
+
     const result: T[][] = [];
+
     if (size <= 0) {
         return result;
     }
+
     for (let index = 0; index + size <= array.length; index += step) {
         result.push(array.slice(index, index + size));
     }
+
     return result;
 };

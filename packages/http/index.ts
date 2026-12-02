@@ -3,7 +3,16 @@ import Bootstrap from '@Http/Bootstrap';
 export { default as HttpError } from '@Http/Error/HttpError';
 export { default as ValidationError } from '@Http/Error/ValidationError';
 export type { Result } from '@Http/Contract/Result';
-export type { HttpRequest, BodyRequest } from '@Http/Contract/HttpRequest';
+export type {
+    HttpRequest,
+    BodyRequest,
+    Chained,
+    RequestBase,
+    RequestBody,
+    RequestDedupe,
+    RequestDownload,
+    RequestUpload,
+} from '@Http/Contract/HttpRequest';
 export type { RequestOptions, BodyRequestOptions } from '@Http/Contract/RequestOptions';
 export type { SendOptions } from '@Http/Contract/SendOptions';
 export type { Query, QueryValue } from '@Http/Contract/Query';
@@ -24,18 +33,21 @@ export type {
 export type { ClientOptions } from '@Http/Contract/ClientOptions';
 export type { Retry, RetryOptions } from '@Http/Contract/RetryOptions';
 export type { Progress, ProgressListener } from '@Http/Contract/Progress';
-export type { StreamRequest } from '@Http/Contract/StreamRequest';
-export type { StreamOptions } from '@Http/Contract/StreamOptions';
+export type { StreamRequest, NdjsonRequest } from '@Http/Contract/StreamRequest';
+export type { StreamOptions, NdjsonOptions } from '@Http/Contract/StreamOptions';
 export type { Reconnect, ReconnectOptions } from '@Http/Contract/Reconnect';
 export type { Hooks, Outgoing, BeforeRequest, AfterResponse } from '@Http/Contract/Hooks';
-export type { default as Http } from '@Http/Http';
+export type { Http, Client, Streaming, Feeding, ExtendOptions } from '@Http/Contract/Client';
+export type { Plugin, Installs } from '@Http/Contract/Plugin';
+export type { Feature, Core, Installed } from '@Http/Contract/Feature';
 
 /**
- * @summary Pre-configured fluent HTTP client with automatic content-type detection.
+ * @summary Pre-configured fluent HTTP client with automatic content-type detection: the core, JSON and text.
  *
- * @description `http.get/post/put/patch/delete/head()` prepare a request that is sent when awaited, `http.sse()`
- * reads Server-Sent Events, `http.extend()` makes a client with shared settings. Nothing is thrown: every request
- * resolves with `{ data, error }`.
+ * @description `http.get/post/put/patch/delete/head()` prepare a request that is sent when awaited, `http.extend()`
+ * makes a client with shared settings and installs plugins (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`,
+ * `html`, `form`, `binary`, or `all`), each from its own subpath. Nothing is thrown: every request resolves with
+ * `{ data, error }`.
  *
  * @example
  * import { http } from '@metapraxis/jext-http';

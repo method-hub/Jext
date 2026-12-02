@@ -9,9 +9,11 @@ import type { ArrayCallback } from '../arrayTypes';
 export const avgBy = <T>(array: readonly T[], selector: ArrayCallback<T, number>) => {
     let total = 0;
     let count = 0;
+
     array.forEach((value, index) => {
         total += selector(value, index, array);
         count += 1;
     });
+
     return count === 0 ? 0 : total / count;
 };

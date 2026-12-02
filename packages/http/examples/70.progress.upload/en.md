@@ -9,6 +9,9 @@ listener ran; a tool that cannot report an upload returns `null`, and its tab sa
 
 ## What differs
 
+- **jext** installs the `progress` plugin on its client, `http.extend({ use: [progress] })` from
+  `@metapraxis/jext-http/progress`: the core reads JSON and text, and without it `.onUploadProgress()` is not in the
+  types.
 - **jext** sends the request through `XMLHttpRequest` when `.onUploadProgress()` is set, the only browser API that
   reports an upload. It gets `{ loaded, total, percent }` and reports 100% when the response arrives, if the browser did
   not.

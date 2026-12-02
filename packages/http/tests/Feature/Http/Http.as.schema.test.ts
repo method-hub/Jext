@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { csv } from '@metapraxis/jext-http/csv';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 
 const Ids: StandardSchema<unknown, number[]> = {
@@ -30,7 +31,9 @@ describe('http should validate the data decoded in the chosen format', () => {
     });
 
     it('when as and schema are chained', async () => {
-        const request = http.get<unknown>(`${origin}/ids`).as('csv').schema(Ids);
+        const client = http.extend({ use: [csv] });
+
+        const request = client.get<unknown>(`${origin}/ids`).as('csv').schema(Ids);
 
         const { data } = await request;
 

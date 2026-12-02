@@ -29,6 +29,7 @@
       "@Http": ["./packages/http/src/index.ts"],
       "@Http/*": ["./packages/http/src/*"],
       "@metapraxis/jext-http": ["./packages/http/index.ts"],
+      "@metapraxis/jext-http/*": ["./packages/http/plugins/*"],
       "@metapraxis/jext-collection": ["./packages/collection/index.ts"],
       "@Collection/*": ["./packages/collection/src/*"]
     }

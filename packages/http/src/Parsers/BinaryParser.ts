@@ -21,7 +21,7 @@ export default class BinaryParser implements Decoder<ArrayBuffer> {
      * @param response - The accepted response.
      * @returns The body as an `ArrayBuffer`.
      */
-    public async wrap(response: Response): Promise<ArrayBuffer> {
+    public wrap(response: Response): Promise<ArrayBuffer> {
         return response.arrayBuffer();
     }
 }

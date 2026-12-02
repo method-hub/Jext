@@ -22,6 +22,7 @@ describe('EventStream should open a new connection for every loop', () => {
         for await (const event of events) {
             void event;
         }
+
         for await (const event of events) {
             void event;
         }

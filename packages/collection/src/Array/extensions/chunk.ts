@@ -12,6 +12,7 @@ export const chunk = <T>(array: readonly T[], size: number): T[][] => {
     if (!Number.isSafeInteger(size)) {
         throw new RangeError('Chunk size must be an integer');
     }
+
     if (size <= 0) {
         return [];
     }

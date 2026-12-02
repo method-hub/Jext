@@ -60,6 +60,7 @@ export default abstract class StringRoot extends StringPipeline {
      */
     public toNumber(): NumberExtensions {
         const text = this.value.trim();
+
         return new NumberExtensions(text === '' ? Number.NaN : Number(text));
     }
 

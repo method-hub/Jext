@@ -11,6 +11,55 @@ line (`404 Not Found`), and an error without a response (the network, a timeout)
 error in `error` and the tab throws it (in the stream lessons its `for await` throws `HttpError` itself); fetch and XMLHttpRequest check the status; axios, ky and ofetch catch their
 own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Errors group look at each failure closer.
 
+## Size
+
+Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-02: jext as it is published (the built `dist`),
+each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is not smaller than ofetch, ky and axios, or the core
+with every plugin is not smaller than ky and axios.
+
+| Package | min + gzip, KB |
+| --- | --- |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.94** |
+| ofetch | 3.95 |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.46** |
+| ky | 10.69 |
+| axios | 22.04 |
+
+What each plugin adds to the core:
+
+| Plugin | + KB |
+| --- | --- |
+| `sse` | 1.32 |
+| `progress` | 0.91 |
+| `dedupe` | 0.33 |
+| `csv` | 0.28 |
+| `binary` | 0.15 |
+| `xml` | 0.14, plus `fast-xml-parser` |
+| `ndjson` | 0.78 |
+| `form` | 0.09 |
+| `html` | 0.07 |
+
+`fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
+bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.
+
+## Speed
+
+Measured by the Performance tests (`packages/http/tests/Performance/`) on 2026-12-02, Node 24: `fetch` answers from
+memory, so the table shows the work of each client, not the network. Every variant returns the same value, the test
+checks it. The median time of one request in µs, the middle of three runs (lower is better); the numbers move by
+about 5% from run to run, so a smaller difference is a tie. Performance tests are logged and never fail CI.
+
+| Scenario | fetch | **jext** | ofetch | ky | axios |
+| --- | --- | --- | --- | --- | --- |
+| GET, a small JSON object | 5.70 | **7.22** | 7.04 | 21.16 | 40.83 |
+| GET, a JSON array of 5000 objects (412 KB) | 2071 | **2195** | 2703 | 2751 | 2828 |
+| POST, a JSON body, the created object back | 13.79 | **15.65** | 16.14 | 48.72 | 76.29 |
+| A client: base URL, `Authorization`, a `beforeRequest` hook | 8.84 | **11.34** | 11.68 | 32.37 | 54.08 |
+| GET, a 404 with a JSON body | 5.79 | **10.07** | 16.96 | 42.28 | 170.38 |
+
+jext reads JSON with `response.json()`, which is faster on a large body than `text()` and `JSON.parse`; an error
+status is a value, not a thrown error, which is what makes the 404 cheap.
+
 ## Basics
 
 - [Get a list of users](01.get.json/en.md)
@@ -77,6 +126,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 - [Read Server-Sent Events](80.sse.read/en.md)
 - [Continue a stream after a drop](81.sse.reconnect/en.md)
 - [Stream the reply to a POST](82.sse.post/en.md)
+- [Read NDJSON lines as they arrive](83.ndjson.stream/en.md)
 
 ## Running the lessons
 

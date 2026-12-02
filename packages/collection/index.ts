@@ -75,6 +75,7 @@ export default function collection<K, V>(value: Map<K, V>): MapExtensions<K, V>;
  * collection({ a: 1, b: 2 }).pick(['a']).get(); // { a: 1 }
  */
 export default function collection<A extends object>(value: A): ObjectExtensions<A>;
+
 /**
  * @summary Picks the wrapper for a value by its runtime type.
  *

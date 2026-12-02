@@ -21,6 +21,7 @@ function sameProperties(left: object, right: object, path: ComparisonPath): bool
             : Object.prototype.propertyIsEnumerable.call(object, key);
     const keys = Reflect.ownKeys(left).filter((key) => propertyIsPresent(left, key));
     const other = Reflect.ownKeys(right).filter((key) => propertyIsPresent(right, key));
+
     return (
         keys.length === other.length &&
         keys.every(
@@ -40,22 +41,28 @@ function sameContents(left: object, right: object, path: ComparisonPath): boolea
     if (Array.isArray(left) && Array.isArray(right)) {
         return left.length === right.length && sameProperties(left, right, path);
     }
+
     if (left instanceof Date && right instanceof Date) {
         return Object.is(left.getTime(), right.getTime());
     }
+
     if (left instanceof RegExp && right instanceof RegExp) {
         return left.source === right.source && left.flags === right.flags;
     }
+
     if (left instanceof Map && right instanceof Map) {
         return (
             left.size === right.size &&
             [...left].every(([key, value]) => right.has(key) && compare(value, right.get(key), path))
         );
     }
+
     if (left instanceof Set && right instanceof Set) {
         return left.size === right.size && [...left].every((value: unknown) => right.has(value));
     }
+
     const prototype: unknown = Object.getPrototypeOf(left);
+
     return (prototype === null || prototype === Object.prototype) && sameProperties(left, right, path);
 }
 
@@ -70,20 +77,26 @@ function compare(left: unknown, right: unknown, path: ComparisonPath): boolean {
     if (left === right || Object.is(left, right)) {
         return true;
     }
+
     if (!left || !right || typeof left !== 'object' || typeof right !== 'object') {
         return false;
     }
+
     if (Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) {
         return false;
     }
+
     if (path.left.has(left) || path.right.has(right)) {
         return path.left.get(left) === right && path.right.get(right) === left;
     }
+
     path.left.set(left, right);
     path.right.set(right, left);
     const matches = sameContents(left, right, path);
+
     path.left.delete(left);
     path.right.delete(right);
+
     return matches;
 }
 

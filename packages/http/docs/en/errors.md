@@ -13,7 +13,7 @@ is `T`.
 | no response: network, CORS, abort | `0` | `null` | `null` | the rejection of `fetch` (the last one after retries) |
 | an attempt took longer than `.timeout()` | `0`, message `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
 | 2xx, but the body cannot be read or decoded (also in the format chosen by `.as()`) | the status | `null` | the `Response` | the error (`SyntaxError`, `TypeError`) |
-| `.as()` on an `Http` built without a `Picker` | the status | `null` | the `Response` | `TypeError` |
+| `.as()` with a format, a progress listener or `dedupe` whose plugin is not installed (a JavaScript caller; TypeScript does not compile it) | `0`, message `No plugin adds "<feature>": install it with http.extend({ use: [plugin] })` | `null` | `null` | — |
 | 2xx, the data does not pass `.schema()`: a `ValidationError` | the status | `null` | the `Response` | — (`issues` and `value` instead) |
 | 2xx, `validate()` of the schema throws | the status | `null` | the `Response` | the thrown error |
 | a `beforeRequest` hook throws, message `A beforeRequest hook failed` | `0` | `null` | `null` | the error of the hook |
@@ -36,3 +36,6 @@ render(data.name);
 `HttpError` extends `Error` with `name` `HttpError`, so it can be thrown or logged as usual. The body of
 `error.response` has already been read. `ValidationError` extends `HttpError`, so `if (error)` still catches it,
 and `error instanceof ValidationError` tells it apart.
+
+`http.sse()` on a client without the sse plugin throws the same `HttpError` instead of returning a stream: it has no
+result to put it in ([Plugins](plugins.md#a-feature-without-its-plugin)).

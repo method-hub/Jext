@@ -5,8 +5,10 @@
  */
 export const max = (array: readonly number[]): number => {
     let result = -Infinity;
+
     for (const value of array) {
         result = Math.max(result, value);
     }
+
     return result;
 };

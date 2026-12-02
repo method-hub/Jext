@@ -8,5 +8,6 @@ import type { ArrayCallback } from '../arrayTypes';
  */
 export const takeWhile = <T>(array: readonly T[], predicate: ArrayCallback<T, boolean>) => {
     const end = array.findIndex((value, index) => index in array && !predicate(value, index, array));
+
     return array.slice(0, end === -1 ? array.length : end);
 };

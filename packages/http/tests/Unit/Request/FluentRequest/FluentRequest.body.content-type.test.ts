@@ -22,6 +22,7 @@ describe('FluentRequest.body should keep the Content-Type set by the caller', ()
         await request.headers({ 'Content-Type': 'application/vnd.api+json' }).body({ name: 'Alice' });
 
         const [[, init]] = send.mock.calls;
+
         expect(new Headers(init.headers).get('Content-Type')).toBe('application/vnd.api+json');
     });
 });

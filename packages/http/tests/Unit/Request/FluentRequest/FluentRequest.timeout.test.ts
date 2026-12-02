@@ -23,6 +23,7 @@ describe('FluentRequest.timeout should pass the timeout to the sender', () => {
         await request.timeout(5000);
 
         const [[, , options]] = send.mock.calls;
+
         expect(options.timeout).toBe(5000);
     });
 });

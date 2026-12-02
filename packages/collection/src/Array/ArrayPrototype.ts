@@ -304,6 +304,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
         if (arguments.length === 1) {
             return this.value.reduce(step as ArrayReducer<T, T>);
         }
+
         return this.value.reduce(step as ArrayReducer<T, R>, initial as R);
     }
 
@@ -336,6 +337,7 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
         if (arguments.length === 1) {
             return this.value.reduceRight(step as ArrayReducer<T, T>);
         }
+
         return this.value.reduceRight(step as ArrayReducer<T, R>, initial as R);
     }
 

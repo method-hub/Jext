@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 import HttpError from '@Http/Error/HttpError';
 
@@ -10,9 +10,10 @@ describe('Http.send should return an HttpError with status 0', () => {
     });
 
     it('when fetch fails because of the network', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         const { data, error } = await http.send<string>('https://api.example.com/text');
+
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(0);

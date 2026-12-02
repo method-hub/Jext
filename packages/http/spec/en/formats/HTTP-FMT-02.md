@@ -6,7 +6,8 @@
 
 JSON gives parsed JSON, NDJSON an array, CSV and TSV `string[][]`, URL-encoded `URLSearchParams`, multipart `FormData`,
 HTML `Document`, images, audio, video, fonts and PDF a `Blob`, text a string, an attachment a `Blob`, anything else an
-`ArrayBuffer`.
+`ArrayBuffer`. JSON and text are decoded by the core; the other formats by their plugin
+([ADR 0012](../../../adr/en/0012-plugins.md)), and without it by the core: as a string, or as an `ArrayBuffer`.
 
 Proved by:
 

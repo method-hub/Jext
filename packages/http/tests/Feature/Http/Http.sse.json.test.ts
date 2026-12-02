@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { sse } from '@metapraxis/jext-http/sse';
 
 describe('http should parse the data of a POST stream as JSON', () => {
     let server: Server;
@@ -11,6 +12,7 @@ describe('http should parse the data of a POST stream as JSON', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             let body = '';
+
             request.setEncoding('utf8').on('data', (chunk: string) => (body += chunk));
             request.on('end', () => {
                 received = { method: request.method, authorization: request.headers.authorization, body };
@@ -25,9 +27,10 @@ describe('http should parse the data of a POST stream as JSON', () => {
     });
 
     it('when a chat prompt is posted with a token', async () => {
+        const client = http.extend({ use: [sse] });
         let text = '';
 
-        for await (const { data } of http
+        for await (const { data } of client
             .sse(`${origin}/chat`)
             .headers({ Authorization: 'Bearer t' })
             .body({ prompt: 'Hi' })

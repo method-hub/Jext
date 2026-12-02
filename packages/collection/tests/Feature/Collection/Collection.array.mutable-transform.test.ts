@@ -9,6 +9,7 @@ describe('collection should pass the current array into transform', () => {
             .mutable()
             .transform((value) => {
                 value.push(3);
+
                 return value;
             });
 

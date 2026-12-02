@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { binary } from '@metapraxis/jext-http/binary';
 
 describe('http should return a Blob chosen with as', () => {
     let server: Server;
@@ -21,7 +22,9 @@ describe('http should return a Blob chosen with as', () => {
     });
 
     it('when the server sends application/json', async () => {
-        const request = http.get<unknown>(`${origin}/users/1`).as('blob');
+        const client = http.extend({ use: [binary] });
+
+        const request = client.get<unknown>(`${origin}/users/1`).as('blob');
 
         const { data } = await request;
 

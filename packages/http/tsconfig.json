@@ -4,6 +4,6 @@
     "rootDir": ".",
     "declarationDir": "dist/types"
   },
-  "include": ["index.ts", "src"],
+  "include": ["index.ts", "src", "plugins"],
   "exclude": ["node_modules", "dist", "tests", "examples"]
 }

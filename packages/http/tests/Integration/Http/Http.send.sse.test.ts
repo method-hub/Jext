@@ -4,6 +4,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { sse } from '@metapraxis/jext-http/sse';
 import type { ServerEvent } from '@Http/Contract/ServerEvent';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'events.sse'));
@@ -35,7 +36,7 @@ describe('Http.send should stream server events from a local server', () => {
     });
 
     it('when the server sends the events in small chunks', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [sse] });
         const received: ServerEvent[] = [];
 
         const { data: events } = await http.send<AsyncIterable<ServerEvent>>(url);

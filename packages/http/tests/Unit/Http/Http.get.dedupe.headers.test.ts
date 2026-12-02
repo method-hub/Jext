@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.get should not share a request', () => {
@@ -13,7 +14,7 @@ describe('Http.get should not share a request', () => {
     });
 
     it('when the requests differ in a header', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [dedupe] });
 
         await Promise.all([
             http.get<string>('https://api.example.com/users').headers({ 'X-Lang': 'en' }).dedupe(),

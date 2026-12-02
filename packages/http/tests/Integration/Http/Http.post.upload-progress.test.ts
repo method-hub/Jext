@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
 
 describe('Http.post should report the upload progress to a local server and decode its answer', () => {
@@ -28,13 +29,13 @@ describe('Http.post should report the upload progress to a local server and deco
     });
 
     it('when a 1 MB text body is sent through XMLHttpRequest', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [progress] });
         const body = 'x'.repeat(1024 * 1024);
         const reports: Progress[] = [];
         const request = http
             .post<{ received: number }>(`${origin}/upload`)
             .body(body)
-            .onUploadProgress((progress) => reports.push(progress));
+            .onUploadProgress((report) => reports.push(report));
 
         const { data } = await request;
 

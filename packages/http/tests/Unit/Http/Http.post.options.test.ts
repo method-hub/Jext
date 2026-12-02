@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.post should send the body from the options object', () => {
@@ -11,7 +11,7 @@ describe('Http.post should send the body from the options object', () => {
     });
 
     it('when body is passed as an option', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         await http.post<string>('/api/users', { body: { name: 'Alice' } });
 

@@ -97,7 +97,9 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 `@metapraxis/jext-collection` → `packages/collection/index.ts`. Они ведут имя пакета к его входному файлу, поэтому код, который
 импортирует пакет по имени, как его пользователи, работает без сборки: уроки в `packages/http/examples` и агрегатор
 `packages/jext/index.ts`. Они объявлены в `tsconfig.json`, `vitest.config.ts` и UMD-сборке
-`packages/jext/vite.config.ts`; остальным сборкам пакетов они не нужны.
+`packages/jext/vite.config.ts`; остальным сборкам пакетов они не нужны. Subpath-экспорты http устроены так же:
+`@metapraxis/jext-http/<name>` → `packages/http/plugins/<name>.ts` в `tsconfig.json` и, регулярным выражением перед
+остальными алиасами, в `vitest.config.ts`, поэтому тесты и уроки импортируют плагин так же, как приложение.
 
 ## Тесты
 
@@ -284,9 +286,12 @@ UMD-проход сохраняет файлы первого (`emptyOutDir: fal
 `vite.config.ts`:
 
 - точка входа — `index.ts`; `es` становится `index.mjs`, а `cjs` — `index.cjs`, так что Node понимает формат без поля
-  `"type"`, а `umd` остаётся `index.umd.js` с глобальным именем (`JextHttp`, `JextCollection`, `Jext`).
+  `"type"`, а `umd` остаётся `index.umd.js` с глобальным именем (`JextHttp`, `JextCollection`, `Jext`). У http
+  входов больше: по одному на плагин (`plugins/<name>.ts` → `dist/plugins/<name>.mjs`/`.cjs`, `dist/types/plugins/`),
+  каждый это subpath-экспорт в `package.json`, а его UMD-файл собирается из `umd.ts`, ядра со всеми плагинами.
 - `vite-plugin-dts` пишет `dist/types/index.d.ts`, заменяя алиасы `@Http/*` / `@Collection/*` относительными путями.
-- Зависимости времени выполнения остаются внешними в `index.mjs` и `index.cjs`: `fast-xml-parser` в http
+- Зависимости времени выполнения остаются внешними в `index.mjs` и `index.cjs`: `fast-xml-parser` в http (необязательная
+  peer-зависимость его плагина xml)
   ([ADR 0004](../adr/ru/0004-no-runtime-dependencies.md)), оба пакета в jext; `index.umd.js` содержит их внутри.
   tsconfig агрегатора очищает `paths`, так что его типы указывают на опубликованные пакеты, а не на их исходники;
   поэтому он собирается последним. Его UMD-проход, наоборот, ведёт имена пакетов и алиасы `@Http/*` / `@Collection/*`

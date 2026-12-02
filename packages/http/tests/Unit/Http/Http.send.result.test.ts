@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.send should return the data and no error', () => {
@@ -9,7 +9,7 @@ describe('Http.send should return the data and no error', () => {
     });
 
     it('when the chain decodes the response', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         const result = await http.send<string>('https://api.example.com/text');
 

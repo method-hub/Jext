@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
-import Picker from '@Http/Root/Picker';
-import EmptyParser from '@Http/Parsers/EmptyParser';
+import Kit from '@Http/Root/Kit';
 import JsonParser from '@Http/Parsers/JsonParser';
 import TextParser from '@Http/Parsers/TextParser';
-import type { Decoder } from '@Http/Contract/Decoder';
-import type { Format } from '@Http/Contract/Format';
 
 describe('Http.send should return an error instead of the data', () => {
     beforeEach(() => {
@@ -16,13 +12,11 @@ describe('Http.send should return an error instead of the data', () => {
     });
 
     it('when the body cannot be decoded in the chosen format', async () => {
-        const decoders = { json: new JsonParser(), text: new TextParser() } as unknown as Record<
-            Format,
-            Decoder<unknown>
-        >;
         const http = new Http(
-            new Root<unknown>().add(new JsonParser()).add(new TextParser()),
-            new Picker(new EmptyParser(), decoders)
+            new Kit([
+                { decoder: new JsonParser(), rank: 10, formats: ['json'] },
+                { decoder: new TextParser(), rank: 20, formats: ['text'] },
+            ])
         );
 
         const { data, error } = await http.send<unknown>('https://api.example.com/page', {}, { format: 'json' });

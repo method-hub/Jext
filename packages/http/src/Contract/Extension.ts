@@ -1,0 +1,36 @@
+import type { Decoder } from '@Http/Contract/Decoder';
+import type { Format } from '@Http/Contract/Format';
+import type { Kernel } from '@Http/Contract/Kernel';
+import type { ProgressOptions } from '@Http/Contract/Progress';
+import type { Sharing } from '@Http/Contract/Sharing';
+import type { StreamOptions } from '@Http/Contract/StreamOptions';
+import type { StreamRequest } from '@Http/Contract/StreamRequest';
+import type { Transport } from '@Http/Contract/Transport';
+
+/**
+ * @summary A decoder a plugin adds, with its place in the chain and the formats of `.as()` it reads.
+ */
+export interface Placed {
+    /** The decoder. */
+    decoder: Decoder<unknown>;
+    /** Its place in the chain: a lower rank is asked first; no rank keeps it out of the chain. */
+    rank?: number;
+    /** The formats of `.as()` it decodes. */
+    formats?: Format[];
+}
+
+/**
+ * @summary What a plugin is at runtime: the parts it adds to a client. Its public type is `Plugin`.
+ */
+export interface Extension {
+    /** The name of the plugin; a client keeps one plugin per name. */
+    readonly name: string;
+    /** Decoders for the chain and for `.as()`. */
+    readonly parsers?: readonly Placed[];
+    /** Picks the transport of a request with progress listeners. */
+    readonly transport?: (url: string | Request, options: ProgressOptions) => Transport;
+    /** Creates the sharing of identical requests for a client. */
+    readonly share?: () => Sharing;
+    /** Opens a stream of server events through the client. */
+    readonly open?: (kernel: Kernel, url: string, options: StreamOptions) => StreamRequest;
+}

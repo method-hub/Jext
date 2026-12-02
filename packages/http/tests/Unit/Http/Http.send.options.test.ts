@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.send should pass the url and the request options to fetch', () => {
@@ -11,7 +11,7 @@ describe('Http.send should pass the url and the request options to fetch', () =>
     });
 
     it('when options are given', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         await http.send('https://api.example.com/items', { method: 'POST', body: 'payload' });
 

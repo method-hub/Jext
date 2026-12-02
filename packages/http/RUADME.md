@@ -2,8 +2,9 @@
 
 [English version](README.md)
 
-HTTP-клиент, который загружает ресурс и возвращает его уже разобранным по Content-Type: JSON, XML, HTML, формы, CSV,
-NDJSON, Server-Sent Events, медиа и бинарные данные.
+HTTP-клиент, который загружает ресурс и возвращает его уже разобранным по Content-Type. Ядро (3,9 КБ min + gzip,
+меньше ofetch, ky и axios) читает JSON и текст, умеет повторы, таймауты и хуки; XML, HTML, формы, CSV, NDJSON, файлы,
+Server-Sent Events, прогресс и dedupe это плагины, которые ставят, когда они нужны.
 
 ```ts
 import { http } from '@metapraxis/jext-http';
@@ -25,11 +26,37 @@ await http.get('/api/users').query({ page: 2, tags: ['a', 'b'] }).headers({ Auth
 await http.get('/api/users', { query: { page: 2 } }); // те же настройки объектом опций
 ```
 
+Плагины лежат в subpath-экспортах, поэтому сборщик оставляет только импортированные. Клиент, на который они
+поставлены, получает их форматы и методы, в том числе в типах:
+
+```ts
+import { csv } from '@metapraxis/jext-http/csv';
+import { sse } from '@metapraxis/jext-http/sse';
+import { all } from '@metapraxis/jext-http/all'; // все плагины
+
+const api = http.extend({ use: [csv, sse] });
+
+await api.get<string[][]>('/report.csv'); // строки; без плагина тело приходит строкой
+api.sse('/events'); // у http нет sse: TypeScript об этом скажет, JavaScript получит HttpError с именем плагина
+```
+
+| Плагин | Что добавляет |
+| --- | --- |
+| `csv` | `text/csv` и `text/tab-separated-values` как `string[][]`, `.as('csv')` |
+| `xml` | XML как объект через `fast-xml-parser` (необязательная peer-зависимость: установите её), `.as('xml')` |
+| `html` | `text/html` как `Document`, `.as('html')` |
+| `ndjson` | `application/x-ndjson` и JSON Lines как массив, `.as('ndjson')` |
+| `form` | `multipart/form-data` как `FormData`, `application/x-www-form-urlencoded` как `URLSearchParams` |
+| `binary` | файлы и медиа как `Blob`, `application/octet-stream` как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` |
+| `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
+| `progress` | `.onUploadProgress()` и `.onDownloadProgress()` |
+| `dedupe` | `.dedupe()` и `dedupe: true` |
+
 Формат берётся из Content-Type, если вы не выбрали его сами, а любая Standard Schema (Zod, Valibot, ArkType…)
 проверяет данные и даёт им тип:
 
 ```ts
-const { data: rows } = await http.get('/report').as('csv'); // string[][], даже если пришёл как text/plain
+const { data: rows } = await api.get('/report').as('csv'); // string[][], даже если пришёл как text/plain (плагин csv)
 const { data: user, error } = await http.get('/api/users/1').schema(User); // тип берётся из схемы
 // error instanceof ValidationError → в error.issues перечислено, что не совпало
 ```
@@ -42,16 +69,19 @@ const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Auth
 await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; повторяет 503 и оборванное соединение
 ```
 
-Прогресс загрузки на сервер (через `XMLHttpRequest`, в любом браузере) и скачивания:
+Прогресс загрузки на сервер (через `XMLHttpRequest`, в любом браузере) и скачивания, с плагином `progress`:
 
 ```ts
+const http = base.extend({ use: [progress] });
+
 await http.post('/api/files').body(file).onUploadProgress(({ loaded, total, percent }) => render(percent));
 await http.get('/api/report.csv').onDownloadProgress(({ loaded }) => show(loaded)); // без Content-Length нет total
 ```
 
-Server-Sent Events с переподключением, в том числе POST с токеном, чего не умеет `EventSource`:
+Server-Sent Events с переподключением, в том числе POST с токеном, чего не умеет `EventSource` (плагин `sse`):
 
 ```ts
+const http = base.extend({ use: [sse] });
 const chat = http.sse('/api/chat').headers({ Authorization: `Bearer ${token}` }).body({ prompt }).json<Delta>();
 
 for await (const { data } of chat) {
@@ -61,7 +91,8 @@ for await (const { data } of chat) {
 for await (const event of http.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID при переподключении
 ```
 
-Хуки вокруг каждого запроса клиента и один сетевой запрос на одинаковые запросы, отправленные одновременно:
+Хуки вокруг каждого запроса клиента и один сетевой запрос на одинаковые запросы, отправленные одновременно
+(плагин `dedupe`):
 
 ```ts
 const sign: BeforeRequest = async ({ url, init }) => {
@@ -69,12 +100,12 @@ const sign: BeforeRequest = async ({ url, init }) => {
     headers.set('Authorization', `Bearer ${await auth.token()}`);
     return { url, init: { ...init, headers } };
 };
-const api = http.extend({ dedupe: true, hooks: { beforeRequest: [sign] } });
+const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
 
 await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, два результата
 ```
 
-- Как это работает и что возвращает каждый тип содержимого: [docs/ru/](docs/ru/README.md)
+- Как это работает, плагины и что возвращает каждый тип содержимого: [docs/ru/](docs/ru/README.md)
   ([in English](docs/en/README.md))
 - Уроки, каждый рядом с fetch, XMLHttpRequest, axios, ky и ofetch: [examples/](examples/RUADME.md)
 - Что пакет обязан уметь: [spec/](spec/ru/README.md)

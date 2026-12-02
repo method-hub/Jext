@@ -35,16 +35,12 @@ const competitors: Record<string, string> = {
 describe('Http.core should be smaller than its competitors, minified and gzipped', () => {
     const sizes = new Map<string, number>();
 
-    // fast-xml-parser is a dependency, not the code of http, and leaves the core with the xml plugin (HTTP-NFR-02);
-    // the size with it is measured for the report only
+    // The core reads JSON and text; the other formats, streams, progress and dedupe are plugins (HTTP-NFR-02)
     beforeAll(async () => {
-        sizes.set('http core', await measure("export { http } from '@metapraxis/jext-http';", ['fast-xml-parser']));
-        sizes.set('http + fast-xml-parser', await measure("export { http } from '@metapraxis/jext-http';"));
-        sizes.set('ofetch', await measure(competitors.ofetch));
+        sizes.set('http core', await measure("export { http } from '@metapraxis/jext-http';"));
     });
 
-    // ofetch is still smaller: the check against it comes with the plugins (HTTP-NFR-01)
-    it.each(['ky', 'axios'])('when compared with %s', async (name) => {
+    it.each(['ky', 'axios', 'ofetch'])('when compared with %s', async (name) => {
         const entry = competitors[name];
 
         sizes.set(name, await measure(entry));

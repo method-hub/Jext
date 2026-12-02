@@ -1,6 +1,7 @@
 import type { Result } from '@Http/Contract/Result';
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
+import type { Feature } from '@Http/Contract/Feature';
 import type { Format, Formats } from '@Http/Contract/Format';
 import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
@@ -10,15 +11,18 @@ import type { ProgressListener } from '@Http/Contract/Progress';
  * @summary A request that is sent when it is awaited; every method returns a new request.
  *
  * @description Nothing is sent until the request is awaited, and awaiting it again does not send it again. A chain
- * method leaves the request it was called on as it was, so a prepared request can be reused.
+ * method leaves the request it was called on as it was, so a prepared request can be reused. The methods of a plugin
+ * (`.dedupe()`, `.onDownloadProgress()`, `.onUploadProgress()`) exist only on a client that installed it.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
  *
  * @example
  * const { data, error } = await http.get<User[]>('/api/users').query({ page: 2 }).timeout(5000);
  */
-export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
+export interface RequestBase<T, E, F extends Feature, B extends boolean> extends PromiseLike<Result<T, E>> {
     /**
      * @summary Adds headers; a header set again replaces the earlier value.
      *
@@ -28,7 +32,7 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * @example
      * await http.get('/api/me').headers({ Authorization: `Bearer ${token}` });
      */
-    headers(headers: HeadersInit): HttpRequest<T, E>;
+    headers(headers: HeadersInit): Chained<T, E, F, B>;
 
     /**
      * @summary Adds query parameters; a key set again replaces the earlier value.
@@ -41,7 +45,7 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * @example
      * await http.get('/api/users').query({ page: 2, tags: ['a', 'b'] }); // /api/users?page=2&tags=a&tags=b
      */
-    query(query: Query): HttpRequest<T, E>;
+    query(query: Query): Chained<T, E, F, B>;
 
     /**
      * @summary Sets the `AbortSignal` that cancels the request, its retries and their waits.
@@ -54,7 +58,7 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * const pending = http.get('/api/search').query({ q }).signal(controller.signal);
      * controller.abort();
      */
-    signal(signal: AbortSignal): HttpRequest<T, E>;
+    signal(signal: AbortSignal): Chained<T, E, F, B>;
 
     /**
      * @summary Lets the request outlive the page, e.g. analytics sent on `pagehide`.
@@ -65,7 +69,7 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * @example
      * addEventListener('pagehide', () => void http.post('/api/stats').body(stats).keepalive());
      */
-    keepalive(enabled?: boolean): HttpRequest<T, E>;
+    keepalive(enabled?: boolean): Chained<T, E, F, B>;
 
     /**
      * @summary Limits the time one attempt may take; the request then ends with an `HttpError` with status `0`.
@@ -79,7 +83,7 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * @example
      * const { error } = await http.get('/api/report').timeout(5000); // error.status is 0 after 5 s
      */
-    timeout(ms: number): HttpRequest<T, E>;
+    timeout(ms: number): Chained<T, E, F, B>;
 
     /**
      * @summary Repeats the request on a network error or a 408, 429, 500, 502, 503, 504 response.
@@ -95,50 +99,22 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * await http.get('/api/users').retry(2);
      * await http.get('/api/users').retry({ limit: 3, statuses: [503], delay: 1000 });
      */
-    retry(retry: Retry): HttpRequest<T, E>;
-
-    /**
-     * @summary Lets an identical GET or HEAD request that is already in flight answer this one too.
-     *
-     * @description Requests are identical when the method, the URL and the headers are. Each caller gets its own
-     * copy of the response. A caller's signal stops only its own wait; the shared request is aborted when every
-     * caller has stopped. `false` turns off the dedupe set by `http.extend()`.
-     *
-     * @param enabled - `false` turns it off. Default: `true`.
-     * @returns A new request with the setting.
-     *
-     * @example
-     * const [a, b] = await Promise.all([http.get('/api/me').dedupe(), http.get('/api/me').dedupe()]); // one fetch
-     */
-    dedupe(enabled?: boolean): HttpRequest<T, E>;
-
-    /**
-     * @summary Calls `listener` while the body of the response is received.
-     *
-     * @description `total` and `percent` come from `Content-Length`; without it, or for a compressed body, only
-     * `loaded` is given. A retried request reports each attempt from zero.
-     *
-     * @param listener - Receives `{ loaded, total?, percent? }`.
-     * @returns A new request with the listener.
-     *
-     * @example
-     * await http.get('/files/video.mp4').as('blob').onDownloadProgress(({ percent }) => (bar.value = percent ?? 0));
-     */
-    onDownloadProgress(listener: ProgressListener): HttpRequest<T, E>;
+    retry(retry: Retry): Chained<T, E, F, B>;
 
     /**
      * @summary Decodes a 2xx body as `format` instead of detecting it from Content-Type.
      *
      * @description The data type follows the format (`'csv'` gives `string[][]`); `json`, `ndjson` and `xml` keep
-     * the type given to the request. An error body is still detected from Content-Type.
+     * the type given to the request. An error body is still detected from Content-Type. The core reads `json` and
+     * `text`; a plugin adds each other format, and only installed formats type-check.
      *
      * @param format - The name of the format: `'json'`, `'csv'`, `'blob'` and so on.
      * @returns A new request whose data has the type of the format.
      *
      * @example
-     * const { data: rows } = await http.get('/report').as('csv'); // string[][], even if sent as text/plain
+     * const { data: rows } = await http.extend({ use: [csv] }).get('/report').as('csv'); // string[][]
      */
-    as<F extends Format>(format: F): HttpRequest<Formats<T>[F], E>;
+    as<K extends Extract<F, Format>>(format: K): Chained<Formats<T>[K], E, F, B>;
 
     /**
      * @summary Validates the decoded data with a Standard Schema; the data type is the schema's output.
@@ -152,46 +128,78 @@ export interface HttpRequest<T, E = unknown> extends PromiseLike<Result<T, E>> {
      * @example
      * const { data: user, error } = await http.get('/api/users/1').schema(User); // error.issues on a mismatch
      */
-    schema<S extends StandardSchema>(schema: S): HttpRequest<InferOutput<S>, E>;
+    schema<S extends StandardSchema>(schema: S): Chained<InferOutput<S>, E, F, B>;
 }
 
 /**
- * @summary A request with a body: only `post`, `put` and `patch` return it.
- *
- * @description The chain methods are those of `HttpRequest`, plus `body()` and `onUploadProgress()`; each returns
- * a `BodyRequest`, so they can be called in any order.
+ * @summary The method the dedupe plugin adds to a request.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
  *
  * @example
- * const { data } = await http.post<User>('/api/users').body({ name: 'Alice' });
+ * await http.extend({ use: [dedupe] }).get('/api/me').dedupe();
  */
-export interface BodyRequest<T, E = unknown> extends HttpRequest<T, E> {
-    /** @inheritDoc */
-    headers(headers: HeadersInit): BodyRequest<T, E>;
+export interface RequestDedupe<T, E, F extends Feature, B extends boolean> {
+    /**
+     * @summary Lets an identical GET or HEAD request that is already in flight answer this one too.
+     *
+     * @description Requests are identical when the method, the URL and the headers are. Each caller gets its own
+     * copy of the response. A caller's signal stops only its own wait; the shared request is aborted when every
+     * caller has stopped. `false` turns off the dedupe set by `http.extend()`.
+     *
+     * @param enabled - `false` turns it off. Default: `true`.
+     * @returns A new request with the setting.
+     *
+     * @example
+     * const api = http.extend({ use: [dedupe] });
+     * const [a, b] = await Promise.all([api.get('/api/me').dedupe(), api.get('/api/me').dedupe()]); // one fetch
+     */
+    dedupe(enabled?: boolean): Chained<T, E, F, B>;
+}
 
-    /** @inheritDoc */
-    query(query: Query): BodyRequest<T, E>;
+/**
+ * @summary The method the progress plugin adds to every request.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * await http.extend({ use: [progress] }).get('/files/video.mp4').onDownloadProgress(show);
+ */
+export interface RequestDownload<T, E, F extends Feature, B extends boolean> {
+    /**
+     * @summary Calls `listener` while the body of the response is received.
+     *
+     * @description `total` and `percent` come from `Content-Length`; without it, or for a compressed body, only
+     * `loaded` is given. A retried request reports each attempt from zero.
+     *
+     * @param listener - Receives `{ loaded, total?, percent? }`.
+     * @returns A new request with the listener.
+     *
+     * @example
+     * const api = http.extend({ use: [progress] });
+     * await api.get('/files/video.mp4').onDownloadProgress(({ percent }) => (bar.value = percent ?? 0));
+     */
+    onDownloadProgress(listener: ProgressListener): Chained<T, E, F, B>;
+}
 
-    /** @inheritDoc */
-    signal(signal: AbortSignal): BodyRequest<T, E>;
-
-    /** @inheritDoc */
-    keepalive(enabled?: boolean): BodyRequest<T, E>;
-
-    /** @inheritDoc */
-    timeout(ms: number): BodyRequest<T, E>;
-
-    /** @inheritDoc */
-    retry(retry: Retry): BodyRequest<T, E>;
-
-    /** @inheritDoc */
-    dedupe(enabled?: boolean): BodyRequest<T, E>;
-
-    /** @inheritDoc */
-    onDownloadProgress(listener: ProgressListener): BodyRequest<T, E>;
-
+/**
+ * @summary The method the progress plugin adds to a request with a body.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * await http.extend({ use: [progress] }).post('/api/upload').body(formData).onUploadProgress(show);
+ */
+export interface RequestUpload<T, E, F extends Feature, B extends boolean> {
     /**
      * @summary Calls `listener` while the body of the request is sent.
      *
@@ -203,16 +211,24 @@ export interface BodyRequest<T, E = unknown> extends HttpRequest<T, E> {
      * @returns A new request with the listener.
      *
      * @example
-     * await http.post('/api/upload').body(formData).onUploadProgress(({ percent }) => (bar.value = percent ?? 0));
+     * const api = http.extend({ use: [progress] });
+     * await api.post('/api/upload').body(formData).onUploadProgress(({ percent }) => (bar.value = percent ?? 0));
      */
-    onUploadProgress(listener: ProgressListener): BodyRequest<T, E>;
+    onUploadProgress(listener: ProgressListener): Chained<T, E, F, B>;
+}
 
-    /** @inheritDoc */
-    as<F extends Format>(format: F): BodyRequest<Formats<T>[F], E>;
-
-    /** @inheritDoc */
-    schema<S extends StandardSchema>(schema: S): BodyRequest<InferOutput<S>, E>;
-
+/**
+ * @summary The method of a request with a body: only `post`, `put` and `patch` have it.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * const { data } = await http.post<User>('/api/users').body({ name: 'Alice' });
+ */
+export interface RequestBody<T, E, F extends Feature, B extends boolean> {
     /**
      * @summary Sets the body; its type decides the encoding and the Content-Type.
      *
@@ -227,5 +243,46 @@ export interface BodyRequest<T, E = unknown> extends HttpRequest<T, E> {
      * await http.post('/api/users').body({ name: 'Alice' }); // JSON
      * await http.post('/api/avatar').body(formData); // multipart/form-data
      */
-    body(body: Payload): BodyRequest<T, E>;
+    body(body: Payload): Chained<T, E, F, B>;
 }
+
+/**
+ * @summary A request with the methods its client has: the core ones, a body for `post`, `put` and `patch`, and the
+ * methods of the installed plugins.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * const request: Chained<User, unknown, 'json' | 'text', false> = http.get<User>('/api/users/1');
+ */
+export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T, E, F, B> &
+    ('dedupe' extends F ? RequestDedupe<T, E, F, B> : unknown) &
+    ('progress' extends F ? RequestDownload<T, E, F, B> : unknown) &
+    (B extends true ? RequestBody<T, E, F, B> & ('progress' extends F ? RequestUpload<T, E, F, B> : unknown) : unknown);
+
+/**
+ * @summary A request of `get`, `head` and `delete`: sent when it is awaited.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ *
+ * @example
+ * const { data, error } = await http.get<User[]>('/api/users').query({ page: 2 }).timeout(5000);
+ */
+export type HttpRequest<T, E = unknown, F extends Feature = Feature> = Chained<T, E, F, false>;
+
+/**
+ * @summary A request of `post`, `put` and `patch`: the methods of `HttpRequest` plus `body()`.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ *
+ * @example
+ * const { data } = await http.post<User>('/api/users').body({ name: 'Alice' });
+ */
+export type BodyRequest<T, E = unknown, F extends Feature = Feature> = Chained<T, E, F, true>;

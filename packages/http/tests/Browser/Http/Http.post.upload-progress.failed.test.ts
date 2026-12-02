@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import Bootstrap from '@Http/Bootstrap';
+import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
 
 describe('Http.post should return HttpError after the upload in a real browser', () => {
     it('when the server answers 500 to a body sent through XMLHttpRequest', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [progress] });
         const body = 'x'.repeat(64 * 1024);
         const reports: Progress[] = [];
         const request = http
             .post<{ received: number }>('/__test/echo?status=500')
             .body(body)
-            .onUploadProgress((progress) => reports.push(progress));
+            .onUploadProgress((report) => reports.push(report));
 
         const { data, error } = await request;
 

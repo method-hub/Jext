@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { csv } from '@metapraxis/jext-http/csv';
 
 describe('http should return TSV as rows', () => {
     let server: Server;
@@ -23,7 +24,9 @@ describe('http should return TSV as rows', () => {
     });
 
     it('when Content-Type is text/tab-separated-values', async () => {
-        const { data } = await http.send<string[][]>(`${origin}/data.tsv`);
+        const client = http.extend({ use: [csv] });
+
+        const { data } = await client.send<string[][]>(`${origin}/data.tsv`);
 
         expect(data).toEqual([
             ['id', 'name'],

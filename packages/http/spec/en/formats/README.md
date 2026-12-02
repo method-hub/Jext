@@ -11,5 +11,5 @@ How the body of a response becomes a value, by Content-Type or by the format the
 | [HTTP-FMT-03](HTTP-FMT-03.md) | A response without a body gives `null` | `MUST` | `done` |
 | [HTTP-FMT-04](HTTP-FMT-04.md) | Content-Type is trusted | `MUST` | `done` |
 | [HTTP-FMT-05](HTTP-FMT-05.md) | `.as()` chooses the format | `MUST` | `done` |
-| [HTTP-FMT-06](HTTP-FMT-06.md) | XML is a plugin | `MUST` | `planned` |
-| [HTTP-FMT-07](HTTP-FMT-07.md) | CSV and TSV are a plugin | `SHOULD` | `planned` |
+| [HTTP-FMT-06](HTTP-FMT-06.md) | XML is a plugin | `MUST` | `done` |
+| [HTTP-FMT-07](HTTP-FMT-07.md) | CSV and TSV are a plugin | `SHOULD` | `done` |

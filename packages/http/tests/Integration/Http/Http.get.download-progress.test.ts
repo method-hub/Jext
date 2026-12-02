@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
 
 const size = 256 * 1024;
@@ -22,7 +23,7 @@ describe('Http.get should report the download from a local server chunk by chunk
     });
 
     it('when the server sends Content-Length', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [progress] });
         const reports: Progress[] = [];
         const request = http.get<ArrayBuffer>(`${origin}/file.bin`).onDownloadProgress((p) => reports.push(p));
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Delivery from '@Http/Delivery/Delivery';
+import FetchTransport from '@Http/Transport/FetchTransport';
 
 describe('Delivery.send should not repeat the request', () => {
     let fetch: MockInstance;
@@ -19,9 +20,9 @@ describe('Delivery.send should not repeat the request', () => {
 
     it('when the attempt timed out and retries are on', async () => {
         const sending = Delivery.send(
-            'https://api.example.com/slow',
-            {},
-            { timeout: 20, retry: { limit: 2, delay: 0 } }
+            { url: 'https://api.example.com/slow', init: {} },
+            { timeout: 20, retry: { limit: 2, delay: 0 } },
+            new FetchTransport()
         );
 
         await expect(sending).rejects.toHaveProperty('name', 'TimeoutError');

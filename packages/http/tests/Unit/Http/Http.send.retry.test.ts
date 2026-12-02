@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.send should return the data of the repeated request', () => {
@@ -14,7 +14,7 @@ describe('Http.send should return the data of the repeated request', () => {
     });
 
     it('when the first attempt is answered with 503', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         const result = await http.send<string>('https://api.example.com/x', {}, { retry: { limit: 1, delay: 0 } });
 

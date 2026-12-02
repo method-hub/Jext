@@ -26,8 +26,9 @@ examples/
 The folder name follows the rule of test files: every dot is a scope. `NN` orders the lessons and groups them by
 tens: `0x` basics, `1x` request body, `2x` errors, `3x` formats, `4x` schemas, `5x` clients, `6x` reliability
 (retries, cancelling, sharing requests), `7x` progress, `8x` Server-Sent Events. A variant is self-contained: it
-declares its own types and helpers and imports only its tool, the schema library of the lesson (zod, valibot) and
-`API`, so the tab on the site shows everything the reader needs.
+declares its own types and helpers and imports only its tool (for jext: the core and the plugins the lesson needs,
+installed with `http.extend({ use: [...] })` at the top of the file), the schema library of the lesson (zod,
+valibot) and `API`, so the tab on the site shows everything the reader needs.
 
 ## The lesson server
 

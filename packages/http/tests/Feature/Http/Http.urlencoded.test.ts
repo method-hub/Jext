@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { form } from '@metapraxis/jext-http/form';
 
 describe('http should return URLSearchParams', () => {
     let server: Server;
@@ -23,7 +24,9 @@ describe('http should return URLSearchParams', () => {
     });
 
     it('when Content-Type is application/x-www-form-urlencoded', async () => {
-        const { data } = await http.send<URLSearchParams>(`${origin}/encoded`);
+        const client = http.extend({ use: [form] });
+
+        const { data } = await client.send<URLSearchParams>(`${origin}/encoded`);
 
         expect(data?.get('name')).toBe('Alice');
     });

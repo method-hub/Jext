@@ -4,9 +4,14 @@
 
 Для большой отправки или загрузки нужен индикатор прогресса. `.onDownloadProgress(listener)` считает тело ответа,
 пока оно приходит. `.onUploadProgress(listener)`, который есть только у `post`, `put` и `patch`, сообщает, сколько
-тела запроса уже отправлено ([ADR 0008](../../adr/ru/0008-transport-and-progress.md)).
+тела запроса уже отправлено ([ADR 0008](../../adr/ru/0008-transport-and-progress.md)). Оба приходят с плагином
+`progress` ([Плагины](plugins.md)): без него методов нет в типах, а слушатель, переданный из JavaScript, даёт
+`HttpError('No plugin adds "progress": …')` ещё до отправки.
 
 ```ts
+import { progress } from '@metapraxis/jext-http/progress';
+
+const http = base.extend({ use: [progress] });
 const { data, error } = await http
     .post<Upload>('/api/files')
     .body(formData)
@@ -40,7 +45,9 @@ http.get('/api/report').onUploadProgress(render); // не скомпилируе
 | `src/Transport/XhrTransport.ts` | класс | Отправляет через `XMLHttpRequest`, передаёт `upload.onprogress` и `onprogress`, заворачивает ответ в настоящий `Response`. | `Delivery` |
 | `src/Transport/Meter.ts` | класс, статический | `of(loaded, total)` собирает `Progress`, `total(headers)` берёт размер из `Content-Length`, `count(body, total, listener)` считает поток. | оба транспорта |
 | `src/Contract/Progress.ts` | интерфейсы, тип | `Progress { loaded, total?, percent? }`, `ProgressListener`, `ProgressOptions { onUploadProgress?, onDownloadProgress? }`. | `FluentRequest`, `SendOptions`, транспорты |
-| `src/Delivery/Delivery.ts` | класс, статический | `transport(url, options)` выбирает транспорт для запроса; через него идёт каждая попытка. | `Http.send()` |
+| `plugins/progress.ts` | плагин | `transport(url, options)` выбирает транспорт по таблице выше. | `Kit.transport()` |
+| `src/Root/Kit.ts` | класс | `transport(url, options)`: простой `fetch` без слушателей, транспорт плагина progress со слушателями, `HttpError`, если плагин не стоит. | `Http.send()` |
+| `src/Delivery/Delivery.ts` | класс, статический | `send(request, options, transport)` отправляет каждую попытку через переданный транспорт. | `Http.send()` |
 
 ## Классы
 
@@ -49,9 +56,12 @@ classDiagram
     direction LR
 
     class Delivery {
-        +send(url, init, options)$ Promise~Response~
-        -transport(url, options)$ Transport
+        +send(request, options, transport)$ Promise~Response~
         -attempt(url, init, state)$ Promise~Response~
+    }
+
+    class Kit {
+        +transport(url, options) Transport
     }
 
     class Transport {
@@ -88,6 +98,7 @@ classDiagram
         percent: number
     }
 
+    Kit ..> Transport : direct fetch, or the one of the progress plugin
     Delivery ..> Transport : one per request
     Transport <|.. FetchTransport
     Transport <|.. XhrTransport
@@ -215,7 +226,7 @@ sequenceDiagram
 | Шаг | Что происходит |
 | --- | --- |
 | 1 | `FluentRequest` передаёт `{ onUploadProgress: render }` вместе с остальными опциями в `Http.send()` |
-| 2 | `Delivery.transport()`: есть слушатель отправки, `XMLHttpRequest` существует, URL это строка: `XhrTransport` |
+| 2 | `Kit.transport()` спрашивает плагин progress: есть слушатель отправки, `XMLHttpRequest` существует, URL это строка: `XhrTransport` |
 | 3 | `xhr.open('POST', '/api/files')`, Content-Type не ставится (`Encoder` оставляет `Blob` браузеру), `xhr.send(file)` |
 | 4 | браузер присылает `upload.onprogress`: `render({ loaded: 65536, total: 1000000, percent: 6 })`, … |
 | 5 | последнее событие: `render({ loaded: 1000000, total: 1000000, percent: 100 })` |
@@ -229,7 +240,7 @@ sequenceDiagram
 | `Meter` | `tests/Unit/Transport/Meter/`: процент от известного размера, неизвестный размер, пустое тело, байт больше размера, `Content-Length`, его нет или он невалидный, сжатое тело, подсчёт кусков, ленивость, отмена, ошибка источника |
 | `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: без слушателя, загрузка с `Content-Length` и без, ничего до чтения тела, нет тела, статус и заголовки сохраняются, `fetch` отклонён |
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` с фейковым `XMLHttpRequest`: что открывается и отправляется, credentials, `Response`, 204, отправка с известным размером, размер из тела и 100% в конце, неизвестный размер, загрузка, сетевая ошибка, отмена, отменён заранее, потоковое тело |
-| выбор транспорта | `tests/Unit/Delivery/Delivery/Delivery.send.transport.*`: XHR для слушателя отправки, `fetch` для слушателя загрузки, нет XHR (Node), объект `Request`, повторы сообщают каждую попытку |
+| выбор транспорта | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` без слушателей, ошибка без плагина), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` с транспортом плагина: XHR для слушателя отправки, `fetch` для слушателя загрузки, нет XHR (Node), объект `Request`, повторы сообщают каждую попытку |
 | объект запроса | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (проверка на этапе компиляции); `Http.send.download-progress` |
 | `http` против локального сервера | `tests/Feature/Http/Http.download-progress`, `Http.upload-progress` |
 | по сети | `tests/Integration/Http/Http.get.download-progress`, `Http.get.download-progress.unknown`, `Http.post.upload-progress` (XHR из jsdom к локальному серверу) |

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
 
 describe('http should report the download and decode the JSON', () => {
@@ -24,10 +25,11 @@ describe('http should report the download and decode the JSON', () => {
     });
 
     it('when onDownloadProgress is chained', async () => {
+        const client = http.extend({ use: [progress] });
         const reports: Progress[] = [];
-        const request = http
+        const request = client
             .get<Array<{ id: number }>>(`${origin}/users`)
-            .onDownloadProgress((progress) => reports.push(progress));
+            .onDownloadProgress((report) => reports.push(report));
 
         const { data } = await request;
 

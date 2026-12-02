@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.extend should apply its timeout to every request', () => {
@@ -20,7 +20,7 @@ describe('Http.extend should apply its timeout to every request', () => {
     });
 
     it('when the server does not answer in time', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
         const api = http.extend({ timeout: 20 });
 
         const { data, error } = await api.get<string>('/slow');

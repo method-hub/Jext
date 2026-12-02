@@ -10,6 +10,8 @@
 
 ## В чём разница
 
+- **jext** ставит на свой клиент плагин `progress`, `http.extend({ use: [progress] })` из
+  `@metapraxis/jext-http/progress`: ядро читает JSON и текст, а без него `.onUploadProgress()` нет в типах.
 - **jext** отправляет запрос через `XMLHttpRequest`, когда задан `.onUploadProgress()`: это единственный API браузера,
   сообщающий о загрузке. Обработчик получает `{ loaded, total, percent }`, а когда приходит ответ, jext сообщает 100%,
   если браузер этого не сделал.

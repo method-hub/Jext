@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import JsonParser from '@Http/Parsers/JsonParser';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 
@@ -12,7 +12,7 @@ describe('Http.send should return the value the schema returned', () => {
     });
 
     it('when the data passes the schema', async () => {
-        const http = new Http(new Root<unknown>().add(new JsonParser()));
+        const http = new Http(new Kit([{ decoder: new JsonParser(), rank: 0 }]));
         const schema: StandardSchema<unknown, { id: number; checked: boolean }> = {
             '~standard': {
                 version: 1,

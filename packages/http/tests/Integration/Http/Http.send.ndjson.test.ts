@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { ndjson } from '@metapraxis/jext-http/ndjson';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'events.ndjson'));
 
@@ -21,7 +22,7 @@ describe('Http.send should return an array of records from a local server', () =
     });
 
     it('when Content-Type is application/x-ndjson', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [ndjson] });
 
         const { data } = await http.send<Array<{ id: number }>>(url);
 

@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { binary } from '@metapraxis/jext-http/binary';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'data.csv'));
 
@@ -26,7 +27,7 @@ describe('Http.send should return a Blob from a local server', () => {
     });
 
     it('when Content-Disposition is attachment', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [binary] });
 
         const { data } = await http.send<Blob>(url);
 

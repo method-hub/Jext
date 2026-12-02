@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { sse } from '@metapraxis/jext-http/sse';
 
 describe('Http.sse should post a body with headers and read the answer as JSON', () => {
     let server: Server;
@@ -27,7 +28,7 @@ describe('Http.sse should post a body with headers and read the answer as JSON',
     });
 
     it('when a prompt is posted with an Authorization header', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [sse] });
         const received: unknown[] = [];
 
         for await (const { data } of http

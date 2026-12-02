@@ -4,9 +4,15 @@
 
 `http.sse(url)` возвращает поток событий сервера (`text/event-stream`), который читают через `for await`. Запрос идёт
 через `fetch`, а не через `EventSource`, поэтому это может быть POST с телом и любыми заголовками, что нужно для
-LLM API ([ADR 0009](../../adr/ru/0009-server-events.md)).
+LLM API ([ADR 0009](../../adr/ru/0009-server-events.md)). `http.sse()` приходит с плагином `sse`
+([Плагины](plugins.md)): без него метода нет в типах, а вызов из JavaScript бросает
+`HttpError('No plugin adds "sse": …')`.
 
 ```ts
+import { sse } from '@metapraxis/jext-http/sse';
+
+const http = base.extend({ use: [sse] });
+
 for await (const event of http.sse('/api/feed').reconnect()) {
     console.log(event.event, event.data, event.id); // data это строка
 }
@@ -40,12 +46,15 @@ for await (const { data } of http
 | `src/Contract/StreamRequest.ts` | интерфейс | Поток глазами вызывающего кода: `method`, `headers`, `query`, `body`, `signal`, `reconnect`, `json` и `AsyncIterable<ServerEvent<T>>` | его возвращает `Http.sse()` |
 | `src/Contract/StreamOptions.ts` | интерфейс | Объект опций `http.sse(url, options)`, имена как у цепочки | `EventStream` |
 | `src/Contract/Reconnect.ts` | интерфейс, тип | `ReconnectOptions { retries?, delay? }` и `Reconnect = number \| ReconnectOptions` | `.reconnect()`, `Reconnection` |
-| `src/Contract/Streamer.ts` | интерфейс | `stream(url, init, settings)`: то, что открывает поток; `StreamSettings { reconnect?, json? }` | его вызывает `EventStream`, реализует `Http` |
+| `src/Contract/Streamer.ts` | интерфейс | `stream(url, init, settings)`: то, что открывает поток; `StreamSettings { reconnect?, json? }` | его вызывает `EventStream`, реализует `Subscription` |
 | `src/Contract/ServerEvent.ts` | интерфейс | `ServerEvent<T = string> { event, data: T, id, retry }` | `SseParser`, `Http`, вызывающий код |
 | `src/Request/EventStream.ts` | класс | Объект потока: ленивый и иммутабельный; `[Symbol.asyncIterator]()` собирает URL и `RequestInit` и обращается к `Streamer` | `Http.sse()` |
-| `src/Http.ts` | класс | `sse()` создаёт `EventStream`; `stream()` открывает соединения, проверяет ответ, разбирает `data`, переподключается | вызывающий код, `EventStream` |
-| `src/Delivery/Reconnection.ts` | класс | Состояние переподключений одного цикла: последний id, пауза, число переподключений подряд | `Http.stream()` |
-| `src/Parsers/SseParser.ts` | класс | Делит тело на события (не изменился) | `Http.stream()` |
+| `plugins/sse.ts` | плагин | Добавляет `SseParser` (ранг 100) и `open()`: `new EventStream(new Subscription(kernel), url, options)` | `Kit.open()` |
+| `src/Http.ts` | класс | `sse()` просит у `Kit.open()` поток; `exchange()` отправляет одно соединение через `baseUrl`, заголовки клиента и хуки; `failure()` собирает `HttpError` для статуса ошибки | вызывающий код, `Subscription` |
+| `src/Contract/Kernel.ts` | интерфейс | `exchange()` и `failure()`: что плагин может попросить у клиента | `Subscription` |
+| `src/Delivery/Subscription.ts` | класс | `stream()` открывает соединения, проверяет ответ, разбирает `data`, переподключается | `EventStream` |
+| `src/Delivery/Reconnection.ts` | класс | Состояние переподключений одного цикла: последний id, пауза, число переподключений подряд | `Subscription.stream()` |
+| `src/Parsers/SseParser.ts` | класс | Делит тело на события (не изменился) | `Subscription.stream()` |
 
 ## Классы
 
@@ -78,6 +87,18 @@ classDiagram
 
     class Http {
         +sse(url, options) StreamRequest
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Kernel {
+        <<interface>>
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Subscription {
+        -Kernel kernel
         +stream(url, init, settings) AsyncGenerator~ServerEvent~
         -connection(stream) AsyncGenerator~ServerEvent~
         -open(url, init) Promise~Response~
@@ -105,10 +126,12 @@ classDiagram
     AsyncIterable <|-- StreamRequest
     StreamRequest <|.. EventStream
     EventStream o-- Streamer
-    Streamer <|.. Http
-    Http ..> EventStream : creates
-    Http ..> Reconnection : one per loop
-    Http ..> SseParser : reads each connection
+    Streamer <|.. Subscription
+    Kernel <|.. Http
+    Subscription o-- Kernel
+    Http ..> EventStream : sse(), through the sse plugin
+    Subscription ..> Reconnection : one per loop
+    Subscription ..> SseParser : reads each connection
     SseParser ..> ServerEvent : yields
 ```
 
@@ -118,8 +141,8 @@ classDiagram
 sequenceDiagram
     participant C as for await
     participant S as EventStream
-    participant H as Http
-    participant K as hooks
+    participant H as Subscription
+    participant K as Http.exchange: hooks
     participant F as fetch
     participant P as SseParser
     participant R as Reconnection
@@ -156,8 +179,8 @@ sequenceDiagram
    метод (`GET`, или `POST`, если есть тело), заголовки с `Accept: text/event-stream`, если вызывающий код не задал
    `Accept` сам, тело, закодированное `Encoder` так же, как для `post()`, и сигнал. Тело, которое нельзя
    закодировать, или GET с телом бросают `HttpError('The request could not be built')` из первого `next()`.
-2. `EventStream` передаёт URL, `RequestInit` и `{ reconnect, json }` в `Http.stream()` и возвращает его итератор.
-3. `Http.stream()` создаёт один `Reconnection` на весь цикл и открывает первое соединение. У каждого соединения свой
+2. `EventStream` передаёт URL, `RequestInit` и `{ reconnect, json }` в `Subscription.stream()` и возвращает его итератор.
+3. `Subscription.stream()` создаёт один `Reconnection` на весь цикл и открывает первое соединение. У каждого соединения свой
    `AbortController`, объединённый с сигналом вызывающего кода, и `Last-Event-ID`, как только сервер прислал id.
 4. Запрос проходит через клиент: `baseUrl`, заголовки клиента, хуки `beforeRequest`, затем `fetch`, затем хуки
    `afterResponse`. `timeout`, `retry` и `dedupe` к потоку не применяются.
@@ -225,7 +248,7 @@ controller.abort(); // откуда угодно: закрывает соеди�
 | Шаг | Что происходит |
 | --- | --- |
 | 1 | `for await` стартует: `EventStream` собирает `POST`, `Content-Type: application/json`, `Accept: text/event-stream`, тело `{"prompt":"Hi"}` |
-| 2 | `Http.stream()`: `Reconnection` на 2 переподключения подряд, пауза 1000 мс |
+| 2 | `Subscription.stream()`: `Reconnection` на 2 переподключения подряд, пауза 1000 мс |
 | 3 | `prepare()`: `https://api.example.com/api/chat`; `sign` добавляет `Authorization`; `fetch` |
 | 4 | 200 `text/event-stream`: `SseParser` отдаёт `{ data: '{"delta":"Hel"}', id: '1' }`, `Http` разбирает его в `{ delta: 'Hel' }` |
 | 5 | соединение обрывается: `allows()` даёт true, `wait()` ждёт 1000 мс |

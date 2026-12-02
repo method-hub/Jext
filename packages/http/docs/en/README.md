@@ -8,6 +8,7 @@ How `http.send()` turns a `Response` into a value, why it is built this way and 
 ## Chapters
 
 - [Request object](requests.md)
+- [Plugins: `http.extend({ use })`](plugins.md)
 - [Choosing the format: `.as()`](formats.md)
 - [Validating the data: `.schema()`](schema.md)
 - [Shared settings: `extend()`](client.md)
@@ -32,6 +33,10 @@ Events with `for await` and reconnects after a drop. Hooks of a client run aroun
 lets identical requests in flight share one response. `send()` never throws: it returns `{ data, error }`
 ([ADR 0004](../../adr/en/0004-result-instead-of-exceptions.md)).
 
+The core reads JSON and text; the other decoders, `http.sse()`, progress and dedupe are plugins installed with
+`http.extend({ use: [...] })`, so an app bundles only what it imports
+([ADR 0012](../../adr/en/0012-plugins.md), [Plugins](plugins.md)).
+
 ## Pattern: Chain of Responsibility
 
 The chain is a [Chain of Responsibility](https://refactoring.guru/design-patterns/chain-of-responsibility) in its
@@ -41,7 +46,9 @@ the next. Why this pattern and what was rejected: [ADR 0001](../../adr/en/0001-p
 - **Handler** is `Decoder<T>`: `parse(data)` decides, `wrap(response)` decodes.
 - **Chain** is `Chain<T>`, implemented by `Root`: it builds `Data` once and stops at the first `true`.
 - **Facade** is `Http`: `send()` and the method helpers (`get`, `post`…) hide `fetch` and the chain.
-- **Factory** is `Bootstrap`: it assembles the chain in priority order.
+- **Factory** is `Bootstrap`: it assembles the core (`EmptyParser`, `JsonParser`, `TextParser`) into a `Kit`.
+- **Plugins** are `Extension` objects: `Kit` places their decoders by rank and takes their transport, sharing and
+  stream opener ([Plugins](plugins.md)).
 
 It is not a Composite: `Root` does not implement `Decoder`, chains are not nested, and only one decoder handles a
 response.
@@ -53,16 +60,49 @@ classDiagram
     direction LR
 
     class Http {
-        -Chain parsers
-        -Picker picker
+        -Kit kit
         -ClientOptions defaults
         -HookRunner hooks
-        -Inflight inflight
+        -Sharing sharing
         +extend(options) Http
         +send(url, init, options) Promise~Result~
         +get(url, options) HttpRequest
         +post(url, options) BodyRequest
         +sse(url, options) StreamRequest
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Kit {
+        -Root chain
+        -Picker picker
+        -Extension[] extensions
+        +with(plugins) Kit
+        +decode(response) Promise~unknown~
+        +pick(response, format) Promise~unknown~
+        +transport(url, options) Transport
+        +share() Sharing or null
+        +open(kernel, url, options) StreamRequest
+        +missing(feature)$ HttpError
+    }
+
+    class Extension {
+        <<interface>>
+        name: string
+        parsers: Placed[]
+        +transport(url, options) Transport
+        +share() Sharing
+        +open(kernel, url, options) StreamRequest
+    }
+
+    class Kernel {
+        <<interface>>
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Subscription {
+        -Kernel kernel
         +stream(url, init, settings) AsyncGenerator
     }
 
@@ -130,7 +170,7 @@ classDiagram
     }
 
     class Delivery {
-        +send(url, init, options)$ Promise~Response~
+        +send(request, options, transport)$ Promise~Response~
     }
 
     class RetryPolicy {
@@ -182,35 +222,38 @@ classDiagram
 
     Hub <|-- Root
     Chain <|.. Root
-    Http o-- Chain
+    Http o-- Kit
+    Kit o-- Root
+    Kit o-- Extension : installed plugins
+    Kernel <|.. Http
+    Streamer <|.. Subscription
+    Subscription o-- Kernel
     Sender <|.. Http
     HttpRequest <|-- BodyRequest
     BodyRequest <|.. FluentRequest
     FluentRequest o-- Sender
     Http ..> FluentRequest : creates
     Http ..> HttpError : Result.error
-    Streamer <|.. Http
     StreamRequest <|.. EventStream
     EventStream o-- Streamer
-    Http ..> EventStream : sse() creates
+    Kit ..> EventStream : open() through the sse plugin
     Http o-- HookRunner : hooks
-    Http o-- Inflight : dedupe
-    Http ..> Reconnection : one per stream
+    Http o-- Inflight : Sharing of the dedupe plugin
+    Subscription ..> Reconnection : one per stream
     Error <|-- HttpError
     HttpError <|-- ValidationError
     Http ..> ValidationError : schema issues
-    Http o-- Picker
+    Kit o-- Picker
     Picker o-- "1..*" Decoder
-    Bootstrap ..> Picker : builds
+    Bootstrap ..> Kit : builds the core
     Http ..> Delivery : transport, timeout, retry
     Delivery ..> RetryPolicy
-    Delivery ..> Transport : fetch or XHR
+    Delivery ..> Transport : fetch, or the progress plugin
     Transport <|.. FetchTransport
     Transport <|.. XhrTransport
     Http ..> Http : extend() returns a new one
     Root o-- "1..*" Decoder
     Decoder ..> Data
-    Bootstrap ..> Root : builds
     Bootstrap ..> Http : returns
     Decoder <|.. JsonParser
     Decoder <|.. CsvParser
@@ -218,13 +261,17 @@ classDiagram
     Decoder <|.. TextParser
 ```
 
-Only four of the thirteen decoders are drawn; all of them implement `Decoder` the same way.
+Only four of the thirteen decoders are drawn; all of them implement `Decoder` the same way. Three are in the core,
+the others come with plugins.
 
 | File | Holds |
 | --- | --- |
 | `index.ts` | the ready client `http`, `HttpError`, `ValidationError`, the `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` and other types |
-| `src/Bootstrap.ts` | the order of the chain and the decoder of each format |
-| `src/Http.ts` | `send()`: the client settings, the hooks, `Inflight` or `Delivery`, then `chain.decode()` or `picker.decode()`, then the schema, wrapped into `Result`; `extend()`; `sse()` and `stream()` |
+| `src/Bootstrap.ts` | the core: `EmptyParser`, `JsonParser`, `TextParser` with their ranks, in a `Kit` |
+| `src/Root/Kit.ts` | the decoders of the core and of the installed plugins sorted by rank into `Root` and `Picker`; the transport, the sharing and the stream opener of the plugins; the `HttpError` of a missing plugin |
+| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`) and `all`; each is a subpath export |
+| `umd.ts` | the entry of the UMD file: the core and every plugin |
+| `src/Http.ts` | `send()`: the client settings, the hooks, the sharing of the dedupe plugin or `Delivery`, then `kit.decode()` or `kit.pick()`, then the schema, wrapped into `Result`; `extend()` with `use`; `sse()` through the kit; `exchange()` and `failure()` for plugins |
 | `src/Error/HttpError.ts` | the error of a request that produced no data |
 | `src/Error/ValidationError.ts` | the error of data that did not pass the schema |
 | `src/Request/FluentRequest.ts` | the request object behind `get`, `post` and the other helpers |
@@ -235,9 +282,9 @@ Only four of the thirteen decoders are drawn; all of them implement `Decoder` th
 | `src/Root/Picker.ts` | `.as(format)`: decodes with the decoder of the chosen format |
 | `src/Request/BaseUrl.ts` | joins the `baseUrl` of a client and a relative URL |
 | `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | each attempt through a transport with a timeout, and when and how long to wait before a repeat |
-| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Reconnection.ts` | the hooks of a client, identical requests in flight, the reconnect state of a stream |
+| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Reconnection.ts`, `Subscription.ts` | the hooks of a client, identical requests in flight (dedupe plugin), the reconnect state of a stream, the connections of a stream (sse plugin) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (for upload progress) and `Meter` (progress numbers) |
-| `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect` |
+| `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | one decoder per format |
 
 ## One request
@@ -255,7 +302,7 @@ sequenceDiagram
     F-->>H: Response
     H->>R: decode(response)
     R->>R: contentType, disposition (lower case)
-    loop in Bootstrap order
+    loop in the order of rank (core and plugins)
         R->>D: parse({ response, contentType, disposition })
         D-->>R: false
     end

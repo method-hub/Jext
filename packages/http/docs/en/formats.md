@@ -8,19 +8,24 @@ the client what the body is, and the type of `data` follows the format
 ([ADR 0006](../../adr/en/0006-format-and-schema.md)).
 
 ```ts
-const { data: rows } = await http.get('/report').as('csv'); // rows: string[][] | null, whatever Content-Type says
-const { data: user } = await http.get<User>('/api/users/1').as('json'); // user: User, even if sent as text/plain
-const { data: file } = await http.get('/api/users/1').as('blob'); // the raw JSON as a Blob, for a download
+const api = http.extend({ use: [csv, binary] }); // the core has json and text; plugins add the other formats
+
+const { data: rows } = await api.get('/report').as('csv'); // rows: string[][] | null, whatever Content-Type says
+const { data: user } = await api.get<User>('/api/users/1').as('json'); // user: User, even if sent as text/plain
+const { data: file } = await api.get('/api/users/1').as('blob'); // the raw JSON as a Blob, for a download
 ```
+
+`.as()` accepts only the formats of the installed plugins: `http.get(url).as('csv')` does not compile, and a
+JavaScript caller gets `HttpError('No plugin adds "csv": …')`. How plugins are installed: [Plugins](plugins.md).
 
 ## The files and what each one does
 
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
 | `src/Contract/Format.ts` | interface, type | `Formats<T>`: one key per format, its value is the type of `data`. `Format` is the union of the keys: `'json' \| 'csv' \| …`. | `.as()`, `Picker`, `Decoding` |
-| `src/Root/Picker.ts` | class | Holds one decoder per format and the empty decoder. `decode(response, format)` returns `null` for a response without a body, otherwise the value of the chosen decoder. | `Http.send()` |
+| `src/Root/Picker.ts` | class | Holds one decoder per installed format and the empty decoder. `has(format)` says whether a format is installed; `decode(response, format)` returns `null` for a response without a body, otherwise the value of the chosen decoder. | `Kit` |
 | `src/Contract/Decoding.ts` | interface | `{ format?, schema? }`, the decoding part of `SendOptions`, the third argument of `send()`. | `FluentRequest`, `Http` |
-| `src/Bootstrap.ts` | class | Builds `Picker` from the same decoder instances as the chain. | `index.ts` |
+| `src/Root/Kit.ts` | class | Builds the chain and `Picker` from the same decoder instances: those of the core and of the installed plugins. `pick(response, format)` throws `HttpError` naming the plugin when the format is not installed. | `Http.send()` |
 
 ## Classes
 
@@ -34,11 +39,16 @@ classDiagram
     }
 
     class Http {
-        -Chain parsers
-        -Picker picker
+        -Kit kit
         +send(url, init, options) Promise~Result~
         -success(response, decoding) Promise~Result~
-        -pick(response, format) Promise~unknown~
+    }
+
+    class Kit {
+        -Root chain
+        -Picker picker
+        +decode(response) Promise~unknown~
+        +pick(response, format) Promise~unknown~
     }
 
     class Picker {
@@ -62,10 +72,11 @@ classDiagram
 
     FluentRequest ..> Decoding : passes to send()
     Http ..> Decoding
-    Http o-- Picker
-    Picker o-- "12" Decoder
+    Http o-- Kit
+    Kit o-- Picker
+    Picker o-- "0..12" Decoder
     Decoding ..> Formats : format is a key of
-    Bootstrap ..> Picker : builds
+    Bootstrap ..> Kit : builds
 ```
 
 Only three of the eleven keys of `Formats` are drawn; the full list is in the table below.
@@ -87,12 +98,12 @@ Only three of the eleven keys of `Formats` are drawn; the full list is in the ta
 | `'sse'` | `SseParser` | `AsyncIterable<ServerEvent>` |
 
 `json`, `ndjson` and `xml` keep `T`, because only the caller knows what is inside. The others always decode to
-the same type, so `T` is replaced. That is what the return type `HttpRequest<Formats<T>[F], E>` says: take the
-`Formats` map for this `T` and read the key `F`.
+the same type, so `T` is replaced. That is what the return type `Chained<Formats<T>[K], E, F, B>` says: take the
+`Formats` map for this `T` and read the key `K`, which must be one of the installed features `F`.
 
 ```ts
 http.get<User>(url).as('json'); // HttpRequest<User>
-http.get<User>(url).as('csv'); // HttpRequest<string[][]>: User is gone
+api.get<User>(url).as('csv'); // HttpRequest<string[][]>: User is gone
 http.get<User>(url).as('yaml'); // does not compile: 'yaml' is not a Format
 ```
 
@@ -105,8 +116,8 @@ flowchart TD
     OK -->|no| ER["Root.decode(response)<br/>error body by Content-Type"]
     OK -->|yes| HF{format given?}
     HF -->|no| RD["Root.decode(response)"]
-    HF -->|yes| HP{Http has a Picker?}
-    HP -->|no| TE["TypeError → HttpError"]
+    HF -->|yes| HP{"Kit: is the format installed?"}
+    HP -->|no| TE["HttpError: No plugin adds the format"]
     HP -->|yes| E{"EmptyParser.parse()<br/>204, 205, 304, no body?"}
     E -->|yes| N["null"]
     E -->|no| D["decoders[format].wrap(response)"]
@@ -130,12 +141,12 @@ The server answers `200`, `Content-Type: text/plain`, body `{"id":1,"name":"Alic
 | `await http.get<User>(url)` | `Root` asks the chain, `TextParser` accepts `text/plain` | `'{"id":1,"name":"Alice"}'` (a string, not a `User`) |
 | `await http.get<User>(url).as('json')` | `FluentRequest` sends `{ format: 'json' }`, `Http` calls `Picker`, `JsonParser.wrap()` | `{ id: 1, name: 'Alice' }` |
 | `await http.get<User>(url).as('text')` | `TextParser.wrap()` | `'{"id":1,"name":"Alice"}'`, typed `string` |
-| `await http.get<User>(url).as('blob')` | `MediaParser.wrap()` | `Blob` of 23 bytes, `type: 'text/plain'` |
+| `await api.get<User>(url).as('blob')` | `MediaParser.wrap()` | `Blob` of 23 bytes, `type: 'text/plain'` |
 
 The same request object can be reused for several formats, because `.as()` returns a new object:
 
 ```ts
-const report = http.get('/api/report').query({ year: 2026 });
+const report = api.get('/api/report').query({ year: 2026 });
 
 const { data: rows } = await report.as('csv'); // string[][]
 const { data: raw } = await report.as('text'); // string: a second request
@@ -149,18 +160,20 @@ const { data: raw } = await report.as('text'); // string: a second request
   server needs it.
 - **The chain.** `Root` and its order stay the same for every request without `.as()`.
 
-## `Http` without a `Picker`
+## A format without its plugin
 
-`new Http(chain)` without the second argument still works for requests without `.as()`. A request with `.as()`
-on it returns `HttpError` with a `TypeError` in `cause` that says no decoders for formats were given. `Bootstrap`
-always passes a `Picker`, so the exported `http` supports every format.
+`Picker` holds only the formats of the core (`json`, `text`) and of the installed plugins. The types stop `.as()`
+with any other format; a JavaScript caller gets `{ data: null, error: HttpError('No plugin adds "csv": install it
+with http.extend({ use: [plugin] })') }` and no decoder is called. Without `.as()` the chain decides as before, and
+a body whose decoder is not installed falls to `TextParser` (`text/*`, XML, NDJSON, urlencoded) or to the
+`ArrayBuffer` fallback (images, PDF, octet-stream).
 
 ## Where it is tested
 
 | What | Tests |
 | --- | --- |
 | `Picker` | `tests/Unit/Root/Picker/`: the chosen decoder wins over Content-Type, an empty body gives `null` without calling it, its error is passed on |
-| `Http.send` with a format | `tests/Unit/Http/Http.send.format.*`: decoded, undecodable, no `Picker`, the error body is still detected |
+| `Http.send` with a format | `tests/Unit/Http/Http.send.format.*`: decoded, undecodable, a format without its plugin, the error body is still detected; `tests/Unit/Root/Kit/Kit.pick.missing`, `tests/Feature/Http/Http.core.as` |
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: what reaches `send()`, the original is unchanged, the last call wins, options = chain, the types (`@ts-expect-error`) |
 | `http` against a local server | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML given to `json` |
 | over the wire | `tests/Integration/Http/Http.get.as.json` |
@@ -171,39 +184,41 @@ The first match wins, so the order is behaviour. Reasons for each position: [ADR
 
 ```mermaid
 flowchart TD
-    R([Response]) --> E[EmptyParser]
-    E -->|no| J[JsonParser]
-    J -->|no| X[XmlParser]
-    X -->|no| U[UrlEncodedParser]
-    U -->|no| M[FormDataParser]
-    M -->|no| H[DomParser]
-    H -->|no| B[BinaryParser]
-    B -->|no| A[BlobParser]
-    A -->|no| N[NdjsonParser]
-    N -->|no| C[CsvParser]
-    C -->|no| S[SseParser]
-    S -->|no| MD[MediaParser]
-    MD -->|no| T[TextParser]
+    R([Response]) --> E["EmptyParser · 0"]
+    E -->|no| J["JsonParser · 10"]
+    J -->|no| X["XmlParser · 20 · xml"]
+    X -->|no| U["UrlEncodedParser · 30 · form"]
+    U -->|no| M["FormDataParser · 40 · form"]
+    M -->|no| H["DomParser · 50 · html"]
+    H -->|no| B["BinaryParser · 60 · binary"]
+    B -->|no| A["BlobParser · 70 · binary"]
+    A -->|no| N["NdjsonParser · 80 · ndjson"]
+    N -->|no| C["CsvParser · 90 · csv"]
+    C -->|no| S["SseParser · 100 · sse"]
+    S -->|no| MD["MediaParser · 110 · binary"]
+    MD -->|no| T["TextParser · 120"]
     T -->|no| F([ArrayBuffer])
 ```
 
 Each decoder that says yes ends the chain and returns its value (table below); the arrows show only the "no" path.
+Each box shows the rank and the plugin that adds the decoder: `Kit` sorts by rank, so the order is the same
+whatever plugins are installed and in what order. Without a plugin its boxes are simply not there.
 
-| # | Decoder | Accepts | Returns |
+| # | Decoder · rank · plugin | Accepts | Returns |
 | --- | --- | --- | --- |
-| 1 | `EmptyParser` | status 204, 205, 304, `Content-Length: 0`, no body (HEAD) | `null` |
-| 2 | `JsonParser` | `application/json`, `*+json`; a body that parses as JSON when Content-Type is missing | parsed JSON |
-| 3 | `XmlParser` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | plain object (`fast-xml-parser`, attributes dropped) |
-| 4 | `UrlEncodedParser` | `application/x-www-form-urlencoded` | `URLSearchParams` |
-| 5 | `FormDataParser` | `multipart/form-data` | `FormData` |
-| 6 | `DomParser` | `text/html` | `Document` (needs `DOMParser`: a browser or jsdom) |
-| 7 | `BinaryParser` | `application/octet-stream`, `application/binary` | `ArrayBuffer` |
-| 8 | `BlobParser` | `Content-Disposition: attachment` with any type not matched above | `Blob` |
-| 9 | `NdjsonParser` | `application/x-ndjson`, `application/ndjson`, `application/jsonlines`, `application/jsonl` | array, one item per line |
-| 10 | `CsvParser` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (RFC 4180 quoting) |
-| 11 | `SseParser` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
-| 12 | `MediaParser` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
-| 13 | `TextParser` | `text/*`, `application/javascript`, `application/sql` | `string` |
+| 1 | `EmptyParser` · 0 · core | status 204, 205, 304, `Content-Length: 0`, no body (HEAD) | `null` |
+| 2 | `JsonParser` · 10 · core | `application/json`, `*+json`; a body that parses as JSON when Content-Type is missing | parsed JSON |
+| 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | plain object (`fast-xml-parser`, attributes dropped) |
+| 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
+| 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
+| 6 | `DomParser` · 50 · `html` | `text/html` | `Document` (needs `DOMParser`: a browser or jsdom) |
+| 7 | `BinaryParser` · 60 · `binary` | `application/octet-stream`, `application/binary` | `ArrayBuffer` |
+| 8 | `BlobParser` · 70 · `binary` | `Content-Disposition: attachment` with any type not matched above | `Blob` |
+| 9 | `NdjsonParser` · 80 · `ndjson` | `application/x-ndjson`, `application/ndjson`, `application/jsonlines`, `application/jsonl` | array, one item per line |
+| 10 | `CsvParser` · 90 · `csv` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (RFC 4180 quoting) |
+| 11 | `SseParser` · 100 · `sse` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
+| 12 | `MediaParser` · 110 · `binary` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
+| 13 | `TextParser` · 120 · core | `text/*`, `application/javascript`, `application/sql`; also XML, NDJSON and urlencoded when their plugin is not installed | `string` |
 | — | fallback | anything else | `ArrayBuffer`, `null` for an empty body |
 
 Server-Sent Events are read while they arrive:
@@ -211,7 +226,7 @@ Server-Sent Events are read while they arrive:
 ```ts
 import { http, type ServerEvent } from '@metapraxis/jext-http';
 
-const { data: events, error } = await http.send<AsyncIterable<ServerEvent>>('/api/events');
+const { data: events, error } = await http.extend({ use: [sse] }).send<AsyncIterable<ServerEvent>>('/api/events');
 
 if (error) {
     throw error;
@@ -230,11 +245,16 @@ To reconnect, POST a body or parse JSON, use `http.sse()`: see [Server events](s
 
 1. Create `src/Parsers/<Name>Parser.ts` implementing `Decoder<T>`, following an existing parser. Keep `parse()`
    synchronous unless it has to read the body.
-2. Register it in `Bootstrap` at a deliberate position: before every decoder that would also accept its responses,
-   after `BlobParser` if an attachment should stay a file.
-3. Unit test `parse()` and `wrap()` on a real `Response`, without `fetch`: `tests/Unit/Parsers/<Name>Parser.test.ts`.
-4. Feature test of the chain: `tests/Feature/Http/Http.<case>.test.ts`, `http` against a local server.
-5. Integration test: a fixture in `tests/Integration/__fixtures__/` and `tests/Integration/Http.<case>.test.ts` with
+2. Put it into a plugin: `plugins/<name>.ts` with `parsers: [{ decoder, rank, formats }]`, a `Plugin<'<format>'>`
+   export with JSDoc and an `@example`, an entry in `plugins/all.ts`, `umd.ts`, `vite.config.ts` and the `exports`
+   of `package.json`. Only a format every app needs goes into the core in `Bootstrap`. Choose the rank deliberately:
+   below every decoder that would also accept its responses, above `BlobParser` (70) if an attachment should stay a
+   file.
+3. A format reachable through `.as()` gets a key in `Formats` (`src/Contract/Format.ts`) and in `Feature`.
+4. Unit test `parse()` and `wrap()` on a real `Response`, without `fetch`: `tests/Unit/Parsers/<Name>Parser/`.
+5. Feature test of the chain: `tests/Feature/Http/Http.<case>.test.ts`, `http.extend({ use: [plugin] })` against a
+   local server.
+6. Integration test: a fixture in `tests/Integration/__fixtures__/` and `tests/Integration/Http.<case>.test.ts` with
    its own local server.
-6. Update the table and diagram above (both languages), the CHANGELOG, and write a package ADR if the parser changes
-   what an existing type returns.
+7. Update the table and diagram above and the table of [Plugins](plugins.md) (both languages), add a changeset, and
+   write a package ADR if the parser changes what an existing type returns.

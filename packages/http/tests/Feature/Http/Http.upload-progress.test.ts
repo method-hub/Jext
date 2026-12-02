@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http, type Progress } from '@metapraxis/jext-http';
+import { progress } from '@metapraxis/jext-http/progress';
 
 describe('http should report the upload and decode the answer through the chain', () => {
     let server: Server;
@@ -38,11 +39,12 @@ describe('http should report the upload and decode the answer through the chain'
     });
 
     it('when onUploadProgress is chained on a POST', async () => {
+        const client = http.extend({ use: [progress] });
         const reports: Progress[] = [];
-        const request = http
+        const request = client
             .post<{ id: number; name: string }>(`${origin}/users`)
             .body({ name: 'Alice' })
-            .onUploadProgress((progress) => reports.push(progress));
+            .onUploadProgress((report) => reports.push(report));
 
         const { data } = await request;
 

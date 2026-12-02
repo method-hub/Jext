@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { binary } from '@metapraxis/jext-http/binary';
 
 describe('http should return an attachment as a Blob, not as rows', () => {
     let server: Server;
@@ -23,7 +24,9 @@ describe('http should return an attachment as a Blob, not as rows', () => {
     });
 
     it('when a CSV is sent with Content-Disposition: attachment', async () => {
-        const { data } = await http.send<Blob>(`${origin}/report.csv`);
+        const client = http.extend({ use: [binary] });
+
+        const { data } = await client.send<Blob>(`${origin}/report.csv`);
 
         expect(data).toBeInstanceOf(Blob);
     });

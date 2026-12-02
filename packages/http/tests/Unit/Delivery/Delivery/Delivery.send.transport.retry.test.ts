@@ -1,8 +1,13 @@
 // @vitest-environment jsdom-with-fetch
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Extension } from '@Http/Contract/Extension';
 import Delivery from '@Http/Delivery/Delivery';
+import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
+
+/** The transport the progress plugin picks for a request. */
+const pick = (progress as Extension).transport as NonNullable<Extension['transport']>;
 
 class FakeXhr {
     public static last: FakeXhr | null = null;
@@ -70,7 +75,11 @@ describe('Delivery.send should report the upload of every attempt from the start
         const reports: Progress[] = [];
         const options = { retry: { limit: 1, delay: 0 }, onUploadProgress: (p: Progress): number => reports.push(p) };
 
-        const response = await Delivery.send('/files/1', { method: 'PUT', body: 'x' }, options);
+        const response = await Delivery.send(
+            { url: '/files/1', init: { method: 'PUT', body: 'x' } },
+            options,
+            pick('/files/1', options)
+        );
 
         expect(response.status).toBe(200);
         expect(FakeXhr.attempts).toBe(2);

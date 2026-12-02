@@ -8,6 +8,7 @@
 ## Главы
 
 - [Объект запроса](requests.md)
+- [Плагины: `http.extend({ use })`](plugins.md)
 - [Выбор формата: `.as()`](formats.md)
 - [Проверка данных: `.schema()`](schema.md)
 - [Общие настройки: `extend()`](client.md)
@@ -32,6 +33,10 @@ Content-Disposition, статус и тело, если Content-Type нет), е
 позволяет одинаковым запросам в полёте получить один общий ответ. `send()` ничего не бросает, а возвращает
 `{ data, error }` ([ADR 0004](../../adr/ru/0004-result-instead-of-exceptions.md)).
 
+Ядро читает JSON и текст; остальные декодеры, `http.sse()`, прогресс и dedupe это плагины, которые ставятся через
+`http.extend({ use: [...] })`, поэтому в сборку приложения попадает только то, что оно импортировало
+([ADR 0012](../../adr/ru/0012-plugins.md), [Плагины](plugins.md)).
+
 ## Паттерн: Chain of Responsibility
 
 Цепочка это [Chain of Responsibility](https://refactoring.guru/ru/design-patterns/chain-of-responsibility) в
@@ -41,7 +46,9 @@ Content-Disposition, статус и тело, если Content-Type нет), е
 - **Обработчик** это `Decoder<T>`: `parse(data)` решает, `wrap(response)` декодирует.
 - **Цепочка** это `Chain<T>`, её реализует `Root`: он один раз собирает `Data` и останавливается на первом `true`.
 - **Фасад** это `Http`: `send()` и методы `get`, `post` и т.д. прячут `fetch` и цепочку.
-- **Фабрика** это `Bootstrap`: собирает цепочку в порядке приоритета.
+- **Фабрика** это `Bootstrap`: собирает ядро (`EmptyParser`, `JsonParser`, `TextParser`) в `Kit`.
+- **Плагины** это объекты `Extension`: `Kit` расставляет их декодеры по рангу и берёт у них транспорт, общий
+  доступ к запросам и открытие потока ([Плагины](plugins.md)).
 
 Это не Composite: `Root` не реализует `Decoder`, цепочки не вкладываются друг в друга, и ответ обрабатывает только
 один декодер.
@@ -53,16 +60,49 @@ classDiagram
     direction LR
 
     class Http {
-        -Chain parsers
-        -Picker picker
+        -Kit kit
         -ClientOptions defaults
         -HookRunner hooks
-        -Inflight inflight
+        -Sharing sharing
         +extend(options) Http
         +send(url, init, options) Promise~Result~
         +get(url, options) HttpRequest
         +post(url, options) BodyRequest
         +sse(url, options) StreamRequest
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Kit {
+        -Root chain
+        -Picker picker
+        -Extension[] extensions
+        +with(plugins) Kit
+        +decode(response) Promise~unknown~
+        +pick(response, format) Promise~unknown~
+        +transport(url, options) Transport
+        +share() Sharing or null
+        +open(kernel, url, options) StreamRequest
+        +missing(feature)$ HttpError
+    }
+
+    class Extension {
+        <<interface>>
+        name: string
+        parsers: Placed[]
+        +transport(url, options) Transport
+        +share() Sharing
+        +open(kernel, url, options) StreamRequest
+    }
+
+    class Kernel {
+        <<interface>>
+        +exchange(url, init) Promise~Response~
+        +failure(response) Promise~HttpError~
+    }
+
+    class Subscription {
+        -Kernel kernel
         +stream(url, init, settings) AsyncGenerator
     }
 
@@ -130,7 +170,7 @@ classDiagram
     }
 
     class Delivery {
-        +send(url, init, options)$ Promise~Response~
+        +send(request, options, transport)$ Promise~Response~
     }
 
     class RetryPolicy {
@@ -182,35 +222,38 @@ classDiagram
 
     Hub <|-- Root
     Chain <|.. Root
-    Http o-- Chain
+    Http o-- Kit
+    Kit o-- Root
+    Kit o-- Extension : installed plugins
+    Kernel <|.. Http
+    Streamer <|.. Subscription
+    Subscription o-- Kernel
     Sender <|.. Http
     HttpRequest <|-- BodyRequest
     BodyRequest <|.. FluentRequest
     FluentRequest o-- Sender
     Http ..> FluentRequest : creates
     Http ..> HttpError : Result.error
-    Streamer <|.. Http
     StreamRequest <|.. EventStream
     EventStream o-- Streamer
-    Http ..> EventStream : sse() creates
+    Kit ..> EventStream : open() through the sse plugin
     Http o-- HookRunner : hooks
-    Http o-- Inflight : dedupe
-    Http ..> Reconnection : one per stream
+    Http o-- Inflight : Sharing of the dedupe plugin
+    Subscription ..> Reconnection : one per stream
     Error <|-- HttpError
     HttpError <|-- ValidationError
     Http ..> ValidationError : schema issues
-    Http o-- Picker
+    Kit o-- Picker
     Picker o-- "1..*" Decoder
-    Bootstrap ..> Picker : builds
+    Bootstrap ..> Kit : builds the core
     Http ..> Delivery : transport, timeout, retry
     Delivery ..> RetryPolicy
-    Delivery ..> Transport : fetch or XHR
+    Delivery ..> Transport : fetch, or the progress plugin
     Transport <|.. FetchTransport
     Transport <|.. XhrTransport
     Http ..> Http : extend() returns a new one
     Root o-- "1..*" Decoder
     Decoder ..> Data
-    Bootstrap ..> Root : builds
     Bootstrap ..> Http : returns
     Decoder <|.. JsonParser
     Decoder <|.. CsvParser
@@ -218,13 +261,17 @@ classDiagram
     Decoder <|.. TextParser
 ```
 
-На схеме нарисованы четыре декодера из тринадцати, остальные реализуют `Decoder` так же.
+На схеме нарисованы четыре декодера из тринадцати, остальные реализуют `Decoder` так же. Три из них в ядре,
+остальные приходят с плагинами.
 
 | Файл | Что в нём |
 | --- | --- |
 | `index.ts` | готовый клиент `http`, `HttpError`, `ValidationError`, типы `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` и другие |
-| `src/Bootstrap.ts` | порядок цепочки и декодер каждого формата |
-| `src/Http.ts` | `send()`: настройки клиента, хуки, `Inflight` или `Delivery`, потом `chain.decode()` или `picker.decode()`, потом схема, результат заворачивается в `Result`; `extend()`; `sse()` и `stream()` |
+| `src/Bootstrap.ts` | ядро: `EmptyParser`, `JsonParser`, `TextParser` с их рангами, в `Kit` |
+| `src/Root/Kit.ts` | декодеры ядра и установленных плагинов, отсортированные по рангу в `Root` и `Picker`; транспорт, общий доступ к запросам и открытие потока от плагинов; `HttpError` про отсутствующий плагин |
+| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`) и `all`; каждый это subpath-экспорт |
+| `umd.ts` | вход UMD-файла: ядро и все плагины |
+| `src/Http.ts` | `send()`: настройки клиента, хуки, общий доступ плагина dedupe или `Delivery`, потом `kit.decode()` или `kit.pick()`, потом схема, результат заворачивается в `Result`; `extend()` с `use`; `sse()` через kit; `exchange()` и `failure()` для плагинов |
 | `src/Error/HttpError.ts` | ошибка запроса, который не дал данных |
 | `src/Error/ValidationError.ts` | ошибка данных, которые не прошли схему |
 | `src/Request/FluentRequest.ts` | объект запроса, который возвращают `get`, `post` и остальные |
@@ -235,9 +282,9 @@ classDiagram
 | `src/Root/Picker.ts` | `.as(format)`: разбирает декодером выбранного формата |
 | `src/Request/BaseUrl.ts` | склеивает `baseUrl` клиента и относительный URL |
 | `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | каждая попытка через транспорт с таймаутом, и когда и сколько ждать перед повтором |
-| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Reconnection.ts` | хуки клиента, одинаковые запросы в полёте, состояние переподключений потока |
+| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Reconnection.ts`, `Subscription.ts` | хуки клиента, одинаковые запросы в полёте (плагин dedupe), состояние переподключений потока, соединения потока (плагин sse) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (для прогресса отправки) и `Meter` (числа прогресса) |
-| `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect` |
+| `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | по декодеру на формат |
 
 ## Один запрос
@@ -255,7 +302,7 @@ sequenceDiagram
     F-->>H: Response
     H->>R: decode(response)
     R->>R: contentType, disposition (lower case)
-    loop in Bootstrap order
+    loop in the order of rank (core and plugins)
         R->>D: parse({ response, contentType, disposition })
         D-->>R: false
     end

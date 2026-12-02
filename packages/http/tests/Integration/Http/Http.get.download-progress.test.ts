@@ -21,20 +21,21 @@ describe('Http.get should report the download from a local server chunk by chunk
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends Content-Length', async () => {
         const http = new Bootstrap().init();
         const reports: Progress[] = [];
+        const request = http.get<ArrayBuffer>(`${origin}/file.bin`).onDownloadProgress((p) => reports.push(p));
 
-        const { data } = await http.get<ArrayBuffer>(`${origin}/file.bin`).onDownloadProgress((p) => reports.push(p));
+        const { data } = await request;
 
         const loaded = reports.map((report) => report.loaded);
         expect(data?.byteLength).toBe(size);
         expect(loaded).toEqual([...loaded].sort((a, b) => a - b));
         expect(reports[reports.length - 1]).toEqual({ loaded: size, total: size, percent: 100 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

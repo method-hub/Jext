@@ -11,8 +11,6 @@ describe('Http.send should keep the Response in the error', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers with an error status', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -21,4 +19,6 @@ describe('Http.send should keep the Response in the error', () => {
         expect(error?.response).toBe(response);
         expect(error?.response?.headers.get('X-Request-Id')).toBe('r-1');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

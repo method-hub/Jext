@@ -28,11 +28,6 @@ describe('Examples.get.html should give every tool the heading of the page', () 
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext],
         ['fetch', viaFetch],
@@ -46,5 +41,10 @@ describe('Examples.get.html should give every tool the heading of the page', () 
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

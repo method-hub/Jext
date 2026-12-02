@@ -239,5 +239,5 @@ controller.abort(); // from anywhere: closes the connection and ends the loop wi
 | the stream object | `tests/Unit/Request/EventStream/`: lazy, every loop connects, GET by default with `Accept`, POST, a body makes a POST, GET with a body, a body that cannot be serialized, headers, `Accept` kept, query, signal, reconnect with and without a limit, json, immutable, options = chain |
 | reconnect state | `tests/Unit/Delivery/Reconnection/`: off, the limit, no limit, reset by an event, `Last-Event-ID` kept and missing, the default and the given wait, `retry:`, aborted during and before the wait |
 | the facade | `tests/Unit/Http/Http.sse.*`: events, json, data that is not JSON, error status, not an event stream, 204, network error, interrupted, reconnect after a drop and after a network error, reconnects run out, no reconnect at the end, `break`, abort, `extend()` with hooks, hooks per connection, a hook that throws, the types |
-| the real chain | `tests/Feature/Bootstrap/Bootstrap.sse.stream`, `Bootstrap.sse.json` |
+| `http` against a local server | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json` |
 | over the wire | `tests/Integration/Http/Http.sse` (small chunks), `Http.sse.post` (body and token), `Http.sse.reconnect` (the server drops, `Last-Event-ID`), `Http.sse.break` (the server sees the close) |

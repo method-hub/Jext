@@ -7,11 +7,12 @@ describe('Http.post should return HttpError after the upload in a real browser',
         const http = new Bootstrap().init();
         const body = 'x'.repeat(64 * 1024);
         const reports: Progress[] = [];
-
-        const { data, error } = await http
+        const request = http
             .post<{ received: number }>('/__test/echo?status=500')
             .body(body)
             .onUploadProgress((progress) => reports.push(progress));
+
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error).toMatchObject({ name: 'HttpError', status: 500 });

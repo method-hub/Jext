@@ -12,8 +12,6 @@ describe('Http.post should not share a request', () => {
             .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 5)));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when two identical POST requests with dedupe are in flight', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -24,4 +22,6 @@ describe('Http.post should not share a request', () => {
 
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

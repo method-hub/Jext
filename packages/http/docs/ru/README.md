@@ -231,7 +231,7 @@ classDiagram
 | `src/Request/EventStream.ts` | объект потока, который возвращает `sse()` |
 | `src/Request/Encoder.ts`, `QueryString.ts` | как кодируются `body()` и `query()` |
 | `src/Root/Hub.ts` | реестр: декодеры по имени класса, в порядке добавления |
-| `src/Root/Root.ts` | цепочка: опрашивает декодеры по порядку, в конце `arrayBuffer()` |
+| `src/Root/Root.ts` | цепочка: опрашивает декодеры по порядку, в конце `arrayBuffer()` (`null`, если он пуст) |
 | `src/Root/Picker.ts` | `.as(format)`: разбирает декодером выбранного формата |
 | `src/Request/BaseUrl.ts` | склеивает `baseUrl` клиента и относительный URL |
 | `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | каждая попытка через транспорт с таймаутом, и когда и сколько ждать перед повтором |

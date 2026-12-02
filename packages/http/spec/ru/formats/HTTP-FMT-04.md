@@ -8,5 +8,5 @@
 
 Проверяют:
 
-- [Feature: Bootstrap.json.without-type](../../../tests/Feature/Bootstrap/Bootstrap.json.without-type.test.ts)
-- [Feature: Bootstrap.text.number-like](../../../tests/Feature/Bootstrap/Bootstrap.text.number-like.test.ts)
+- [Feature: Http.json.without-type](../../../tests/Feature/Http/Http.json.without-type.test.ts)
+- [Feature: Http.text.number-like](../../../tests/Feature/Http/Http.text.number-like.test.ts)

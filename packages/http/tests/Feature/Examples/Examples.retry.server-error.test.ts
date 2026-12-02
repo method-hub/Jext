@@ -28,11 +28,6 @@ describe('Examples.retry.server-error should get the answer of the third attempt
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext],
         ['fetch', viaFetch],
@@ -46,5 +41,10 @@ describe('Examples.retry.server-error should get the answer of the third attempt
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

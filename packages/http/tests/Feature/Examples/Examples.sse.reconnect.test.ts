@@ -33,13 +33,6 @@ describe('Examples.sse.reconnect should continue the stream after a drop from th
         vi.spyOn(console, 'error').mockImplementation(() => null);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext],
         ['fetch', viaFetch],
@@ -53,5 +46,12 @@ describe('Examples.sse.reconnect should continue the stream after a drop from th
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

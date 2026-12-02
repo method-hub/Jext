@@ -11,8 +11,6 @@ describe('Http.send should return the value the schema returned', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the data passes the schema', async () => {
         const http = new Http(new Root<unknown>().add(new JsonParser()));
         const schema: StandardSchema<unknown, { id: number; checked: boolean }> = {
@@ -31,4 +29,6 @@ describe('Http.send should return the value the schema returned', () => {
 
         expect(result).toEqual({ data: { id: 1, checked: true }, error: null });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

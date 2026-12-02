@@ -15,8 +15,6 @@ describe('Http.send should decode the body with the chosen format', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a format is given and Content-Type names another one', async () => {
         const decoders = { json: new JsonParser(), text: new TextParser() } as unknown as Record<
             Format,
@@ -31,4 +29,6 @@ describe('Http.send should decode the body with the chosen format', () => {
 
         expect(result).toEqual({ data: { id: 1 }, error: null });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

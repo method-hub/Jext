@@ -28,11 +28,6 @@ describe('Examples.dedupe.parallel should send one request for three identical o
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext],
         ['fetch', viaFetch],
@@ -46,5 +41,10 @@ describe('Examples.dedupe.parallel should send one request for three identical o
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -118,5 +118,5 @@ flowchart LR
 | --- | --- |
 | `BaseUrl` | `tests/Unit/Request/BaseUrl/`: относительный (таблица выше), абсолютный, без базы, пустой URL |
 | `Http.extend` | `tests/Unit/Http/Http.extend.*`: базовый URL, абсолютный URL, заголовки вместе с заголовками запроса, вложенный клиент, замена базового URL, исходный клиент не меняется, timeout и `timeout(0)`, retry и `retry(0)`; `Http.send.extend` для низкоуровневого вызова |
-| настоящая цепочка | `tests/Feature/Bootstrap/Bootstrap.extend` |
+| `http` против локального сервера | `tests/Feature/Http/Http.extend` |
 | по сети | `tests/Integration/Http/Http.extend.base-url` (сервер видит путь и токен) |

@@ -28,11 +28,6 @@ describe('Examples.error.timeout should let every tool give up on a slow server'
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext],
         ['fetch', viaFetch],
@@ -46,5 +41,10 @@ describe('Examples.error.timeout should let every tool give up on a slow server'
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

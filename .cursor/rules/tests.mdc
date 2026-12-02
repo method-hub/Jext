@@ -13,10 +13,13 @@ alwaysApply: false
   `vitest.browser.config.ts` (Vitest + Playwright, requests to `/__test/echo`, ADR 0009).
 - Tests run in plain Node; a file that needs the DOM or XHR starts with `// @vitest-environment jsdom-with-fetch`.
 - A folder per subject, a file per scenario: `<Subject>/<Subject>.<method>.<case>.test.ts`.
-- Each dot in the file name opens a narrower scope (`Bootstrap.attachment.csv`); a hyphen only joins words of one
+- Each dot in the file name opens a narrower scope (`Http.attachment.csv`); a hyphen only joins words of one
   segment (`Http.send.connection-dropped`).
 - `describe('<Subject>.<method> should <result>')`, `it('when <condition>')`; negative cases for every subject.
-- Arrange-Act-Assert, self-contained files, explicit generic types: section Tests in `AGENTS.md`. Test types: ADR 0005.
+- In `describe`: declarations, `beforeAll`, `beforeEach`, the `it`, `afterEach`, `afterAll` (the order they run).
+- Arrange-Act-Assert; the Act is one line: build a request (`const request = http.get(url).retry(1);`) in the setup,
+  then `const result = await request;`. Self-contained files, explicit generic types: section Tests in `AGENTS.md`.
+  Test types: ADR 0005.
 - Every change comes with tests: new behaviour gets new files; rewrite an old test only when its API changed.
 - A lesson test: `packages/<pkg>/tests/Feature/Examples/Examples.<subject>.<case>.test.ts`, named after the lesson
   folder without its number, one `it.each` over the six variants against `createLessonServer` on port 0.

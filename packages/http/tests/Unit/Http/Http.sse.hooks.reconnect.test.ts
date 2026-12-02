@@ -31,16 +31,17 @@ describe('Http.sse should run the beforeRequest hook for every connection', () =
             .mockResolvedValueOnce(new Response('data: b\n\n', { headers: { 'Content-Type': 'text/event-stream' } }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the stream reconnects once', async () => {
         const hook = vi.fn();
         const http = new Http(new Root<string>().add(new TextParser())).extend({ hooks: { beforeRequest: [hook] } });
+        const events = http.sse('https://api.example.com/events').reconnect({ delay: 0 });
 
-        for await (const event of http.sse('https://api.example.com/events').reconnect({ delay: 0 })) {
+        for await (const event of events) {
             void event;
         }
 
         expect(hook).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

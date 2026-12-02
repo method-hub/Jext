@@ -10,8 +10,6 @@ describe('Delivery.send should call fetch once with the same arguments', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when neither a timeout nor retries are given', async () => {
         const init = { method: 'GET' };
 
@@ -21,4 +19,6 @@ describe('Delivery.send should call fetch once with the same arguments', () => {
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(fetch).toHaveBeenCalledWith('https://api.example.com/users', init);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

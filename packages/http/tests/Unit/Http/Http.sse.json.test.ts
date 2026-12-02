@@ -13,16 +13,17 @@ describe('Http.sse should parse data of every event as JSON', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when json is called', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: Array<ServerEvent<{ text: string }>> = [];
+        const events = http.sse('https://api.example.com/chat').json<{ text: string }>();
 
-        for await (const event of http.sse('https://api.example.com/chat').json<{ text: string }>()) {
+        for await (const event of events) {
             received.push(event);
         }
 
         expect(received.map(({ data }) => data.text)).toEqual(['Hel', 'lo']);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

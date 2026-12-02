@@ -28,11 +28,6 @@ describe('Examples.progress.upload should report the progress of the upload', ()
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext, true],
         ['fetch', viaFetch, false],
@@ -47,5 +42,10 @@ describe('Examples.progress.upload should report the progress of the upload', ()
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

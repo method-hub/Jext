@@ -22,11 +22,6 @@ describe('Examples.client.base-url should give every client the users from relat
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', 'jext'],
         ['fetch', 'fetch'],
@@ -44,5 +39,10 @@ describe('Examples.client.base-url should give every client the users from relat
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

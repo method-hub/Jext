@@ -36,18 +36,19 @@ describe('Http.post should send JSON to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the body is an object', async () => {
         const http = new Bootstrap().init();
+        const request = http.post<Echo>(url).body({ name: 'Alice', tags: ['a'] });
 
-        const { data } = await http.post<Echo>(url).body({ name: 'Alice', tags: ['a'] });
+        const { data } = await request;
 
         expect(data?.method).toBe('POST');
         expect(data?.contentType).toBe('application/json');
         expect(data?.body).toBe('{"name":"Alice","tags":["a"]}');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

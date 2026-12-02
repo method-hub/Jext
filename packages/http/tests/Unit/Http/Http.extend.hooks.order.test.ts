@@ -8,8 +8,6 @@ describe('Http.extend should run the hooks of the parent client first', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when both clients have a beforeRequest hook', async () => {
         const calls: string[] = [];
         const api = new Http(new Root<string>().add(new TextParser()))
@@ -20,4 +18,6 @@ describe('Http.extend should run the hooks of the parent client first', () => {
 
         expect(calls).toEqual(['parent', 'child']);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

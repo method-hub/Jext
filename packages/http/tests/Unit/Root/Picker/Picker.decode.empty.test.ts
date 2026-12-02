@@ -14,8 +14,6 @@ describe('Picker.decode should return null without calling the chosen decoder', 
         wrap = vi.spyOn(json, 'wrap');
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the response has no body', async () => {
         const picker = new Picker(new EmptyParser(), { json } as unknown as Record<Format, Decoder<unknown>>);
         const response = new Response(null, { status: 204 });
@@ -25,4 +23,6 @@ describe('Picker.decode should return null without calling the chosen decoder', 
         expect(data).toBeNull();
         expect(wrap).not.toHaveBeenCalled();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

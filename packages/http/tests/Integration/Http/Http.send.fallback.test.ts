@@ -20,16 +20,16 @@ describe('Http.send should return an ArrayBuffer from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/unknown`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is unknown', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<ArrayBuffer>(url);
 
         expect(data).toBeInstanceOf(ArrayBuffer);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

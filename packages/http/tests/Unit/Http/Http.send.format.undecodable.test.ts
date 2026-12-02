@@ -15,8 +15,6 @@ describe('Http.send should return an error instead of the data', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the body cannot be decoded in the chosen format', async () => {
         const decoders = { json: new JsonParser(), text: new TextParser() } as unknown as Record<
             Format,
@@ -34,4 +32,6 @@ describe('Http.send should return an error instead of the data', () => {
         expect(error?.status).toBe(200);
         expect(error?.cause).toHaveProperty('name', 'SyntaxError');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

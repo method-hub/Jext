@@ -10,8 +10,6 @@ describe('Delivery.send should not repeat a POST', () => {
             .mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers 503 and retries are on', async () => {
         const init = { method: 'POST', body: '{}' };
 
@@ -20,4 +18,6 @@ describe('Delivery.send should not repeat a POST', () => {
         expect(response.status).toBe(503);
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

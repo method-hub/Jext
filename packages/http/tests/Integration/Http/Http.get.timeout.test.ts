@@ -17,21 +17,22 @@ describe('Http.get should return a timeout error from a local server that answer
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
-    afterEach(() => clearTimeout(timer));
-
     it('when the timeout is shorter than the answer', async () => {
         const http = new Bootstrap().init();
+        const request = http.get<string>(`${origin}/slow`).timeout(50);
 
-        const { data, error } = await http.get<string>(`${origin}/slow`).timeout(50);
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error?.status).toBe(0);
         expect(error?.message).toBe('The request timed out after 50 ms');
         expect(error?.cause).toHaveProperty('name', 'TimeoutError');
+    });
+
+    afterEach(() => clearTimeout(timer));
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

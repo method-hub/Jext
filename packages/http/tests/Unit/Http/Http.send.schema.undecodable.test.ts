@@ -14,8 +14,6 @@ describe('Http.send should not call the schema', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the body cannot be decoded', async () => {
         const http = new Http(new Root<unknown>().add(new JsonParser()));
         const schema: StandardSchema = { '~standard': { version: 1, vendor: 'test', validate } };
@@ -25,4 +23,6 @@ describe('Http.send should not call the schema', () => {
         expect(validate).not.toHaveBeenCalled();
         expect(error?.message).toBe('The response body could not be decoded');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

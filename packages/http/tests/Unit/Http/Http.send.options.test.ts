@@ -10,8 +10,6 @@ describe('Http.send should pass the url and the request options to fetch', () =>
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when options are given', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -19,4 +17,6 @@ describe('Http.send should pass the url and the request options to fetch', () =>
 
         expect(fetch).toHaveBeenCalledWith('https://api.example.com/items', { method: 'POST', body: 'payload' });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

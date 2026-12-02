@@ -9,7 +9,7 @@
 
 Проверяют:
 
-- [Feature: Bootstrap.as.csv](../../../tests/Feature/Bootstrap/Bootstrap.as.csv.test.ts)
+- [Feature: Http.as.csv](../../../tests/Feature/Http/Http.as.csv.test.ts)
 - [Unit: Http.send.format](../../../tests/Unit/Http/Http.send.format.test.ts)
 - [Unit: Http.send.format.error-body](../../../tests/Unit/Http/Http.send.format.error-body.test.ts)
 - урок [35.format.as](../../../examples/35.format.as/ru.md)

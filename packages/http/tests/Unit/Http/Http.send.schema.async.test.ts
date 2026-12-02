@@ -11,8 +11,6 @@ describe('Http.send should wait for the schema', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when validate returns a promise', async () => {
         const http = new Http(new Root<unknown>().add(new JsonParser()));
         const schema: StandardSchema<unknown, { id: number }> = {
@@ -27,4 +25,6 @@ describe('Http.send should wait for the schema', () => {
 
         expect(result).toEqual({ data: { id: 1 }, error: null });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

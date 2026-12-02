@@ -26,11 +26,6 @@ describe('Http.sse should post a body with headers and read the answer as JSON',
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/chat`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a prompt is posted with an Authorization header', async () => {
         const http = new Bootstrap().init();
         const received: unknown[] = [];
@@ -44,5 +39,10 @@ describe('Http.sse should post a body with headers and read the answer as JSON',
         }
 
         expect(received).toEqual([{ method: 'POST', auth: 'Bearer t' }, { delta: 'H' }, { delta: 'i' }]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

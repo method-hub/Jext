@@ -17,18 +17,19 @@ describe('Http.sse should end the loop without an error', () => {
         });
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the signal aborts while the stream is open, even with reconnect', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const controller = new AbortController();
         const received: string[] = [];
+        const events = http.sse('https://api.example.com/events').signal(controller.signal).reconnect();
 
-        for await (const event of http.sse('https://api.example.com/events').signal(controller.signal).reconnect()) {
+        for await (const event of events) {
             received.push(event.data);
             controller.abort();
         }
 
         expect(received).toEqual(['a']);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

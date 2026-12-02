@@ -10,8 +10,6 @@ describe('Http.extend should replace the base URL of the client it extends', () 
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the new client sets another base URL', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const v1 = http.extend({ baseUrl: 'https://api.example.com/v1' });
@@ -21,4 +19,6 @@ describe('Http.extend should replace the base URL of the client it extends', () 
 
         expect(fetch).toHaveBeenCalledWith('https://api.example.com/v2/users', expect.anything());
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

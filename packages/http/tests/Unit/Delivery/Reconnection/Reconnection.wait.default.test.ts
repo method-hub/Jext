@@ -4,8 +4,6 @@ import Reconnection from '@Http/Delivery/Reconnection';
 describe('Reconnection.wait should wait 1000 ms', () => {
     beforeEach(() => vi.useFakeTimers());
 
-    afterEach(() => vi.useRealTimers());
-
     it('when no delay is given', async () => {
         const reconnection = new Reconnection(1);
         const listener = vi.fn<(...args: [boolean]) => unknown>();
@@ -18,4 +16,6 @@ describe('Reconnection.wait should wait 1000 ms', () => {
         expect(early).toBe(0);
         expect(listener).toHaveBeenCalledWith(true);
     });
+
+    afterEach(() => vi.useRealTimers());
 });

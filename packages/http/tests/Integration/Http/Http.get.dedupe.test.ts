@@ -21,11 +21,6 @@ describe('Http.get should reach a local server once', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when three identical requests with dedupe are sent at once', async () => {
         const http = new Bootstrap().init();
 
@@ -33,5 +28,10 @@ describe('Http.get should reach a local server once', () => {
 
         expect(results.map(({ data }) => data)).toEqual([{ hits: 1 }, { hits: 1 }, { hits: 1 }]);
         expect(hits).toBe(1);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

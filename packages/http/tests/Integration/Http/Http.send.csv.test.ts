@@ -20,11 +20,6 @@ describe('Http.send should return CSV rows from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/report.csv`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/csv', async () => {
         const http = new Bootstrap().init();
 
@@ -35,5 +30,10 @@ describe('Http.send should return CSV rows from a local server', () => {
             ['1', 'Alice', 'likes "quotes", commas'],
             ['2', 'Bob', 'two\r\nlines'],
         ]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -17,12 +17,12 @@ describe('Delivery.send should reject with a TimeoutError', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the attempt takes longer than the timeout', async () => {
         const sending = Delivery.send('https://api.example.com/slow', {}, { timeout: 20 });
 
         await expect(sending).rejects.toHaveProperty('name', 'TimeoutError');
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

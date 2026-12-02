@@ -19,8 +19,6 @@ describe('Http.extend should apply its timeout to every request', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server does not answer in time', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ timeout: 20 });
@@ -33,4 +31,6 @@ describe('Http.extend should apply its timeout to every request', () => {
         expect(error?.cause).toHaveProperty('name', 'TimeoutError');
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -60,11 +60,6 @@ describe('Delivery.send should send through fetch', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
-    });
-
     it('when only a download listener is given', async () => {
         FakeXhr.last = null;
 
@@ -72,5 +67,10 @@ describe('Delivery.send should send through fetch', () => {
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(FakeXhr.last).toBeNull();
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

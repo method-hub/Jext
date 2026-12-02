@@ -204,5 +204,5 @@ http.get<User>(url).schema(Admin); // HttpRequest<Admin['output']>: побежд
 | `ValidationError` | `tests/Unit/Error/ValidationError/`: поля, путь в сообщении, `(and N more)`, без пути, без проблем |
 | `Http.send` со схемой | `tests/Unit/Http/Http.send.schema.*`: данные подходят (возвращается значение схемы), проблемы, асинхронный `validate`, схема бросает, не вызывается для статуса ошибки и для тела, которое не разбирается |
 | `FluentRequest.schema` | `tests/Unit/Request/FluentRequest/FluentRequest.schema.*`: что доходит до `send()`, выведенный тип (`@ts-expect-error`) |
-| настоящая цепочка | `tests/Feature/Bootstrap/Bootstrap.schema.*`, `Bootstrap.as.schema` |
+| `http` против локального сервера | `tests/Feature/Http/Http.schema.*`, `Http.as.schema` |
 | по сети | `tests/Integration/Http/Http.get.schema.issues` |

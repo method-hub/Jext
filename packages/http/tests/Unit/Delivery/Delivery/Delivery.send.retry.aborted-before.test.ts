@@ -10,8 +10,6 @@ describe('Delivery.send should not repeat the request', () => {
             .mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the signal is already aborted after the first attempt', async () => {
         const controller = new AbortController();
         controller.abort();
@@ -21,4 +19,6 @@ describe('Delivery.send should not repeat the request', () => {
         await expect(sending).rejects.toHaveProperty('name', 'AbortError');
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -52,14 +52,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should send cookies to another origin', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when credentials is include', async () => {
@@ -69,5 +65,10 @@ describe('XhrTransport.send should send cookies to another origin', () => {
         });
 
         expect(FakeXhr.last?.withCredentials).toBe(true);
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

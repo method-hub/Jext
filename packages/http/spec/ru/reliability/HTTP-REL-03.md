@@ -8,5 +8,5 @@ POST никогда не повторяется, если вызывающий �
 
 Проверяют:
 
-- [Feature: Bootstrap.retry.post](../../../tests/Feature/Bootstrap/Bootstrap.retry.post.test.ts)
+- [Feature: Http.retry.post](../../../tests/Feature/Http/Http.retry.post.test.ts)
 - [Unit: Http.send.retry.exhausted](../../../tests/Unit/Http/Http.send.retry.exhausted.test.ts)

@@ -12,11 +12,6 @@ describe('Delivery.send should wait as long as Retry-After says', () => {
             .mockResolvedValueOnce(new Response('ok'));
     });
 
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
-
     it('when the server answers 429 with Retry-After: 2', async () => {
         const sending = Delivery.send('https://api.example.com/users', {}, { retry: 1 });
 
@@ -27,5 +22,10 @@ describe('Delivery.send should wait as long as Retry-After says', () => {
 
         expect(before).toBe(1);
         expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 });

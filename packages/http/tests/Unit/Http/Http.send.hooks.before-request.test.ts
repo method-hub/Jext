@@ -10,8 +10,6 @@ describe('Http.send should send the request returned by the beforeRequest hook',
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the hook adds a header', async () => {
         const http = new Http(new Root<string>().add(new TextParser())).extend({
             hooks: {
@@ -30,4 +28,6 @@ describe('Http.send should send the request returned by the beforeRequest hook',
         const [[, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
         expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

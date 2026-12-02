@@ -10,8 +10,6 @@ describe('Http.extend should leave the original client unchanged', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a new client is created from it', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ baseUrl: 'https://api.example.com', headers: { Authorization: 'Bearer t' } });
@@ -23,4 +21,6 @@ describe('Http.extend should leave the original client unchanged', () => {
         expect(url).toBe('/users');
         expect(new Headers(init.headers).has('Authorization')).toBe(false);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

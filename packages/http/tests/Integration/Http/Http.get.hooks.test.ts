@@ -17,11 +17,6 @@ describe('Http.get should send to a local server what the hooks set', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/me`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a beforeRequest hook adds a token and an afterResponse hook reads a header', async () => {
         const seen: Array<string | null> = [];
         const http = new Bootstrap().init().extend({
@@ -41,5 +36,10 @@ describe('Http.get should send to a local server what the hooks set', () => {
 
         expect(result).toEqual({ data: { auth: 'Bearer t' }, error: null });
         expect(seen).toEqual(['local']);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

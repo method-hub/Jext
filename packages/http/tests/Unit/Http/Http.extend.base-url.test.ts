@@ -10,14 +10,15 @@ describe('Http.extend should prefix relative URLs with the base URL', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a request is made through the new client', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ baseUrl: 'https://api.example.com/v2' });
+        const request = api.get<string>('/users').query({ page: 2 });
 
-        await api.get<string>('/users').query({ page: 2 });
+        await request;
 
         expect(fetch).toHaveBeenCalledWith('https://api.example.com/v2/users?page=2', expect.anything());
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

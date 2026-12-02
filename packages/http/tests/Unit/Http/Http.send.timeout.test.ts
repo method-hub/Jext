@@ -19,8 +19,6 @@ describe('Http.send should return an HttpError that names the timeout', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the attempt takes longer than the timeout', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -32,4 +30,6 @@ describe('Http.send should return an HttpError that names the timeout', () => {
         expect(error?.message).toBe('The request timed out after 20 ms');
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

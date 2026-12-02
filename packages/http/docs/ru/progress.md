@@ -231,5 +231,5 @@ sequenceDiagram
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` с фейковым `XMLHttpRequest`: что открывается и отправляется, credentials, `Response`, 204, отправка с известным размером, размер из тела и 100% в конце, неизвестный размер, загрузка, сетевая ошибка, отмена, отменён заранее, потоковое тело |
 | выбор транспорта | `tests/Unit/Delivery/Delivery/Delivery.send.transport.*`: XHR для слушателя отправки, `fetch` для слушателя загрузки, нет XHR (Node), объект `Request`, повторы сообщают каждую попытку |
 | объект запроса | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (проверка на этапе компиляции); `Http.send.download-progress` |
-| настоящая цепочка | `tests/Feature/Bootstrap/Bootstrap.download-progress`, `Bootstrap.upload-progress` |
+| `http` против локального сервера | `tests/Feature/Http/Http.download-progress`, `Http.upload-progress` |
 | по сети | `tests/Integration/Http/Http.get.download-progress`, `Http.get.download-progress.unknown`, `Http.post.upload-progress` (XHR из jsdom к локальному серверу) |

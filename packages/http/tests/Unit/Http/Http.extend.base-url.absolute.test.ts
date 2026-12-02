@@ -10,8 +10,6 @@ describe('Http.extend should not prefix an absolute URL', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a request names another host', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ baseUrl: 'https://api.example.com/v2' });
@@ -20,4 +18,6 @@ describe('Http.extend should not prefix an absolute URL', () => {
 
         expect(fetch).toHaveBeenCalledWith('https://cdn.example.com/logo.svg', expect.anything());
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

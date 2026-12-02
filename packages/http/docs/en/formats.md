@@ -162,7 +162,7 @@ always passes a `Picker`, so the exported `http` supports every format.
 | `Picker` | `tests/Unit/Root/Picker/`: the chosen decoder wins over Content-Type, an empty body gives `null` without calling it, its error is passed on |
 | `Http.send` with a format | `tests/Unit/Http/Http.send.format.*`: decoded, undecodable, no `Picker`, the error body is still detected |
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: what reaches `send()`, the original is unchanged, the last call wins, options = chain, the types (`@ts-expect-error`) |
-| the real decoders | `tests/Feature/Bootstrap/Bootstrap.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML given to `json` |
+| `http` against a local server | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML given to `json` |
 | over the wire | `tests/Integration/Http/Http.get.as.json` |
 
 ## The order of the chain
@@ -204,7 +204,7 @@ Each decoder that says yes ends the chain and returns its value (table below); t
 | 11 | `SseParser` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
 | 12 | `MediaParser` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
 | 13 | `TextParser` | `text/*`, `application/javascript`, `application/sql` | `string` |
-| — | fallback | anything else | `ArrayBuffer` |
+| — | fallback | anything else | `ArrayBuffer`, `null` for an empty body |
 
 Server-Sent Events are read while they arrive:
 
@@ -233,7 +233,7 @@ To reconnect, POST a body or parse JSON, use `http.sse()`: see [Server events](s
 2. Register it in `Bootstrap` at a deliberate position: before every decoder that would also accept its responses,
    after `BlobParser` if an attachment should stay a file.
 3. Unit test `parse()` and `wrap()` on a real `Response`, without `fetch`: `tests/Unit/Parsers/<Name>Parser.test.ts`.
-4. Feature test of the chain: `tests/Feature/Bootstrap.<case>.test.ts`.
+4. Feature test of the chain: `tests/Feature/Http/Http.<case>.test.ts`, `http` against a local server.
 5. Integration test: a fixture in `tests/Integration/__fixtures__/` and `tests/Integration/Http.<case>.test.ts` with
    its own local server.
 6. Update the table and diagram above (both languages), the CHANGELOG, and write a package ADR if the parser changes

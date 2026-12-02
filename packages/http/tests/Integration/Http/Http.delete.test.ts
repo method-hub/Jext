@@ -36,17 +36,18 @@ describe('Http.delete should send DELETE to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the request is awaited', async () => {
         const http = new Bootstrap().init();
+        const request = http.delete<Echo>(url).headers({ 'X-Reason': 'cleanup' });
 
-        const { data } = await http.delete<Echo>(url).headers({ 'X-Reason': 'cleanup' });
+        const { data } = await request;
 
         expect(data?.method).toBe('DELETE');
         expect(data?.body).toBe('');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

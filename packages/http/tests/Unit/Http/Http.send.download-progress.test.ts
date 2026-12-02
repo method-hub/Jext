@@ -9,8 +9,6 @@ describe('Http.send should report the download progress and still decode the bod
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('hello', { headers: { 'Content-Length': '5' } }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a download listener is given', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const reports: Progress[] = [];
@@ -20,4 +18,6 @@ describe('Http.send should report the download progress and still decode the bod
         expect(result).toEqual({ data: 'hello', error: null });
         expect(reports).toEqual([{ loaded: 5, total: 5, percent: 100 }]);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

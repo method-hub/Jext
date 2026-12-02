@@ -41,15 +41,6 @@ describe('Examples.post.form-data should give every tool the fields the server r
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterEach(() => {
-        Object.assign(globalThis, node);
-    });
-
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext, node],
         ['fetch', viaFetch, node],
@@ -64,5 +55,14 @@ describe('Examples.post.form-data should give every tool the fields the server r
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterEach(() => {
+        Object.assign(globalThis, node);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

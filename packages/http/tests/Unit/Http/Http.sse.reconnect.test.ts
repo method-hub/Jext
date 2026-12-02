@@ -36,13 +36,12 @@ describe('Http.sse should reconnect with Last-Event-ID and go on with the events
             );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the connection drops after the first event', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: string[] = [];
+        const events = http.sse('https://api.example.com/events').reconnect({ delay: 0 });
 
-        for await (const event of http.sse('https://api.example.com/events').reconnect({ delay: 0 })) {
+        for await (const event of events) {
             received.push(event.data);
         }
 
@@ -51,4 +50,6 @@ describe('Http.sse should reconnect with Last-Event-ID and go on with the events
         expect(new Headers(first.headers).has('Last-Event-ID')).toBe(false);
         expect(new Headers(second.headers).get('Last-Event-ID')).toBe('1');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

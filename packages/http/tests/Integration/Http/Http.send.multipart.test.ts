@@ -20,11 +20,6 @@ describe('Http.send should return FormData from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/form`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is multipart/form-data', async () => {
         const http = new Bootstrap().init();
 
@@ -33,5 +28,10 @@ describe('Http.send should return FormData from a local server', () => {
         expect(data).toBeInstanceOf(FormData);
         expect(data?.get('name')).toBe('Alice');
         expect(data?.get('age')).toBe('30');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -11,8 +11,6 @@ describe('Http method helpers should send their HTTP method', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it.each([
         ['GET', (http: Http): HttpRequest<string> => http.get<string>('/api/users')],
         ['HEAD', (http: Http): HttpRequest<string> => http.head<string>('/api/users')],
@@ -27,4 +25,6 @@ describe('Http method helpers should send their HTTP method', () => {
 
         expect(fetch).toHaveBeenCalledWith('/api/users', expect.objectContaining({ method }));
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

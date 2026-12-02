@@ -120,8 +120,8 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 - **Feature**: целый срез через публичный API, от вызова до результата, без моков
   ([ADR 0014](../adr/ru/0014-feature-tests-without-mocks.md)). Для http это `http` против локального сервера на
   `node:http`, который поднимает тестовый файл; для collection — `collection()` с разными типами значений; в корне —
-  целые пакеты вместе (http получил данные, collection их обработала). Тесты `Feature/Bootstrap` в http пока мокают
-  `fetch`, пока их не переведут на локальный сервер.
+  целые пакеты вместе (http получил данные, collection их обработала). Тесты уроков http пока подменяют адрес
+  сервера уроков через `vi.mock`.
 - **Browser**: то, что видно только в настоящем браузере: прогресс загрузки через `XMLHttpRequest`, потоки, UMD-файл
   в теге `<script>`. Эти тесты работают на Vitest Browser Mode
   ([ADR 0009](../adr/ru/0009-browser-tests-vitest.md)): Vitest отдаёт каждый тестовый файл через Vite, а Playwright
@@ -179,20 +179,57 @@ flowchart LR
 `tests/<Type>/<Subject>/<Subject>.<method>.<case>.test.ts`. В файле один `describe` и один `it`, поэтому подготовку
 можно держать в `beforeEach` (мок `fetch`) или `beforeAll` (локальный сервер), и она ничего не прячет.
 
+Файл читается в том порядке, в котором выполняется: `describe` с субъектом и ожидаемым результатом, объявления,
+потом `beforeAll`, `beforeEach`, `it` с условием, `afterEach`, `afterAll`. Внутри `it`: подготовка, пустая строка,
+одна строка действия, пустая строка, проверки. Запрос http ленивый, поэтому он собирается в подготовке, а ждётся в
+действии:
+
+```ts
+describe('http should decode the answer of the repeated request', () => {
+    let server: Server;
+    let origin: string;
+    let requests = 0;
+
+    beforeAll(async () => {
+        server = createServer((_request, response) => {
+            requests += 1;
+            const status = requests === 1 ? 503 : 200;
+            response.writeHead(status, { 'Content-Type': 'application/json' }).end(status === 200 ? '[{"id":1}]' : '{}');
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    it('when the first answer is 503 and retry is on', async () => {
+        const request = http.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
+
+        const result = await request;
+
+        expect(result).toEqual({ data: [{ id: 1 }], error: null });
+        expect(requests).toBe(2);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    });
+});
+```
+
 ```text
 packages/http/tests/
 ├── Unit/Parsers/JsonParser/
 │   ├── JsonParser.parse.accept.test.ts
 │   ├── JsonParser.parse.reject.test.ts
 │   └── JsonParser.wrap.reject.test.ts
-├── Feature/Bootstrap/Bootstrap.csv.test.ts
+├── Feature/Http/Http.csv.test.ts
 └── Integration/Http/Http.send.connection-dropped.test.ts
 ```
 
 Имена складываются в предложение в отчёте: `describe('<Subject>.<method> should <result>')` и `it('when <condition>')`
 дают «JsonParser.parse should accept the response › when Content-Type is application/json». Каждая точка в имени
 файла означает скоуп: сегменты идут от широкого к узкому (субъект, метод, потом всё более узкие случаи), а дефис
-только соединяет слова внутри одного сегмента. `Bootstrap.attachment.csv.test.ts` читается как `Bootstrap` ›
+только соединяет слова внутри одного сегмента. `Http.attachment.csv.test.ts` читается как `Http` ›
 `attachment` › `csv`, а `Http.send.connection-dropped.test.ts` как `Http` › `send` › один случай
 `connection-dropped`. У каждого субъекта рядом с позитивными есть негативные кейсы, а дженерики в тестах объявляются явно (`send<{ id: number }>`).
 Полные правила в `AGENTS.md`, раздел Tests. `npm run tests:http` и `npm run tests:collection` запускают тесты

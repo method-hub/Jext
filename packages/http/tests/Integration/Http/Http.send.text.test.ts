@@ -20,16 +20,16 @@ describe('Http.send should return a string from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/notes`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/plain', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<string>(url);
 
         expect(data).toBe('plain text, not JSON: 42\n');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

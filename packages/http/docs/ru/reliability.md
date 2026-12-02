@@ -188,5 +188,5 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | `Delivery` | `tests/Unit/Delivery/Delivery/`: один вызов без опций, повторяемые статусы, исчерпанные повторы, сетевая ошибка, исчерпанные сетевые ошибки, POST не повторяется, метод из `Request`, пауза 300 мс и `Retry-After` (фейковые таймеры), отмена во время паузы и до неё, таймаут, таймаут не повторяется, отмена вызывающим кодом до таймаута, новый сигнал на каждую попытку, тело повторённого ответа освобождается |
 | `Http.send` | `tests/Unit/Http/Http.send.timeout`, `Http.send.retry`, `Http.send.retry.exhausted` |
 | `FluentRequest` | `tests/Unit/Request/FluentRequest/FluentRequest.timeout.*`, `FluentRequest.retry`: что доходит до `send()`, исходный объект не меняется, опции = цепочка, `body()` остаётся после них, тип `retry()` |
-| настоящая цепочка | `tests/Feature/Bootstrap/Bootstrap.retry`, `Bootstrap.retry.post`, `Bootstrap.timeout` |
+| `http` против локального сервера | `tests/Feature/Http/Http.retry`, `Http.retry.post`, `Http.timeout` |
 | по сети | `tests/Integration/Http/Http.get.timeout`, `Http.get.retry`, `Http.get.retry.retry-after` |

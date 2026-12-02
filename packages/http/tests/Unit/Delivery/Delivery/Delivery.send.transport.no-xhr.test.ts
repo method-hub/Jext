@@ -9,11 +9,6 @@ describe('Delivery.send should fall back to fetch without calling the upload lis
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => {
-        vi.unstubAllGlobals();
-        vi.restoreAllMocks();
-    });
-
     it('when XMLHttpRequest does not exist, as in Node', async () => {
         const upload = vi.fn();
 
@@ -21,5 +16,10 @@ describe('Delivery.send should fall back to fetch without calling the upload lis
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(upload).not.toHaveBeenCalled();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 });

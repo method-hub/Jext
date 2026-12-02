@@ -36,16 +36,12 @@ describe('Http.sse should yield the events of a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends the events in small chunks', async () => {
         const http = new Bootstrap().init();
         const received: ServerEvent[] = [];
+        const events = http.sse(url);
 
-        for await (const event of http.sse(url)) {
+        for await (const event of events) {
             received.push(event);
         }
 
@@ -55,5 +51,10 @@ describe('Http.sse should yield the events of a local server', () => {
             { event: 'progress', data: '{"percent":100}', id: '2', retry: null },
             { event: 'message', data: 'done\nbye', id: '2', retry: null },
         ]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

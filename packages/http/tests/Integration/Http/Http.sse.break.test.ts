@@ -22,21 +22,22 @@ describe('Http.sse should close the connection to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the loop breaks after the first event', async () => {
         const http = new Bootstrap().init();
         const received: string[] = [];
+        const events = http.sse(url);
 
-        for await (const event of http.sse(url)) {
+        for await (const event of events) {
             received.push(event.data);
             break;
         }
 
         await expect(closed).resolves.toBeUndefined();
         expect(received).toEqual(['first']);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

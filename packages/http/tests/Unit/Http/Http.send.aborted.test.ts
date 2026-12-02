@@ -9,8 +9,6 @@ describe('Http.send should return an HttpError with status 0', () => {
         vi.spyOn(globalThis, 'fetch').mockRejectedValue(new DOMException('The operation was aborted.', 'AbortError'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the request is aborted', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -22,4 +20,6 @@ describe('Http.send should return an HttpError with status 0', () => {
         expect(error?.status).toBe(0);
         expect(error?.cause).toHaveProperty('name', 'AbortError');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

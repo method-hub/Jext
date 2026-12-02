@@ -118,5 +118,5 @@ the URL when it is joined.
 | --- | --- |
 | `BaseUrl` | `tests/Unit/Request/BaseUrl/`: relative (the table above), absolute, no base, an empty URL |
 | `Http.extend` | `tests/Unit/Http/Http.extend.*`: base URL, absolute URL, headers merged with the request, nested, replaced base URL, the original unchanged, timeout and `timeout(0)`, retry and `retry(0)`; `Http.send.extend` for the low-level call |
-| the real chain | `tests/Feature/Bootstrap/Bootstrap.extend` |
+| `http` against a local server | `tests/Feature/Http/Http.extend` |
 | over the wire | `tests/Integration/Http/Http.extend.base-url` (the server sees the path and the token) |

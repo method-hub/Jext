@@ -11,11 +11,6 @@ describe('Delivery.send should stop waiting and reject', () => {
             .mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
     });
 
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
-
     it('when the signal is aborted between attempts', async () => {
         const controller = new AbortController();
         const sending = Delivery.send('https://api.example.com/users', { signal: controller.signal }, { retry: 2 });
@@ -27,5 +22,10 @@ describe('Delivery.send should stop waiting and reject', () => {
 
         expect(await outcome).toHaveProperty('name', 'AbortError');
         expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 });

@@ -10,8 +10,6 @@ describe('Http.send should name the status in the error message', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers with an error status', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -19,4 +17,6 @@ describe('Http.send should name the status in the error message', () => {
 
         expect(error?.message).toBe('503 Service Unavailable');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

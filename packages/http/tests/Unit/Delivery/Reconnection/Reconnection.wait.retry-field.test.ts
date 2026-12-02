@@ -4,8 +4,6 @@ import Reconnection from '@Http/Delivery/Reconnection';
 describe('Reconnection.wait should wait as long as the retry field says', () => {
     beforeEach(() => vi.useFakeTimers());
 
-    afterEach(() => vi.useRealTimers());
-
     it('when the server sent retry: 50', async () => {
         const reconnection = new Reconnection({ delay: 5000 });
         reconnection.seen({ event: 'message', data: 'a', id: '', retry: 50 });
@@ -16,4 +14,6 @@ describe('Reconnection.wait should wait as long as the retry field says', () => 
 
         expect(listener).toHaveBeenCalledWith(true);
     });
+
+    afterEach(() => vi.useRealTimers());
 });

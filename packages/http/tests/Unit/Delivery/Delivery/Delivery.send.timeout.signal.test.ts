@@ -15,8 +15,6 @@ describe('Delivery.send should reject with an AbortError', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the caller aborts before the timeout', async () => {
         const controller = new AbortController();
         const sending = Delivery.send('https://api.example.com/slow', { signal: controller.signal }, { timeout: 5000 });
@@ -25,4 +23,6 @@ describe('Delivery.send should reject with an AbortError', () => {
 
         await expect(sending).rejects.toHaveProperty('name', 'AbortError');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

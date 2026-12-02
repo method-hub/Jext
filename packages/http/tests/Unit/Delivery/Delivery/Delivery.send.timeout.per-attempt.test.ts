@@ -11,8 +11,6 @@ describe('Delivery.send should give every attempt its own signal', () => {
             .mockResolvedValueOnce(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a request with a timeout is repeated', async () => {
         await Delivery.send('https://api.example.com/users', {}, { timeout: 1000, retry: { limit: 1, delay: 0 } });
 
@@ -21,4 +19,6 @@ describe('Delivery.send should give every attempt its own signal', () => {
         expect(second.signal).toBeInstanceOf(AbortSignal);
         expect(second.signal).not.toBe(first.signal);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

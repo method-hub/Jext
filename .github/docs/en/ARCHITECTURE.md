@@ -122,8 +122,8 @@ browser tests have their own config.
 - **Feature**: a whole slice through the public API, from the call to the result, without mocks
   ([ADR 0014](../adr/en/0014-feature-tests-without-mocks.md)). For http, `http` against a local `node:http` server
   started by the test file; for collection, `collection()` across value types; in the root, whole packages together
-  (http fetches data, collection processes it). The `Feature/Bootstrap` tests of http still mock `fetch` until they
-  are moved to a local server.
+  (http fetches data, collection processes it). The lesson tests of http still replace the lesson server address
+  with `vi.mock`.
 - **Browser**: what only a real browser shows: upload progress through `XMLHttpRequest`, streams, the UMD file in a
   `<script>` tag. These tests run on Vitest Browser Mode ([ADR 0009](../adr/en/0009-browser-tests-vitest.md)):
   Vitest serves each test file through Vite and Playwright opens it in Chromium, Firefox and WebKit, so the code under
@@ -180,20 +180,57 @@ Every test type uses the same layout: a folder per subject and a file per scenar
 `tests/<Type>/<Subject>/<Subject>.<method>.<case>.test.ts`. Each file holds one `describe` and one `it`, so its
 setup can sit in `beforeEach` (a `fetch` mock) or `beforeAll` (a local server) without hiding anything.
 
+A file reads in the order it runs: the `describe` with the subject and the expected result, the declarations, then
+`beforeAll`, `beforeEach`, the `it` with the condition, `afterEach`, `afterAll`. Inside the `it`: setup, a blank
+line, one line that acts, a blank line, the expectations. A request of http is lazy, so it is built in the setup and
+awaited in the act:
+
+```ts
+describe('http should decode the answer of the repeated request', () => {
+    let server: Server;
+    let origin: string;
+    let requests = 0;
+
+    beforeAll(async () => {
+        server = createServer((_request, response) => {
+            requests += 1;
+            const status = requests === 1 ? 503 : 200;
+            response.writeHead(status, { 'Content-Type': 'application/json' }).end(status === 200 ? '[{"id":1}]' : '{}');
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    it('when the first answer is 503 and retry is on', async () => {
+        const request = http.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
+
+        const result = await request;
+
+        expect(result).toEqual({ data: [{ id: 1 }], error: null });
+        expect(requests).toBe(2);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    });
+});
+```
+
 ```text
 packages/http/tests/
 ├── Unit/Parsers/JsonParser/
 │   ├── JsonParser.parse.accept.test.ts
 │   ├── JsonParser.parse.reject.test.ts
 │   └── JsonParser.wrap.reject.test.ts
-├── Feature/Bootstrap/Bootstrap.csv.test.ts
+├── Feature/Http/Http.csv.test.ts
 └── Integration/Http/Http.send.connection-dropped.test.ts
 ```
 
 Names form a sentence in the report: `describe('<Subject>.<method> should <result>')` plus `it('when <condition>')`
 gives "JsonParser.parse should accept the response › when Content-Type is application/json". Each dot in a file name
 means a scope: the segments go from wide to narrow (subject, method, then narrower cases), and a hyphen only joins
-the words of one segment. `Bootstrap.attachment.csv.test.ts` reads as `Bootstrap` › `attachment` › `csv`, and
+the words of one segment. `Http.attachment.csv.test.ts` reads as `Http` › `attachment` › `csv`, and
 `Http.send.connection-dropped.test.ts` as `Http` › `send` › one case `connection-dropped`. Every subject has
 negative cases next to the positive ones, and tests declare generic types explicitly (`send<{ id: number }>`).
 The full rules are in `AGENTS.md`, section Tests. `npm run tests:http` and `npm run tests:collection` run one

@@ -20,11 +20,6 @@ describe('Http.send should return an image Blob with the original bytes from a l
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/image.png`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is image/png', async () => {
         const http = new Bootstrap().init();
 
@@ -32,5 +27,10 @@ describe('Http.send should return an image Blob with the original bytes from a l
 
         expect(data?.type).toBe('image/png');
         expect(Buffer.from(await (data ?? new Blob()).arrayBuffer())).toEqual(body);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

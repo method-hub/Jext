@@ -29,21 +29,22 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server drops the first connection after one event', async () => {
         const http = new Bootstrap().init();
         const received: string[] = [];
+        const events = http.sse(url).reconnect(3);
 
-        for await (const event of http.sse(url).reconnect(3)) {
+        for await (const event of events) {
             received.push(event.data);
         }
 
         expect(received).toEqual(['first', 'second']);
         // eslint-disable-next-line no-undefined -- the first connection has no Last-Event-ID header
         expect(lastIds).toEqual([undefined, '1']);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

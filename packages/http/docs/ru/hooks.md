@@ -209,5 +209,5 @@ sequenceDiagram
 | `Inflight` | `tests/Unit/Delivery/Inflight/`: ключ не зависит от порядка и регистра, различается по методу, заголовку и URL; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее |
 | фасад | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: общий запрос, выключено, разные заголовки, POST, прогресс, отмена одного, настройка клиента и `.dedupe(false)`, хуки меняют запрос и ответ, упавшие хуки, хуки один раз при повторах, порядок родителя и потомка, родитель не меняется |
 | объект запроса | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |
-| настоящая цепочка | `tests/Feature/Bootstrap/Bootstrap.dedupe` (`.as('text')` и `.schema()` на одном ответе), `Bootstrap.hooks.refresh` (401, новый токен, повторная отправка) |
+| `http` против локального сервера | `tests/Feature/Http/Http.dedupe` (`.as('text')` и `.schema()` на одном ответе), `Http.hooks.refresh` (401, новый токен, повторная отправка) |
 | по сети | `tests/Integration/Http/Http.get.dedupe` (три запроса, одно обращение), `Http.get.hooks` (токен доходит до сервера) |

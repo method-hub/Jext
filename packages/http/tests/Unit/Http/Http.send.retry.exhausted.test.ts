@@ -14,8 +14,6 @@ describe('Http.send should return the HttpError of the last attempt', () => {
             );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when every attempt is answered with 503', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -30,4 +28,6 @@ describe('Http.send should return the HttpError of the last attempt', () => {
         expect(error?.data).toBe('busy');
         expect(fetch).toHaveBeenCalledTimes(3);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

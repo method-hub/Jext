@@ -20,11 +20,6 @@ describe('Http.send should return URLSearchParams from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/form`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/x-www-form-urlencoded', async () => {
         const http = new Bootstrap().init();
 
@@ -33,5 +28,10 @@ describe('Http.send should return URLSearchParams from a local server', () => {
         expect(data?.get('name')).toBe('Alice Smith');
         expect(data?.get('city')).toBe('São Paulo');
         expect(data?.getAll('tag')).toEqual(['a', 'b']);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -159,8 +159,8 @@ Types (ADR 0005, ADR 0014): **unit** checks one function or class with everythin
 checks a module against something outside the code: for http, real requests to a local `node:http` server started in
 the test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** runs a whole slice through the
 public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.mock` or fake globals): for http,
-`http` against a local `node:http` server started in the file; in the root, several packages together. The
-`Feature/Bootstrap` tests of http still mock `fetch` until their own pull request moves them; every new feature test
+`http` against a local `node:http` server started in the file; in the root, several packages together. The lesson
+tests of http still replace the lesson server address (`examples/api`) with `vi.mock`; every new feature test
 follows the rule. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
 **Performance** measures and logs timings and never gates CI.
@@ -170,13 +170,13 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
   to it.
 - Granular layout: a folder per subject, a file per scenario, one `it` per file:
   `tests/<Type>/<Subject>/<Subject>.<method>.<case>.test.ts` (`Unit/Parsers/JsonParser/JsonParser.parse.accept.test.ts`,
-  `Feature/Bootstrap/Bootstrap.csv.test.ts`, `Integration/Http/Http.send.connection-dropped.test.ts`). `it.each`
+  `Feature/Http/Http.csv.test.ts`, `Integration/Http/Http.send.connection-dropped.test.ts`). `it.each`
   is fine for one scenario over several inputs.
 - **A dot in a test file name means a scope.** Every segment between dots is one level, from the widest to the
   narrowest: subject, method, then each narrower case. A hyphen only joins the words of one segment.
-  `Bootstrap.attachment.csv.test.ts` is subject `Bootstrap` › scope `attachment` › case `csv`, next to
-  `Bootstrap.attachment.json.test.ts`; `Http.send.error.body.undecodable.test.ts` is `Http` › `send` › `error` ›
-  `body` › `undecodable`. So `Bootstrap.attachment-csv` is wrong: `csv` is a narrower scope of `attachment`, not
+  `Http.attachment.csv.test.ts` is subject `Http` › scope `attachment` › case `csv`, next to
+  `Http.attachment.json.test.ts`; `Http.send.error.body.undecodable.test.ts` is `Http` › `send` › `error` ›
+  `body` › `undecodable`. So `Http.attachment-csv` is wrong: `csv` is a narrower scope of `attachment`, not
   part of its name. `Http.send.connection-dropped` is right: one case named with two words. A lesson test is named
   after its folder without the number: `examples/20.error.not-found` → `Examples.error.not-found.test.ts`, one
   `it.each` over the six variants. Vitest only picks up names that end with `.test.ts`; performance
@@ -187,7 +187,14 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 - Every subject gets negative cases next to the positive ones: rejected input, thrown or rejected errors, a broken
   stream or connection, an empty value, a callback that must not run. Errors from another realm (fetch, jsdom) are
   checked by name: `rejects.toHaveProperty('name', 'SyntaxError')`, not `toThrow(SyntaxError)`.
-- Arrange-Act-Assert: setup, a blank line, the one call under test, a blank line, the expectations.
+- Inside `describe` the order is the order of execution: the declarations (`let server: Server;`), then
+  `beforeAll`, then `beforeEach`, then the `it`, then `afterEach`, then `afterAll`. Read from the top, the file
+  says what happens: given (the `describe` and its hooks), when (the `it`), then (the expectations).
+- Arrange-Act-Assert inside `it`: setup, a blank line, the one call under test, a blank line, the expectations.
+  The Act is one line. A request of http is lazy, so building it is setup and awaiting it is the Act:
+  `const request = http.get<User[]>(url).retry(1);`, a blank line, `const { data } = await request;`. The same for a
+  stream: `const events = http.sse(url).json();`, then the `for await (const event of events)` loop. A bare
+  `await http.get(url)` or `http.send(url)` is already one call and stays one line.
   `expect(actual).toEqual(expected)`, never the other way round.
 - Every test file is self-contained: no shared helpers or test modules. Build real objects (`new Response(...)`,
   `new FormData()`) in the file. Because a file holds one scenario, its setup may live in `beforeEach`: mock

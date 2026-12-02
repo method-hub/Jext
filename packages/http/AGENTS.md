@@ -66,8 +66,9 @@ The only runtime dependency is `fast-xml-parser` (XmlParser).
 - Tests for schemas use inline Standard Schema objects (`{ '~standard': { version: 1, vendor: 'test', validate } }`),
   never a schema library.
 - Unit tests call a parser's `parse()` / `wrap()` on a real `Response`, no `fetch`. Feature tests run `http` against
-  a local `node:http` server started in the file, without mocks (ADR 0014). The existing `Bootstrap.<case>.test.ts`
-  files still mock `fetch` with `vi.spyOn` until they are moved; do not add new ones like them.
+  a local `node:http` server started in the file, without mocks (ADR 0014): `tests/Feature/Http/Http.<case>.test.ts`.
+  The server answers what the scenario needs and records what it received (method, headers, body, count) for the
+  assertions.
 - Lessons: the six variants return one value, the same for every tool; set a non-default option (`retry: 0`,
   `responseType`…) when a tool needs it for that and explain it in `en.md` / `ru.md`. A variant imports only its tool
   and `API` from `../api` and declares its own types. Every variant handles a failure explicitly and alike: an error

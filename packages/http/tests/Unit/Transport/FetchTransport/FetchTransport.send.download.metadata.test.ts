@@ -8,8 +8,6 @@ describe('FetchTransport.send should keep the status, status text and headers', 
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the body is wrapped for counting', async () => {
         const response = await new FetchTransport(vi.fn()).send('/x', {});
 
@@ -17,4 +15,6 @@ describe('FetchTransport.send should keep the status, status text and headers', 
         expect(response.statusText).toBe('Gone');
         expect(response.headers.get('X-Id')).toBe('7');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

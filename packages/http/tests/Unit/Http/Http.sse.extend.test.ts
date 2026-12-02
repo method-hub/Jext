@@ -12,8 +12,6 @@ describe('Http.sse should use the baseUrl, headers and hooks of the client', () 
             .mockResolvedValue(new Response('data: a\n\n', { headers: { 'Content-Type': 'text/event-stream' } }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the stream is opened from an extended client', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({
@@ -25,8 +23,9 @@ describe('Http.sse should use the baseUrl, headers and hooks of the client', () 
                 ],
             },
         });
+        const events = api.sse('/events');
 
-        for await (const event of api.sse('/events')) {
+        for await (const event of events) {
             void event;
         }
 
@@ -34,4 +33,6 @@ describe('Http.sse should use the baseUrl, headers and hooks of the client', () 
         expect(url).toBe('https://api.example.com/v1/events');
         expect(new Headers(init.headers).get('Authorization')).toBe('Bearer t');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

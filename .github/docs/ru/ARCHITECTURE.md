@@ -23,7 +23,7 @@
 │   ├── docs/spec/{en,ru}/    # требования ко всем пакетам: цель (скорость, размер, DX), код, тесты
 │   ├── docs/{en,ru}/RELEASING.md # как устроены CI/CD и релизы
 │   ├── ISSUE_TEMPLATE/       # формы bug и feature, пустые issue выключены
-│   ├── scripts/              # check-scope.mjs: файлы pull request против его зоны
+│   ├── scripts/              # changes.sh (какие проверки нужны), check-scope.mjs (файлы против зоны)
 │   └── workflows/            # main.yml (CI), scope.yml, docs.yml (сайт → Pages), release.yml (npm)
 ├── .changeset/               # ожидающие поднятия версий для следующего релиза (Changesets, ADR 0008)
 ├── .husky/                   # git-хуки

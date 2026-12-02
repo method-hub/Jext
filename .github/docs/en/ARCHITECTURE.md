@@ -23,7 +23,7 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 │   ├── docs/spec/{en,ru}/    # requirements for every package: the goal (speed, size, DX), code, tests
 │   ├── docs/{en,ru}/RELEASING.md # how CI/CD and releases work
 │   ├── ISSUE_TEMPLATE/       # bug and feature forms, blank issues off
-│   ├── scripts/              # check-scope.mjs: the files of a pull request against its scope
+│   ├── scripts/              # changes.sh (which checks a change needs), check-scope.mjs (files vs scope)
 │   └── workflows/            # main.yml (CI), scope.yml, docs.yml (site → Pages), release.yml (npm)
 ├── .changeset/               # pending version bumps for the next release (Changesets, ADR 0008)
 ├── .husky/                   # git hooks

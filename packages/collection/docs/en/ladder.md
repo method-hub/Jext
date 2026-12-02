@@ -1,0 +1,125 @@
+# The class ladder: five layers, `self()` and `wrap()`
+
+[Русская версия](../ru/ladder.md)
+
+## Hierarchy: every type has the same five-layer ladder
+
+```mermaid
+classDiagram
+    direction BT
+    class Value~T~ {
+        +value T
+        +get() T
+    }
+    class Pipeline~T, W~ {
+        +tap(logger) this
+        +when(condition, step) W
+        +unless(condition, step) W
+        +alt(condition, left, right) W
+        +cond(cases, otherwise) W
+        #self()* W
+    }
+    class ArrayPipeline~T~ {
+        +mutable() ArrayExtensions
+        +immutable() ArrayExtensions
+        +transform(callback) ArrayExtensions
+        +up(calls) ArrayExtensions
+        +chain(callback) ArrayExtensions
+        #edit(change) ArrayExtensions
+        #wrap(array, inPlace)* ArrayExtensions
+    }
+    class ArrayRoot~T~ {
+        +toString(separator) string
+        +toJson() string
+        +toXML(root, item) string
+        +toObject() ObjectExtensions
+        +toSet() SetExtensions
+    }
+    class ArrayPrototype~T~ {
+        +map(callback) ArrayExtensions
+        +filter(predicate) ArrayExtensions
+        +push(...items) ArrayExtensions
+        +pop() ArrayExtensions
+    }
+    class ArrayExtensions~T~ {
+        +of(array)$ ArrayExtensions
+        +after(anchor, ...items) ArrayExtensions
+        +extract(...items) ArrayExtensions
+        +groupBy(selector) Map
+        #self() ArrayExtensions
+        #wrap(array, inPlace) ArrayExtensions
+    }
+    Pipeline --|> Value
+    ArrayPipeline --|> Pipeline
+    ArrayRoot --|> ArrayPipeline
+    ArrayPrototype --|> ArrayRoot
+    ArrayExtensions --|> ArrayPrototype
+```
+
+From bottom to top:
+
+| Layer           | File                       | Holds                                                                        |
+| --------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| `Value`         | `src/Value.ts`             | The value, `get()` and `value`                                               |
+| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, shared by every type                 |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | `transform`, `up`, `chain` for that type                                     |
+| `<T>Root`       | `src/<T>/<T>Root.ts`       | Conversions: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…            |
+| `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Native methods of the type that return a wrapper                             |
+| `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Jext methods; the only concrete class, the one `collection()` returns        |
+
+Every layer except `<T>Extensions` is abstract. Only the Array ladder is drawn; the other types have the same
+layers with their own methods:
+
+| Type                  | `<T>Root`                                                  | `<T>Prototype`           | `<T>Extensions`         |
+| --------------------- | ---------------------------------------------------------- | ------------------------ | ----------------------- |
+| `ArrayExtensions<T>`  | `toString`, `toJson`, `toXML`, `toObject`, `toSet`         | `map`, `filter`          | `after`, `extract`      |
+| `NumberExtensions`    | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject`   | `toFixed`, `toPrecision` | `clamp`, `inRange`      |
+| `StringExtensions`    | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | `trim`, `split`          | `capitalize`, `palindrome` |
+| `ObjectExtensions<T>` | `toString`, `toJson`, `toXML`, `toArray`, `toMap`          | `keys`, `entries`        | `pick`, `omit`          |
+| `SetExtensions<T>`    | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |
+| `MapExtensions<K, V>` | `toString`, `toJson`, `toXML`, `toObject`, `toArray`       | `set`, `has`             | `mapValues`, `filter`   |
+
+Plain objects have no useful prototype methods, so `ObjectPrototype` wraps the `Object.keys` and `Object.entries`
+statics. `MapPrototype` wraps `has` and `set` but not `get`: the name `get()` already belongs to `Value` and ends
+every chain.
+
+## How a layer creates the next wrapper: `self()` and `wrap()`
+
+A lower layer must return the concrete wrapper (`map` in `ArrayPrototype` returns `ArrayExtensions<U>`), but it
+cannot import `ArrayExtensions` at runtime: `ArrayExtensions` extends it, so the import would be a cycle and the
+class would be `undefined` when the lower layer is defined. Instead every `<T>Extensions` implements two protected
+methods, and the lower layers call them:
+
+| Method        | Declared in   | Does                                                                                   |
+| ------------- | ------------- | -------------------------------------------------------------------------------------- |
+| `self()`      | `Pipeline`    | Returns `this`, typed as the concrete wrapper `W`, for `when`, `unless`, `alt`, `cond`, `chain` |
+| `wrap(value)` | `<T>Pipeline` | Returns `new <T>Extensions(value)`; may change the element type (`wrap<U>(array: U[])`) |
+
+The lower layers import their own `<T>Extensions` with `import type`, which disappears from the compiled code.
+
+```mermaid
+flowchart BT
+    P[Pipeline] --> V[Value]
+    AP[ArrayPipeline] --> P
+    AR[ArrayRoot] --> AP
+    APr[ArrayPrototype] --> AR
+    AE[ArrayExtensions] --> APr
+    AP -. "import type" .-> AE
+    APr -. "import type" .-> AE
+    AR -- "toObject()" --> OE[ObjectExtensions]
+    AR -- "toSet()" --> SE[SetExtensions]
+    SE -. "… SetRoot.toArray()" .-> AE
+```
+
+Solid arrows are runtime imports, dotted ones are type-only. Conversions to another type do import that type at
+runtime (`ArrayRoot` creates `ObjectExtensions` and `SetExtensions`, `SetRoot` creates `ArrayExtensions`), so the
+types still form cycles with each other. They are safe when a module is entered through `index.ts` or a
+`<T>Extensions` file: every class is defined before any method runs. Importing an abstract layer such as
+`SetRoot` first fails; `tests/Feature/Imports` checks that every `<T>Extensions` works as the first import.
+
+Step by step, `collection([3, 1, 2]).filter((n) => n > 1)`:
+
+1. `collection()` sees an array and returns `new ArrayExtensions([3, 1, 2])`; the array is not copied.
+2. `filter` lives in `ArrayPrototype`. `this.value.filter(predicate)` builds a new array `[3, 2]`.
+3. `this.wrap([3, 2])` runs the implementation from `ArrayExtensions`: `new ArrayExtensions([3, 2])`.
+4. The original `[3, 1, 2]` is untouched, the chain continues on the new wrapper.

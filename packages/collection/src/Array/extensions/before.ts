@@ -1,23 +1,25 @@
+import { anchorIndex } from '../insert';
+
 /**
- * @summary Inserts one or more elements into an array before a specified element.
+ * @summary Inserts elements before the first element equal to `anchor` (SameValueZero).
  *
- * @description Finds the first occurrence of `beforeItem` and inserts the `insert` elements immediately before it. If
- * `beforeItem` is not found, a copy of the original array is returned without modification.
+ * @param array - The array; it is not changed.
+ * @param anchor - The element to insert before.
+ * @param items - The elements to insert; an array argument is one element.
+ * @returns A new array with the elements inserted, or a copy of `array` when `anchor` is missing.
  *
- * @param array - The source array; it is not changed.
- * @param beforeItem - The element to insert before; the first match is used.
- * @param insert - A non-empty array of elements to insert.
- * @returns A new array with the elements inserted, or a copy of `array` when `beforeItem` is missing.
+ * @example
+ * before([1, 3], 3, 2); // [1, 2, 3]
+ *
+ * @see tests/Unit/Array/Extensions/Units/before
  */
-export const before = <A>(array: A[], beforeItem: A, insert: [A, ...A[]]): A[] => {
-    const copy = [...array];
-    const index = copy.findIndex((item: A) => item === beforeItem);
+export const before = <T>(array: readonly T[], anchor: T, ...items: T[]): T[] => {
+    const copy = array.slice();
+    const index = anchorIndex(array, anchor);
 
-    if (index === -1) {
-        return copy;
+    if (index !== -1) {
+        copy.splice(index, 0, ...items);
     }
-
-    copy.splice(index, 0, ...insert);
 
     return copy;
 };

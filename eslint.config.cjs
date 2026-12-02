@@ -196,6 +196,8 @@ module.exports = [
       'packages/collection/src/*/*Root.ts',
       'packages/collection/src/*/*Prototype.ts',
       'packages/collection/src/*/*Extensions.ts',
+      // The pure Array functions can be imported on their own (Array is the reference type; the others follow).
+      'packages/collection/src/Array/extensions/*.ts',
     ],
     rules: {
       'jsdoc/require-example': [
@@ -207,6 +209,8 @@ module.exports = [
             'MethodDefinition[accessibility="public"]',
             'TSMethodSignature',
             'ExportNamedDeclaration > VariableDeclaration',
+            'ExportNamedDeclaration > FunctionDeclaration',
+            'ExportNamedDeclaration > TSDeclareFunction',
           ],
         },
       ],

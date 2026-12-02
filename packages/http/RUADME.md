@@ -45,7 +45,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `csv` | `text/csv` и `text/tab-separated-values` как `string[][]`, `.as('csv')` |
 | `xml` | XML как объект через `fast-xml-parser` (необязательная peer-зависимость: установите её), `.as('xml')` |
 | `html` | `text/html` как `Document`, `.as('html')` |
-| `ndjson` | `application/x-ndjson` и JSON Lines как массив, `.as('ndjson')` |
+| `ndjson` | `http.ndjson()`: строки NDJSON по мере прихода; `application/x-ndjson` и JSON Lines как массив, `.as('ndjson')` |
 | `form` | `multipart/form-data` как `FormData`, `application/x-www-form-urlencoded` как `URLSearchParams` |
 | `binary` | файлы и медиа как `Blob`, `application/octet-stream` как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` |
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
@@ -91,6 +91,14 @@ for await (const { data } of chat) {
 for await (const event of http.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID при переподключении
 ```
 
+NDJSON построчно, пока сервер его пишет: хвост журнала, длинная выгрузка, ответ модели (плагин `ndjson`):
+
+```ts
+const api = base.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // каждая строка, разобранная, как только пришла
+```
+
 Хуки вокруг каждого запроса клиента и один сетевой запрос на одинаковые запросы, отправленные одновременно
 (плагин `dedupe`):
 
@@ -107,7 +115,7 @@ await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, �
 
 ## Размер
 
-Ядро весит 3,84 КБ min + gzip, меньше ofetch (3,95), ky (10,69) и axios (21,71); со всеми плагинами 7,04 КБ.
+Ядро весит 3,87 КБ min + gzip, меньше ofetch (3,95), ky (10,69) и axios (21,71); со всеми плагинами 7,41 КБ.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 ## Подробнее

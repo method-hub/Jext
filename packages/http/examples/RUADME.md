@@ -21,9 +21,9 @@ axios.
 
 | Пакет | min + gzip, КБ |
 | --- | --- |
-| **`@metapraxis/jext-http`, ядро** (JSON, текст, повторы, таймауты, хуки) | **3,84** |
+| **`@metapraxis/jext-http`, ядро** (JSON, текст, повторы, таймауты, хуки) | **3,87** |
 | ofetch | 3,95 |
-| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **7,04** |
+| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **7,41** |
 | ky | 10,69 |
 | axios | 21,71 |
 
@@ -31,13 +31,13 @@ axios.
 
 | Плагин | + КБ |
 | --- | --- |
-| `sse` | 1,30 |
+| `sse` | 1,34 |
 | `progress` | 0,91 |
 | `dedupe` | 0,33 |
 | `csv` | 0,29 |
 | `binary` | 0,15 |
-| `xml` | 0,13 и `fast-xml-parser` |
-| `ndjson` | 0,12 |
+| `xml` | 0,14 и `fast-xml-parser` |
+| `ndjson` | 0,79 |
 | `form` | 0,08 |
 | `html` | 0,07 |
 
@@ -111,6 +111,7 @@ axios.
 - [Прочитать Server-Sent Events](80.sse.read/ru.md)
 - [Продолжить поток после обрыва](81.sse.reconnect/ru.md)
 - [Получить ответ на POST потоком](82.sse.post/ru.md)
+- [Читать строки NDJSON по мере прихода](83.ndjson.stream/ru.md)
 
 ## Как запустить уроки
 

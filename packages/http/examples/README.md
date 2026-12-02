@@ -19,9 +19,9 @@ with every plugin is not smaller than ky and axios.
 
 | Package | min + gzip, KB |
 | --- | --- |
-| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.84** |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.87** |
 | ofetch | 3.95 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.04** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.41** |
 | ky | 10.69 |
 | axios | 21.71 |
 
@@ -29,13 +29,13 @@ What each plugin adds to the core:
 
 | Plugin | + KB |
 | --- | --- |
-| `sse` | 1.30 |
+| `sse` | 1.34 |
 | `progress` | 0.91 |
 | `dedupe` | 0.33 |
 | `csv` | 0.29 |
 | `binary` | 0.15 |
-| `xml` | 0.13, plus `fast-xml-parser` |
-| `ndjson` | 0.12 |
+| `xml` | 0.14, plus `fast-xml-parser` |
+| `ndjson` | 0.79 |
 | `form` | 0.08 |
 | `html` | 0.07 |
 
@@ -108,6 +108,7 @@ bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so
 - [Read Server-Sent Events](80.sse.read/en.md)
 - [Continue a stream after a drop](81.sse.reconnect/en.md)
 - [Stream the reply to a POST](82.sse.post/en.md)
+- [Read NDJSON lines as they arrive](83.ndjson.stream/en.md)
 
 ## Running the lessons
 

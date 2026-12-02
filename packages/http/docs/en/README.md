@@ -14,7 +14,7 @@ How `http.send()` turns a `Response` into a value, why it is built this way and 
 - [Shared settings: `extend()`](client.md)
 - [Timeouts and retries: `.timeout()`, `.retry()`](reliability.md)
 - [Transports and progress: `.onUploadProgress()`, `.onDownloadProgress()`](progress.md)
-- [Server events: `http.sse()`](streams.md)
+- [Streams: `http.sse()` and `http.ndjson()`](streams.md)
 - [Hooks and dedupe: `hooks`, `.dedupe()`](hooks.md)
 - [Errors](errors.md)
 - [Lessons: `examples/`](lessons.md)
@@ -276,6 +276,8 @@ the others come with plugins.
 | `src/Error/ValidationError.ts` | the error of data that did not pass the schema |
 | `src/Request/FluentRequest.ts` | the request object behind `get`, `post` and the other helpers |
 | `src/Request/EventStream.ts` | the stream object behind `sse()` |
+| `src/Request/NdjsonStream.ts`, `StreamInit.ts` | the stream object behind `ndjson()`, and the request building both stream objects share |
+| `src/Delivery/Feed.ts` | reads the lines of `ndjson()` through the client (ndjson plugin) |
 | `src/Request/Encoder.ts`, `QueryString.ts` | how `body()` and `query()` are encoded |
 | `src/Root/Hub.ts` | the registry: decoders by class (their constructor, not its name, which a minifier may drop), in insertion order |
 | `src/Root/Root.ts` | the chain: asks decoders in order, falls back to `arrayBuffer()` (`null` when it is empty) |

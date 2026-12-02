@@ -1,4 +1,4 @@
-# События сервера: `http.sse()`
+# Потоки: `http.sse()` и `http.ndjson()`
 
 [English version](../en/streams.md)
 
@@ -48,7 +48,7 @@ for await (const { data } of http
 | `src/Contract/Reconnect.ts` | интерфейс, тип | `ReconnectOptions { retries?, delay? }` и `Reconnect = number \| ReconnectOptions` | `.reconnect()`, `Reconnection` |
 | `src/Contract/Streamer.ts` | интерфейс | `stream(url, init, settings)`: то, что открывает поток; `StreamSettings { reconnect?, json? }` | его вызывает `EventStream`, реализует `Subscription` |
 | `src/Contract/ServerEvent.ts` | интерфейс | `ServerEvent<T = string> { event, data: T, id, retry }` | `SseParser`, `Http`, вызывающий код |
-| `src/Request/EventStream.ts` | класс | Объект потока: ленивый и иммутабельный; `[Symbol.asyncIterator]()` собирает URL и `RequestInit` и обращается к `Streamer` | `Http.sse()` |
+| `src/Request/EventStream.ts` | класс | Объект потока: ленивый и иммутабельный; `[Symbol.asyncIterator]()` собирает URL и `RequestInit` через `StreamInit` и обращается к `Streamer` | `Http.sse()` |
 | `plugins/sse.ts` | плагин | Добавляет `SseParser` (ранг 100) и `open()`: `new EventStream(new Subscription(kernel), url, options)` | `Kit.open()` |
 | `src/Http.ts` | класс | `sse()` просит у `Kit.open()` поток; `exchange()` отправляет одно соединение через `baseUrl`, заголовки клиента и хуки; `failure()` собирает `HttpError` для статуса ошибки | вызывающий код, `Subscription` |
 | `src/Contract/Kernel.ts` | интерфейс | `exchange()` и `failure()`: что плагин может попросить у клиента | `Subscription` |
@@ -255,6 +255,111 @@ controller.abort(); // откуда угодно: закрывает соеди�
 | 6 | второе соединение несёт `Last-Event-ID: 1`; `sign` снова работает и берёт свежий токен |
 | 7 | сервер завершает поток: цикл заканчивается |
 
+## NDJSON: `http.ndjson()`
+
+Плагин `ndjson` добавляет `http.ndjson<T>(url)`: поток значений NDJSON-ответа (`application/x-ndjson`, JSON Lines), по
+одному на строку, которые попадают в цикл, как только строка пришла. Длинная выгрузка, хвост журнала или ответ модели
+читаются, пока сервер их пишет ([ADR 0014](../../adr/ru/0014-ndjson-stream.md)). `.as('ndjson')` и автоматическое
+определение по-прежнему читают весь ответ в массив.
+
+```ts
+import { ndjson } from '@metapraxis/jext-http/ndjson';
+
+const api = http.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) {
+    table.add(log); // каждая строка, разобранная, как только пришла
+}
+
+for await (const row of api.ndjson<Row>('/api/export').body({ from: '2026-01-01' }).signal(controller.signal)) {
+    rows.push(row); // тело делает его POST
+}
+```
+
+| | `http.sse()` | `http.ndjson()` |
+| --- | --- | --- |
+| что получает цикл | `ServerEvent<T>`: `event`, `data`, `id`, `retry` | `T`: разобранная строка |
+| `Accept` | `text/event-stream` | `application/x-ndjson` |
+| цепочка | `method`, `headers`, `query`, `body`, `signal`, `reconnect`, `json` | `method`, `headers`, `query`, `body`, `signal` |
+| обрыв соединения | после `.reconnect()` открывается снова с `Last-Event-ID` | `HttpError`: у NDJSON нет id, с которого продолжить, и новое соединение повторило бы строки |
+| `Content-Type` ответа | должен быть `text/event-stream` | не проверяется: каждая строка должна быть JSON |
+
+| Файл | Вид | Что делает | Кто использует |
+| --- | --- | --- | --- |
+| `src/Contract/StreamRequest.ts` | интерфейс | `NdjsonRequest<T>`: `method`, `headers`, `query`, `body`, `signal` и `AsyncIterable<T>` | его возвращает `Http.ndjson()` |
+| `src/Contract/StreamOptions.ts` | тип | `NdjsonOptions`: опции `http.ndjson(url, options)`, `StreamOptions` без `reconnect` и `json` | `NdjsonStream` |
+| `src/Contract/Client.ts` | интерфейс | `Feeding`: метод `ndjson()`; он есть у `Http<F>`, когда в `F` есть `'ndjson'` | вызывающий код |
+| `src/Request/StreamInit.ts` | класс | Общее у двух объектов потока: слияние заголовков, URL с параметрами, `RequestInit` с `Accept` потока, падающий итератор потока, который не собрать | `EventStream`, `NdjsonStream` |
+| `src/Request/NdjsonStream.ts` | класс | Объект потока: ленивый и иммутабельный; `[Symbol.asyncIterator]()` собирает URL и `RequestInit` и обращается к `Feed` | `Http.ndjson()` |
+| `src/Delivery/Feed.ts` | класс | `read()` отправляет запрос через `Kernel.exchange()`, превращает статус ошибки в `HttpError` клиента, отдаёт значения, закрывает соединение в `finally` | `NdjsonStream` |
+| `src/Parsers/NdjsonParser.ts` | класс | `values()` делит тело на строки по мере прихода кусков и разбирает каждую; `wrap()` по-прежнему читает всё тело в массив | `Feed`, цепочка |
+| `plugins/ndjson.ts` | плагин | Добавляет `NdjsonParser` (ранг 80) и `feed()`: `new NdjsonStream(new Feed(kernel), url, options)` | `Kit.feed()` |
+
+```mermaid
+classDiagram
+    direction LR
+
+    class NdjsonRequest~T~ {
+        <<interface>>
+        +method(method) NdjsonRequest
+        +headers(headers) NdjsonRequest
+        +query(query) NdjsonRequest
+        +body(body) NdjsonRequest
+        +signal(signal) NdjsonRequest
+    }
+
+    class NdjsonStream~T~ {
+        -Feed feed
+        -string url
+        -NdjsonOptions options
+        +[Symbol.asyncIterator]() AsyncIterator
+    }
+
+    class StreamInit {
+        +headers(current, added)$ Headers
+        +target(url, options)$ string
+        +init(options, accept)$ RequestInit
+        +failed(cause)$ AsyncIterator
+    }
+
+    class Feed {
+        -Kernel kernel
+        +read(url, init) AsyncGenerator
+    }
+
+    class NdjsonParser~T~ {
+        +parse(data) boolean
+        +wrap(response) Promise~T[]~
+        +values(response) AsyncGenerator
+    }
+
+    NdjsonRequest <|.. NdjsonStream
+    NdjsonStream ..> StreamInit : builds the request
+    EventStream ..> StreamInit : builds the request
+    NdjsonStream --> Feed : read()
+    Feed --> Kernel : exchange(), failure()
+    Feed ..> NdjsonParser : values()
+```
+
+### По шагам
+
+`api.ndjson<Row>('/export').body({ from: 1 })` на `http.extend({ baseUrl: 'https://api.example.com', use: [ndjson] })`,
+сервер пишет `{"id":1}\n{"id"`, а затем `:2}\n`:
+
+| Шаг | Что происходит |
+| --- | --- |
+| 1 | `Http.ndjson()` обращается к `Kit.feed()`, тот вызывает `feed()` плагина: новый `NdjsonStream`, ничего не отправлено |
+| 2 | `for await` начинается: `StreamInit.init()` собирает `POST`, `Content-Type: application/json`, `Accept: application/x-ndjson`, тело `{"from":1}` |
+| 3 | `Feed.read()` объединяет сигнал вызывающего кода со своим и отправляет запрос через `Kernel.exchange()`: действуют `baseUrl`, заголовки клиента и хуки |
+| 4 | 200: `NdjsonParser.values()` декодирует первый кусок; `{"id":1}` это целая строка, она уходит в цикл, `{"id"` ждёт |
+| 5 | второй кусок дописывает строку: `{ id: 2 }` уходит в цикл |
+| 6 | тело закончилось: последняя строка, даже без перевода строки, разбирается, и цикл заканчивается |
+
+Строка не в JSON бросает `HttpError('The NDJSON line could not be decoded')` со статусом и ответом; строки до неё уже
+попали в цикл. Статус ошибки бросает `HttpError`, который клиент строит для него, с разобранным телом в `data`. Обрыв
+соединения бросает `HttpError('The NDJSON stream was interrupted')`. `break` и сигнал закрывают соединение без ошибки,
+как у `http.sse()`.
+
 ## Где это протестировано
 
 | Что | Тесты |
@@ -264,3 +369,7 @@ controller.abort(); // откуда угодно: закрывает соеди�
 | фасад | `tests/Unit/Http/Http.sse.*`: события, json, данные не в JSON, статус ошибки, не поток событий, 204, сетевая ошибка, обрыв, переподключение после обрыва и после сетевой ошибки, переподключения кончились, без переподключения в конце потока, `break`, отмена, `extend()` с хуками, хуки на каждое соединение, хук с ошибкой, типы |
 | `http` против локального сервера | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json` |
 | по сети | `tests/Integration/Http/Http.sse` (мелкие куски), `Http.sse.post` (тело и токен), `Http.sse.reconnect` (сервер рвёт соединение, `Last-Event-ID`), `Http.sse.break` (сервер видит закрытие) |
+| NDJSON: чтение строк | `tests/Unit/Parsers/NdjsonParser/NdjsonParser.values.*`: строка, разорванная между кусками, CRLF и двухбайтовый символ, последняя строка без перевода и пустые строки, нет тела, строка не в JSON |
+| NDJSON: объект потока | `tests/Unit/Request/NdjsonStream/`: GET с `Accept: application/x-ndjson` и query, иммутабельность, GET с телом |
+| NDJSON: чтение через клиент | `tests/Unit/Delivery/Feed/`: ошибка статуса, нет ответа, отменено вызывающим кодом; `tests/Unit/Root/Kit/Kit.feed.missing`; `tests/Unit/Http/Http.ndjson.types` (только с плагином, без `reconnect` и `json`) |
+| NDJSON против локального сервера | `tests/Feature/Http/Http.ndjson.stream.*`: строки по мере прихода ответа, POST с query и заголовками, статус ошибки, битая строка, обрыв соединения, `break` закрывает соединение, отмена; `Http.core.ndjson` (без плагина); урок [83.ndjson.stream](../../examples/83.ndjson.stream/ru.md) |

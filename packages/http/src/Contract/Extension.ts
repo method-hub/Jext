@@ -3,8 +3,8 @@ import type { Format } from '@Http/Contract/Format';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { ProgressOptions } from '@Http/Contract/Progress';
 import type { Sharing } from '@Http/Contract/Sharing';
-import type { StreamOptions } from '@Http/Contract/StreamOptions';
-import type { StreamRequest } from '@Http/Contract/StreamRequest';
+import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
+import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Transport } from '@Http/Contract/Transport';
 
 /**
@@ -33,4 +33,6 @@ export interface Extension {
     readonly share?: () => Sharing;
     /** Opens a stream of server events through the client. */
     readonly open?: (kernel: Kernel, url: string, options: StreamOptions) => StreamRequest;
+    /** Opens a stream of NDJSON values through the client. */
+    readonly feed?: (kernel: Kernel, url: string, options: NdjsonOptions) => NdjsonRequest;
 }

@@ -1,9 +1,9 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import collection from '@metapraxis/jext-collection';
+import ArrayExtensions from '@Collection/Array/ArrayExtensions';
 
 describe('ArrayExtensions.zip should retain the types of independent columns', () => {
     it('when input arrays have different lengths and element types', () => {
-        const result = collection([1, 2]).zip(['a']).get();
+        const result = ArrayExtensions.of([1, 2]).zip(['a']).get();
 
         expectTypeOf(result).toEqualTypeOf<[number | undefined, 'a' | undefined][]>();
         expect(result).toEqual([

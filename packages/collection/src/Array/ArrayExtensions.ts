@@ -568,7 +568,7 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @returns A new wrapper of the results.
      *
      * @example
-     * collection([1, 2]).zipWith((a, b) => a + b, [10, 20]).get(); // [11, 22]
+     * collection([1, 2]).zipWith((a, b) => (a ?? 0) + (b ?? 0), [10, 20]).get(); // [11, 22]
      *
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.zipWith
      */

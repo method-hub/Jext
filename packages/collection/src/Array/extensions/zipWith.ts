@@ -9,7 +9,7 @@ import { zip } from './zip';
  * @returns The results computed from the combined rows.
  *
  * @example
- * zipWith([1, 2], (a, b) => a + b, [10, 20]); // [11, 22]
+ * zipWith([1, 2], (a, b) => (a ?? 0) + (b ?? 0), [10, 20]); // [11, 22]
  *
  * @see tests/Unit/Array/Extensions/Units/zipWith
  */

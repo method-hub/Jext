@@ -14,7 +14,7 @@
 - [Общие настройки: `extend()`](client.md)
 - [Таймауты и повторы: `.timeout()`, `.retry()`](reliability.md)
 - [Транспорты и прогресс: `.onUploadProgress()`, `.onDownloadProgress()`](progress.md)
-- [События сервера: `http.sse()`](streams.md)
+- [Потоки: `http.sse()` и `http.ndjson()`](streams.md)
 - [Хуки и dedupe: `hooks`, `.dedupe()`](hooks.md)
 - [Ошибки](errors.md)
 - [Уроки: `examples/`](lessons.md)
@@ -276,6 +276,8 @@ classDiagram
 | `src/Error/ValidationError.ts` | ошибка данных, которые не прошли схему |
 | `src/Request/FluentRequest.ts` | объект запроса, который возвращают `get`, `post` и остальные |
 | `src/Request/EventStream.ts` | объект потока, который возвращает `sse()` |
+| `src/Request/NdjsonStream.ts`, `StreamInit.ts` | объект потока, который возвращает `ndjson()`, и сборка запроса, общая для обоих объектов потока |
+| `src/Delivery/Feed.ts` | читает строки `ndjson()` через клиент (плагин ndjson) |
 | `src/Request/Encoder.ts`, `QueryString.ts` | как кодируются `body()` и `query()` |
 | `src/Root/Hub.ts` | реестр: декодеры по классу (по конструктору, а не по имени, которое минификатор может убрать), в порядке добавления |
 | `src/Root/Root.ts` | цепочка: опрашивает декодеры по порядку, в конце `arrayBuffer()` (`null`, если он пуст) |

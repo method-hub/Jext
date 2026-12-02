@@ -6,7 +6,7 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 
 `index.ts` exports a ready client `http` (the core: JSON and text), `HttpError`, `ValidationError` and the `Result`, `ServerEvent`, `Format`,
 `Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `ClientOptions`, `Retry`, `RetryOptions`,
-`Progress`, `ProgressListener`, `StreamRequest`, `StreamOptions`, `Reconnect`, `ReconnectOptions`, `Hooks`,
+`Progress`, `ProgressListener`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
 `Outgoing`, `BeforeRequest`, `AfterResponse` types and the request types `HttpRequest`, `BodyRequest`,
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
@@ -29,7 +29,9 @@ the transport of the progress plugin (`XhrTransport` when the request has an upl
 `RetryPolicy` (ADR 0007, ADR 0008). Progress listeners get `{ loaded, total?, percent? }`.
 `http.sse()` (sse plugin) returns an `EventStream` (`src/Request/EventStream.ts`); its `for await` calls
 `Subscription.stream()` (`src/Delivery/Subscription.ts`), which opens connections through `Http.exchange()`, reads them with `SseParser` and reconnects with `Reconnection`; errors are thrown
-from the loop (ADR 0009). The hooks of a client run in `HookRunner` and identical GET/HEAD requests in flight are
+from the loop (ADR 0009). `http.ndjson()` (ndjson plugin) returns an `NdjsonStream` (`src/Request/NdjsonStream.ts`)
+that `Feed` (`src/Delivery/Feed.ts`) reads line by line with `NdjsonParser.values()`, without reconnects (ADR 0014);
+both stream objects build their request with `StreamInit`. The hooks of a client run in `HookRunner` and identical GET/HEAD requests in flight are
 joined by `Inflight` (`src/Delivery/`, dedupe plugin, ADR 0010).
 
 `examples/` holds the lessons: one task with jext, `fetch`, `XMLHttpRequest`, axios, ky and ofetch against the lesson
@@ -39,8 +41,8 @@ Read `docs/en/README.md` before changing `src/` (class diagram, request flow, th
 of what you change: `requests.md`, `plugins.md` (what each plugin adds, `Kit`, the types, adding a plugin), `formats.md` (the order of the chain, the table of decoders and their return
 types, the steps for adding a parser), `schema.md`, `client.md`, `reliability.md`, `progress.md`, `streams.md`,
 `hooks.md`, `errors.md`, `lessons.md`, `tests.md`. Decisions: `adr/en/` and `adr/ru/`.
-What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests; the NDJSON stream
-and the per-request overhead are `planned` there).
+What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests; the per-request
+overhead is `planned` there).
 
 The only runtime dependency is `fast-xml-parser` (XmlParser), an optional peer dependency of the xml plugin since
 ADR 0012; the UMD file bundles it.

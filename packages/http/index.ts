@@ -33,11 +33,11 @@ export type {
 export type { ClientOptions } from '@Http/Contract/ClientOptions';
 export type { Retry, RetryOptions } from '@Http/Contract/RetryOptions';
 export type { Progress, ProgressListener } from '@Http/Contract/Progress';
-export type { StreamRequest } from '@Http/Contract/StreamRequest';
-export type { StreamOptions } from '@Http/Contract/StreamOptions';
+export type { StreamRequest, NdjsonRequest } from '@Http/Contract/StreamRequest';
+export type { StreamOptions, NdjsonOptions } from '@Http/Contract/StreamOptions';
 export type { Reconnect, ReconnectOptions } from '@Http/Contract/Reconnect';
 export type { Hooks, Outgoing, BeforeRequest, AfterResponse } from '@Http/Contract/Hooks';
-export type { Http, Client, Streaming, ExtendOptions } from '@Http/Contract/Client';
+export type { Http, Client, Streaming, Feeding, ExtendOptions } from '@Http/Contract/Client';
 export type { Plugin, Installs } from '@Http/Contract/Plugin';
 export type { Feature, Core, Installed } from '@Http/Contract/Feature';
 

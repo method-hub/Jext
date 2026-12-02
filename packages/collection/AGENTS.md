@@ -58,7 +58,7 @@ The [Array specification](spec/en/array/README.md) records Array methods and wri
 4. Add the method to the return table in `docs/{en,ru}/returns.md` and to the README tables; give its JSDoc an
    `@example` with the result and `@see` with the folder of its tests.
 5. When a flagship library has the same function, add a race to `tests/Performance` through `support/race.ts`
-   ([ADR 0005](adr/en/0005-performance-contract.md)): `functions` (jext function against bare library functions) and
+   ([ADR 0008](adr/en/0008-performance-contract.md)): `functions` (jext function against bare library functions) and
    `wrappers` (the jext wrapper against `_()`, remeda and ramda `pipe`; a write on the mutable wrapper). A library
    without the method is left out. It must reach 0.9 of the best; `npm run tests:performance` fails otherwise.
 

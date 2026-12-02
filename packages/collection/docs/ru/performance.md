@@ -4,7 +4,7 @@
 
 `tests/Performance/*.perf.test.ts` устраивают забег jext против флагманских fp-библиотек, которые стоят в
 devDependencies пакета: `lodash`, `es-toolkit`, `remeda` и `ramda`. Правила в
-[ADR 0005](../../adr/ru/0005-performance-contract.md), требование в
+[ADR 0008](../../adr/ru/0008-performance-contract.md), требование в
 [COL-PERF-01](../../spec/ru/performance/COL-PERF-01.md). Запуск: `npm run tests:performance`: файлы идут по одному,
 забег падает, когда jext медленнее, а CI их никогда не запускает.
 

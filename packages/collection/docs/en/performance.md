@@ -4,7 +4,7 @@
 
 `tests/Performance/*.perf.test.ts` race jext against the flagship FP libraries, installed as devDependencies of the
 package: `lodash`, `es-toolkit`, `remeda` and `ramda`. The rules are in
-[ADR 0005](../../adr/en/0005-performance-contract.md) and the requirement in
+[ADR 0008](../../adr/en/0008-performance-contract.md) and the requirement in
 [COL-PERF-01](../../spec/en/performance/COL-PERF-01.md). Run them with `npm run tests:performance`: files run one at
 a time, a race fails when jext is slower, and CI never runs them.
 

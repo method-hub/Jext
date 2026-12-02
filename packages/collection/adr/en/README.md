@@ -11,4 +11,4 @@ Decisions that affect only `@metapraxis/jext-collection`. Repository-wide decisi
 | [0002](0002-pipeline-callbacks-receive-the-wrapper.md) | Pipeline callbacks receive the wrapper            | accepted |
 | [0003](0003-array-write-modes.md)                      | Opt-in in-place Array writes on a private copy    | accepted |
 | [0004](0004-shared-pipeline-methods.md)                | Pipeline methods live once in the shared Pipeline | accepted |
-| [0005](0005-performance-contract.md)                   | Every method races the libraries, function against functions, wrapper against wrappers | accepted |
+| [0008](0008-performance-contract.md)                   | Every method races the libraries, function against functions, wrapper against wrappers | accepted |

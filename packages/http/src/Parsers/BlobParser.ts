@@ -10,6 +10,7 @@ export default class BlobParser implements Decoder<Blob> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/BlobParser
      */
     public parse({ disposition }: Data): boolean {
         return disposition.includes('attachment');
@@ -20,6 +21,7 @@ export default class BlobParser implements Decoder<Blob> {
      *
      * @param response - The accepted response.
      * @returns The body as a `Blob`.
+     * @see tests/Unit/Parsers/BlobParser
      */
     public wrap(response: Response): Promise<Blob> {
         return response.blob();

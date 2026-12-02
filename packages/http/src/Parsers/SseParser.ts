@@ -28,6 +28,7 @@ export default class SseParser implements Decoder<AsyncIterable<ServerEvent>> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/SseParser
      */
     public parse({ contentType }: Data): boolean {
         return contentType.startsWith('text/event-stream');
@@ -38,6 +39,7 @@ export default class SseParser implements Decoder<AsyncIterable<ServerEvent>> {
      *
      * @param response - The accepted response.
      * @returns The events of the stream, read with `for await`.
+     * @see tests/Unit/Parsers/SseParser
      */
     public wrap(response: Response): Promise<AsyncIterable<ServerEvent>> {
         return Promise.resolve(this.events(response.body));

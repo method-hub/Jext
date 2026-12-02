@@ -10,6 +10,7 @@ export default class UrlEncodedParser implements Decoder<URLSearchParams> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/UrlEncodedParser
      */
     public parse({ contentType }: Data): boolean {
         return contentType.startsWith('application/x-www-form-urlencoded');
@@ -20,6 +21,7 @@ export default class UrlEncodedParser implements Decoder<URLSearchParams> {
      *
      * @param response - The accepted response.
      * @returns The body as `URLSearchParams`.
+     * @see tests/Unit/Parsers/UrlEncodedParser
      */
     public async wrap(response: Response): Promise<URLSearchParams> {
         return new URLSearchParams(await response.text());

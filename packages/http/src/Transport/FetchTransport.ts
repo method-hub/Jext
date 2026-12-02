@@ -22,6 +22,7 @@ export default class FetchTransport implements Transport {
      * @param url - The resource URL or a `Request`.
      * @param init - The settings of the request.
      * @returns The response; its body is counted when there is a download listener.
+     * @see tests/Unit/Transport/FetchTransport
      */
     public async send(url: string | Request, init: RequestInit): Promise<Response> {
         const response = await fetch(url, init);

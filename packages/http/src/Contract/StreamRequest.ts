@@ -25,6 +25,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      *
      * @example
      * http.sse('/api/chat').method('POST').body({ prompt });
+     * @see tests/Unit/Request/EventStream
      */
     method(method: 'GET' | 'POST'): StreamRequest<T>;
 
@@ -36,6 +37,8 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      *
      * @example
      * http.sse('/api/events').headers({ Authorization: `Bearer ${token}` });
+     * @see tests/Unit/Request/EventStream
+     * @see tests/Unit/Request/NdjsonStream
      */
     headers(headers: HeadersInit): StreamRequest<T>;
 
@@ -47,6 +50,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      *
      * @example
      * http.sse('/api/events').query({ channel: 'news' }); // /api/events?channel=news
+     * @see tests/Unit/Request/EventStream
      */
     query(query: Query): StreamRequest<T>;
 
@@ -58,6 +62,8 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      *
      * @example
      * for await (const { data } of http.sse('/api/chat').body({ prompt: 'Hi' })) output.append(data);
+     * @see tests/Unit/Request/EventStream
+     * @see tests/Unit/Request/NdjsonStream
      */
     body(body: Payload): StreamRequest<T>;
 
@@ -71,6 +77,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      * const controller = new AbortController();
      * setTimeout(() => controller.abort(), 60_000);
      * for await (const event of http.sse('/api/events').signal(controller.signal)) console.log(event.data);
+     * @see tests/Unit/Request/EventStream
      */
     signal(signal: AbortSignal): StreamRequest<T>;
 
@@ -87,6 +94,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      * @example
      * http.sse('/api/events').reconnect(5);
      * http.sse('/api/events').reconnect({ retries: 5, delay: 2000 });
+     * @see tests/Unit/Request/EventStream
      */
     reconnect(reconnect?: Reconnect): StreamRequest<T>;
 
@@ -97,6 +105,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      *
      * @example
      * for await (const { data } of http.sse('/api/prices').json<{ price: number }>()) chart.push(data.price);
+     * @see tests/Unit/Request/EventStream
      */
     json<U = unknown>(): StreamRequest<U>;
 }
@@ -124,6 +133,7 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
      *
      * @example
      * api.ndjson<Row>('/api/export').method('POST').body({ from: '2026-01-01' });
+     * @see tests/Unit/Request/EventStream
      */
     method(method: 'GET' | 'POST'): NdjsonRequest<T>;
 
@@ -135,6 +145,8 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
      *
      * @example
      * api.ndjson<Log>('/api/logs').headers({ Authorization: `Bearer ${token}` });
+     * @see tests/Unit/Request/EventStream
+     * @see tests/Unit/Request/NdjsonStream
      */
     headers(headers: HeadersInit): NdjsonRequest<T>;
 
@@ -146,6 +158,7 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
      *
      * @example
      * api.ndjson<Log>('/api/logs').query({ level: 'error' }); // /api/logs?level=error
+     * @see tests/Unit/Request/EventStream
      */
     query(query: Query): NdjsonRequest<T>;
 
@@ -157,6 +170,8 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
      *
      * @example
      * for await (const row of api.ndjson<Row>('/api/export').body({ from: '2026-01-01' })) rows.push(row);
+     * @see tests/Unit/Request/EventStream
+     * @see tests/Unit/Request/NdjsonStream
      */
     body(body: Payload): NdjsonRequest<T>;
 
@@ -169,6 +184,7 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
      * @example
      * const controller = new AbortController();
      * for await (const log of api.ndjson<Log>('/api/logs').signal(controller.signal)) table.add(log);
+     * @see tests/Unit/Request/EventStream
      */
     signal(signal: AbortSignal): NdjsonRequest<T>;
 }

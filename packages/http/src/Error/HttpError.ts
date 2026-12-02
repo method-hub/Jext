@@ -17,6 +17,7 @@ import type { Failure } from '@Http/Contract/Failure';
  * if (error) {
  *     console.log(error.status, error.message, error.data); // 404 '404 Not Found' { message: 'User not found' }
  * }
+ * @see tests/Unit/Error/HttpError
  */
 export default class HttpError<E = unknown> extends Error {
     /** HTTP status of the response, `0` when no response arrived (network error, timeout, abort). */

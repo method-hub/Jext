@@ -34,6 +34,7 @@ export default class Inflight implements Sharing {
      * @param options - The delivery options.
      * @param run - Sends the request with these settings.
      * @returns A copy of the shared response, or the response of the request alone.
+     * @see tests/Unit/Delivery/Inflight
      */
     public share(
         { url, init }: Outgoing,
@@ -51,7 +52,9 @@ export default class Inflight implements Sharing {
             return run(init);
         }
 
-        return this.send(Inflight.key(url, init), init.signal ?? null, (signal) => run({ ...init, signal }));
+        const key = Inflight.key(url, init);
+
+        return this.send(key, init.signal ?? null, (signal) => run({ ...init, signal }));
     }
 
     /**
@@ -60,6 +63,7 @@ export default class Inflight implements Sharing {
      * @param url - The URL of the request.
      * @param init - The settings of the request.
      * @returns The key.
+     * @see tests/Unit/Delivery/Inflight
      */
     public static key(url: string, init: RequestInit): string {
         const headers = JSON.stringify([...new Headers(init.headers)]);
@@ -75,6 +79,7 @@ export default class Inflight implements Sharing {
      * @param signal - The caller's signal; it stops only this caller's wait.
      * @param start - Sends the request with the signal of the entry.
      * @returns A copy of the shared response.
+     * @see tests/Unit/Delivery/Inflight
      */
     public send(
         key: string,

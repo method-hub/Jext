@@ -23,6 +23,7 @@ export default class Feed {
      * @param url - The URL of the stream with its query parameters.
      * @param init - The request; its signal closes the stream.
      * @returns The values, read with `for await`.
+     * @see tests/Unit/Delivery/Feed
      */
     public async *read<T>(url: string, init: RequestInit): AsyncGenerator<T, void, undefined> {
         const caller = init.signal ?? null;

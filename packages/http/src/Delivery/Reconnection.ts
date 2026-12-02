@@ -27,6 +27,7 @@ export default class Reconnection {
      * @summary Remembers what an event says about reconnecting and resets the count of reconnects in a row.
      *
      * @param event - The event just received.
+     * @see tests/Unit/Delivery/Reconnection
      */
     public seen(event: ServerEvent<unknown>): void {
         // A new connection starts a new parser, whose events have no id until the server sends one again
@@ -40,6 +41,7 @@ export default class Reconnection {
      *
      * @param headers - The headers of the stream.
      * @returns The headers of the next connection.
+     * @see tests/Unit/Delivery/Reconnection
      */
     public headers(headers: HeadersInit | undefined): Headers {
         const next = new Headers(headers);
@@ -55,6 +57,7 @@ export default class Reconnection {
      * @summary Whether one more reconnect is allowed.
      *
      * @returns `true` while the count of reconnects in a row is under the limit.
+     * @see tests/Unit/Delivery/Reconnection
      */
     public allows(): boolean {
         return this.failures < this.retries;
@@ -65,6 +68,7 @@ export default class Reconnection {
      *
      * @param signal - The caller's signal, `null` when there is none.
      * @returns `true` after the wait, `false` when the signal aborted it.
+     * @see tests/Unit/Delivery/Reconnection
      */
     public wait(signal: AbortSignal | null): Promise<boolean> {
         this.failures += 1;

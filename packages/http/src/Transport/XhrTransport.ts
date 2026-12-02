@@ -32,6 +32,7 @@ export default class XhrTransport implements Transport {
      * @param url - The resource URL or a `Request` (only its URL is used).
      * @param init - The settings of the request; its signal aborts the XHR.
      * @returns The response, whatever its status.
+     * @see tests/Unit/Transport/XhrTransport
      */
     public send(url: string | Request, init: RequestInit): Promise<Response> {
         this.sent = 0;
@@ -131,7 +132,9 @@ export default class XhrTransport implements Transport {
             return body.size;
         }
 
-        return body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? body.byteLength : null;
+        const bytes = body instanceof ArrayBuffer || ArrayBuffer.isView(body);
+
+        return bytes ? body.byteLength : null;
     }
 
     /**

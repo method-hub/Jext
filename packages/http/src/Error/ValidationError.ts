@@ -15,6 +15,7 @@ import HttpError from '@Http/Error/HttpError';
  * if (error instanceof ValidationError) {
  *     console.log(error.issues); // [{ message: 'Expected string', path: ['name'] }]
  * }
+ * @see tests/Unit/Error/ValidationError
  */
 export default class ValidationError<E = unknown> extends HttpError<E> {
     /** Every problem the schema found, with its path. */
@@ -34,6 +35,7 @@ export default class ValidationError<E = unknown> extends HttpError<E> {
      *
      * @param issues - The issues found by the schema.
      * @returns The message, e.g. `name: Expected string (and 1 more)`.
+     * @see tests/Unit/Error/ValidationError
      */
     private static describe(issues: ReadonlyArray<StandardIssue>): string {
         const [first] = issues;

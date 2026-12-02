@@ -15,6 +15,7 @@ export default class MediaParser implements Decoder<Blob> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/MediaParser
      */
     public parse({ contentType }: Data): boolean {
         return MEDIA_TYPES.some((type) => contentType.startsWith(type));
@@ -25,6 +26,7 @@ export default class MediaParser implements Decoder<Blob> {
      *
      * @param response - The accepted response.
      * @returns The body as a `Blob`.
+     * @see tests/Unit/Parsers/MediaParser
      */
     public wrap(response: Response): Promise<Blob> {
         return response.blob();

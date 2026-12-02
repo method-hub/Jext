@@ -35,6 +35,7 @@ import HookRunner from '@Http/Delivery/HookRunner';
  *
  * const { data: users, error } = await http.get<User[]>('/api/users');
  * if (error) console.log(error.status, error.data);
+ * @see tests/Feature/Http
  */
 export default class Http implements Sender, Kernel {
     private readonly kit: Kit;
@@ -140,8 +141,9 @@ export default class Http implements Sender, Kernel {
      */
     public async exchange(url: string, init: RequestInit): Promise<Response> {
         const request = await this.hooks.request(this.prepare(url, init));
+        const response = await fetch(request.url, request.init);
 
-        return this.hooks.response(await fetch(request.url, request.init), request);
+        return this.hooks.response(response, request);
     }
 
     /**
@@ -260,6 +262,7 @@ export default class Http implements Sender, Kernel {
      * @param url - The resource URL.
      * @param options - The settings of the request.
      * @returns The request object.
+     * @see tests/Unit/Http
      */
     private request<T, E>(method: string, url: string | URL, options: BodyRequestOptions): FluentRequest<T, E> {
         return new FluentRequest<T, E>(this, { method, url: String(url), options });

@@ -14,6 +14,7 @@ export default class Root<T> extends Hub<T> implements Chain<T> {
      *
      * @param response - The response to decode.
      * @returns The decoded body; an `ArrayBuffer` when no parser accepts the response, `null` when its body is empty.
+     * @see tests/Unit/Root
      */
     public async decode(response: Response): Promise<T> {
         const contentType = (response.headers?.get('content-type') || '').toLowerCase();

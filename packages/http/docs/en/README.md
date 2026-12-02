@@ -277,7 +277,7 @@ the others come with plugins.
 | `src/Request/FluentRequest.ts` | the request object behind `get`, `post` and the other helpers |
 | `src/Request/EventStream.ts` | the stream object behind `sse()` |
 | `src/Request/Encoder.ts`, `QueryString.ts` | how `body()` and `query()` are encoded |
-| `src/Root/Hub.ts` | the registry: decoders by class name, in insertion order |
+| `src/Root/Hub.ts` | the registry: decoders by class (their constructor, not its name, which a minifier may drop), in insertion order |
 | `src/Root/Root.ts` | the chain: asks decoders in order, falls back to `arrayBuffer()` (`null` when it is empty) |
 | `src/Root/Picker.ts` | `.as(format)`: decodes with the decoder of the chosen format |
 | `src/Request/BaseUrl.ts` | joins the `baseUrl` of a client and a relative URL |
@@ -286,6 +286,7 @@ the others come with plugins.
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (for upload progress) and `Meter` (progress numbers) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | one decoder per format |
+| `tooling/PrivateNames.ts`, `vite.config.ts` | the build: the private member names that are safe to shorten and their short names, handed to esbuild for every chunk ([ADR 0013](../../adr/en/0013-private-names.md)) |
 
 ## One request
 

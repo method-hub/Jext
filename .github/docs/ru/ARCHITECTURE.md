@@ -289,6 +289,11 @@ UMD-проход сохраняет файлы первого (`emptyOutDir: fal
   `"type"`, а `umd` остаётся `index.umd.js` с глобальным именем (`JextHttp`, `JextCollection`, `Jext`). У http
   входов больше: по одному на плагин (`plugins/<name>.ts` → `dist/plugins/<name>.mjs`/`.cjs`, `dist/types/plugins/`),
   каждый это subpath-экспорт в `package.json`, а его UMD-файл собирается из `umd.ts`, ядра со всеми плагинами.
+- http сокращает имена своих приватных членов во всех собранных файлах: `tooling/PrivateNames.ts` спрашивает у
+  проверки типов TypeScript, какие имена `private` не использует ни одно другое свойство, ключ или строка, а плагин
+  его `vite.config.ts` передаёт эту одну карту esbuild (`mangleProps` с `mangleCache`) для каждого чанка, так что ядро
+  и плагины согласны. `vite build --mode size` собирает те же файлы без типов, для Size-тестов
+  ([http ADR 0013](../../../packages/http/adr/ru/0013-private-names.md)).
 - `vite-plugin-dts` пишет `dist/types/index.d.ts`, заменяя алиасы `@Http/*` / `@Collection/*` относительными путями.
 - Зависимости времени выполнения остаются внешними в `index.mjs` и `index.cjs`: `fast-xml-parser` в http (необязательная
   peer-зависимость его плагина xml)

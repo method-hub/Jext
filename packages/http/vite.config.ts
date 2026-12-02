@@ -1,6 +1,8 @@
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { transform } from 'esbuild';
+import { defineConfig, type Plugin } from 'vite';
 import dts from 'vite-plugin-dts';
+import PrivateNames from './tooling/PrivateNames';
 
 /** The plugins, each a subpath export: `@metapraxis/jext-http/sse` is `dist/plugins/sse.mjs`. */
 const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'all'];
@@ -11,9 +13,32 @@ const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'f
  * them. `fast-xml-parser`, the optional peer dependency of the xml plugin (http ADR 0012), is installed by the app,
  * not bundled. `vite build --mode umd` writes the UMD file for a `<script>` tag (unpkg, jsdelivr) from `umd.ts`: a
  * browser has nothing to install, so the core, every plugin and `fast-xml-parser` go inside.
+ *
+ * Every build shortens the names of private class members that no other property shares (`PrivateNames`, http ADR
+ * 0013): esbuild renames them in each module by one map, so the chunks agree. `--mode size` is the build of the Size
+ * and Build tests: the same code without the declaration files.
  */
+/**
+ * Renames the private members of `mangleCache` in every chunk with esbuild, by the same map for all of them.
+ *
+ * @param mangleCache - The map from `PrivateNames.map()`.
+ * @returns The Vite plugin.
+ */
+const shorten = (mangleCache: Record<string, string>): Plugin => ({
+  name: 'jext:private-names',
+  async renderChunk(code) {
+    const result = await transform(code, {
+      mangleProps: PrivateNames.pattern(mangleCache),
+      mangleCache,
+    });
+
+    return { code: result.code, map: null };
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const umd = mode === 'umd';
+  const mangleCache = new PrivateNames(resolve(__dirname, 'tsconfig.json')).map();
 
   return {
     build: {
@@ -43,15 +68,18 @@ export default defineConfig(({ mode }) => {
         external: umd ? [] : ['fast-xml-parser'],
       },
     },
-    plugins: umd
-      ? []
-      : [
-          dts({
-            tsconfigPath: resolve(__dirname, 'tsconfig.json'),
-            entryRoot: __dirname,
-            outDirs: 'dist/types',
-          }),
-        ],
+    plugins: [
+      shorten(mangleCache),
+      ...(umd || mode === 'size'
+        ? []
+        : [
+            dts({
+              tsconfigPath: resolve(__dirname, 'tsconfig.json'),
+              entryRoot: __dirname,
+              outDirs: 'dist/types',
+            }),
+          ]),
+    ],
     resolve: {
       alias: {
         '@Http': resolve(__dirname, 'src'),

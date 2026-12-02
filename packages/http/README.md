@@ -107,8 +107,8 @@ await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 
 ## Size
 
-The core is 3.93 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (21.71); with every plugin it is
-7.23 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+The core is 3.84 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (21.71); with every plugin it is
+7.04 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 ## Read more
 

@@ -290,6 +290,11 @@ The package builds are what npm publishes ([RELEASING.md](RELEASING.md)). Each p
   a `"type"` field, and `umd` stays `index.umd.js` with a global (`JextHttp`, `JextCollection`, `Jext`). http has
   more entries: one per plugin (`plugins/<name>.ts` → `dist/plugins/<name>.mjs`/`.cjs`, `dist/types/plugins/`), each a
   subpath export in `package.json`, and its UMD file is built from `umd.ts`, the core with every plugin.
+- http shortens the names of its private members in every file it builds: `tooling/PrivateNames.ts` asks the
+  TypeScript checker which `private` names no other property, key or string uses, and a plugin of its
+  `vite.config.ts` hands that one map to esbuild (`mangleProps` with `mangleCache`) for each chunk, so the core and
+  the plugins agree. `vite build --mode size` builds the same files without types, for the Size tests
+  ([http ADR 0013](../../../packages/http/adr/en/0013-private-names.md)).
 - `vite-plugin-dts` writes `dist/types/index.d.ts` with the `@Http/*` / `@Collection/*` aliases rewritten to
   relative paths.
 - Runtime dependencies stay external in `index.mjs` and `index.cjs`: `fast-xml-parser` in http (an optional peer

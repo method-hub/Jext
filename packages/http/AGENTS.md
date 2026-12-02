@@ -66,6 +66,9 @@ ADR 0012; the UMD file bundles it.
   must give `Kit.missing('<feature>')`, never `undefined is not a function`.
 - Tests import a plugin as an app does: `@metapraxis/jext-http/<name>` (an alias to `plugins/<name>.ts`), and a
   test of a plugin's feature installs it: `http.extend({ use: [csv] })`.
+- The build shortens `private` member names (`tooling/PrivateNames.ts`, ADR 0013). Never reach a private member by a
+  string or a computed key (`this['kit']`, `Reflect.get`), and never key anything by `constructor.name`: the built
+  classes have no names. `tests/Feature/Dist/` checks the built package; the Size tests measure it too.
 - Call `fetch` and `XMLHttpRequest` only inside `src/Transport/` (and `fetch` in `Kit` for a request without
   progress, and in `Http.exchange()` for one connection of `http.sse()`), and never mutate the settings of an `Http`:
   `extend()` returns a new one. The transport is internal: no public option selects it (ADR 0008).

@@ -277,7 +277,7 @@ classDiagram
 | `src/Request/FluentRequest.ts` | объект запроса, который возвращают `get`, `post` и остальные |
 | `src/Request/EventStream.ts` | объект потока, который возвращает `sse()` |
 | `src/Request/Encoder.ts`, `QueryString.ts` | как кодируются `body()` и `query()` |
-| `src/Root/Hub.ts` | реестр: декодеры по имени класса, в порядке добавления |
+| `src/Root/Hub.ts` | реестр: декодеры по классу (по конструктору, а не по имени, которое минификатор может убрать), в порядке добавления |
 | `src/Root/Root.ts` | цепочка: опрашивает декодеры по порядку, в конце `arrayBuffer()` (`null`, если он пуст) |
 | `src/Root/Picker.ts` | `.as(format)`: разбирает декодером выбранного формата |
 | `src/Request/BaseUrl.ts` | склеивает `baseUrl` клиента и относительный URL |
@@ -286,6 +286,7 @@ classDiagram
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (для прогресса отправки) и `Meter` (числа прогресса) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | по декодеру на формат |
+| `tooling/PrivateNames.ts`, `vite.config.ts` | сборка: имена приватных членов, которые можно сократить, и их короткие имена, переданные esbuild для каждого чанка ([ADR 0013](../../adr/ru/0013-private-names.md)) |
 
 ## Один запрос
 

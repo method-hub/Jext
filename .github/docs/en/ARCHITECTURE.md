@@ -122,8 +122,8 @@ browser tests have their own config.
 - **Feature**: a whole slice through the public API, from the call to the result, without mocks
   ([ADR 0014](../adr/en/0014-feature-tests-without-mocks.md)). For http, `http` against a local `node:http` server
   started by the test file; for collection, `collection()` across value types; in the root, whole packages together
-  (http fetches data, collection processes it). The lesson tests of http still replace the lesson server address
-  with `vi.mock`.
+  (http fetches data, collection processes it). The lesson tests of http start the lesson server too and point the
+  lessons at it with `useApi()`.
 - **Browser**: what only a real browser shows: upload progress through `XMLHttpRequest`, streams, the UMD file in a
   `<script>` tag. These tests run on Vitest Browser Mode ([ADR 0009](../adr/en/0009-browser-tests-vitest.md)):
   Vitest serves each test file through Vite and Playwright opens it in Chromium, Firefox and WebKit, so the code under

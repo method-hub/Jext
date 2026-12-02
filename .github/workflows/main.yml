@@ -1,4 +1,6 @@
-# Checks every push to develop and main and every pull request to them: code style, types, all tests, the builds and what npm would publish.
+# Checks every push to develop and main and every pull request to them: code style, types, all tests, the builds
+# and what npm would publish. Five jobs run in parallel, so one failure does not hide the others; each is a required
+# check of the branch rules.
 # How CI/CD fits together: .github/docs/en/RELEASING.md
 name: CI
 
@@ -21,36 +23,77 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  lint:
+    name: lint
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version-file: 'package.json'
+          node-version: 24
           cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
+      - run: npm ci
       - name: ESLint
         run: npm run lint
-
       - name: Prettier
         run: npm run prettier
 
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
       - name: Type check
         run: npm run typecheck
 
+  # Unit, integration and feature tests on every supported Node: the oldest (24) and the newest LTS (26)
+  tests:
+    name: tests (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'npm'
+      - run: npm ci
+      - name: Unit, integration and feature tests
+        run: npm run tests:guardian
+
+  browser:
+    name: browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
       - name: Browsers for the browser tests
         run: npx playwright install --with-deps chromium firefox webkit
+      # Builds the packages first: the UMD tests load dist/index.umd.js in a <script> tag
+      - name: Browser tests in Chromium, Firefox and WebKit
+        run: npm run tests:browser
 
-      - name: Tests (unit, integration, feature, browser on Vitest)
-        run: npm run tests
-
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
       - name: Package builds and the files npm would publish
         run: npm run pack:dry

@@ -39,7 +39,7 @@ There are many ways to contribute:
 
 ## 🚀 Getting Started
 
-Ready to make code changes? Great! Here's how to set up your environment. You need Node.js 22 or newer and npm 10
+Ready to make code changes? Great! Here's how to set up your environment. You need Node.js 24 or newer and npm 10
 or newer.
 
 **1. Fork and Clone the Repository**

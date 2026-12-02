@@ -37,7 +37,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, prettier, typecheck,<br/>tests, pack:dry]
+    PR[pull request<br/>to develop or main] --> CI[main.yml<br/>lint, typecheck, tests,<br/>browser, build]
     PR --> DB[docs.yml<br/>docs:build]
     D[push to develop] --> CI
     D --> DB
@@ -56,6 +56,23 @@ flowchart LR
   его на GitHub Pages по адресу `/<репозиторий>/`.
 - `.github/workflows/release.yml`: только в `method-hub/Jext`. Его задача `version` работает в `develop`, задача
   `publish` в `main`; обе используют [changesets/action](https://github.com/changesets/action), как описано ниже.
+
+### Задачи CI
+
+`main.yml` запускает пять задач параллельно, у каждой свой `npm ci` из кеша npm, поэтому ошибка в одной не прячет
+остальные. Каждая задача — обязательная проверка в правилах веток: pull request нельзя влить, пока одна из них
+красная.
+
+| Задача | Что запускает | Node |
+| --- | --- | --- |
+| `lint` | `npm run lint`, `npm run prettier` | 24 |
+| `typecheck` | `npm run typecheck` | 24 |
+| `tests (node 24)`, `tests (node 26)` | `npm run tests:guardian` (unit, integration, feature) | 24 и 26 |
+| `browser` | `npm run tests:browser` в Chromium, Firefox и WebKit (сначала собирает пакеты) | 24 |
+| `build` | `npm run pack:dry`: сборка пакетов и файлы, которые опубликовал бы npm | 24 |
+
+Для разработки нужен Node 24 или новее: 24 — самая старая поддерживаемая LTS-линия, 26 — самая новая. Сами пакеты
+работают в браузерах и от версии Node не зависят.
 
 ## Релиз по шагам
 

@@ -24,8 +24,8 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // сохраня�
 
 | Файл | Что это | Что делает | Кто использует |
 | --- | --- | --- | --- |
-| `src/Http.ts` | класс | `extend(options)` вливает опции в настройки этого клиента и возвращает `new Http(parsers, picker, settings)`. `send()` применяет настройки. | вызывающий код |
-| `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry? }`: что принимает `extend()`. | `extend()`, `Http` |
+| `src/Http.ts` | класс | `extend(options)` вливает опции в настройки этого клиента и возвращает `new Http(kit, settings)`, с `kit.with(use)`, если переданы плагины. `send()` применяет настройки. | вызывающий код |
+| `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, hooks? }`; `extend()` ещё принимает `use`, плагины для установки ([Плагины](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | класс, статический | `resolve(base, url)`: склеивает базу и относительный URL через один слеш, абсолютный URL оставляет как есть. | `Http.send()` |
 
 ## Классы
@@ -35,8 +35,7 @@ classDiagram
     direction LR
 
     class Http {
-        -Chain parsers
-        -Picker picker
+        -Kit kit
         -ClientOptions defaults
         +extend(options) Http
         +send(url, init, options) Promise~Result~
@@ -71,6 +70,7 @@ classDiagram
 | `retry` | заменяется | побеждает `.retry(n)`, `.retry(0)` выключает |
 | `dedupe` | заменяется | побеждает `.dedupe()`, `.dedupe(false)` выключает |
 | `hooks` | добавляются в конец: сначала хуки клиента, потом новые | — (хуки задаются только у клиента) |
+| `use` | добавляются: плагины клиента остаются, повторно поставленный плагин пропускается | — (плагины ставятся только на клиент) |
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ flowchart LR
 ```
 
 `http`, `api`, `admin` и `v3` это четыре клиента. У каждого свои настройки, и ни один не может изменить другой.
-Общие у них только декодеры (`Root` и `Picker`), а у них нет состояния. У каждого свой `Inflight`, поэтому
+Общие у них только декодеры, а у них нет состояния; клиент с новыми плагинами получает новый `Kit`, собранный из них. У каждого свой `Inflight`, поэтому
 `dedupe` никогда не объединяет запросы двух клиентов.
 
 ## Где применяются настройки: `send()`

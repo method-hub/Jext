@@ -6,6 +6,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { html } from '@metapraxis/jext-http/html';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'page.html'));
 
@@ -23,7 +24,7 @@ describe('Http.send should return a Document from a local server', () => {
     });
 
     it('when Content-Type is text/html', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [html] });
 
         const { data } = await http.send<Document>(url);
 

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { sse } from '@metapraxis/jext-http/sse';
 
 describe('Http.sse should reconnect to a local server with Last-Event-ID', () => {
     let server: Server;
@@ -30,7 +31,7 @@ describe('Http.sse should reconnect to a local server with Last-Event-ID', () =>
     });
 
     it('when the server drops the first connection after one event', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [sse] });
         const received: string[] = [];
         const events = http.sse(url).reconnect(3);
 

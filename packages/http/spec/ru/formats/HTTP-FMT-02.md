@@ -6,7 +6,8 @@
 
 JSON даёт разобранный JSON, NDJSON — массив, CSV и TSV — `string[][]`, URL-encoded — `URLSearchParams`, multipart —
 `FormData`, HTML — `Document`, картинки, аудио, видео, шрифты и PDF — `Blob`, текст — строку, вложение — `Blob`, всё
-остальное — `ArrayBuffer`.
+остальное — `ArrayBuffer`. JSON и текст разбирает ядро, остальные форматы — их плагин
+([ADR 0012](../../../adr/ru/0012-plugins.md)), а без него ядро: строкой или `ArrayBuffer`.
 
 Проверяют:
 

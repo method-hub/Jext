@@ -9,6 +9,9 @@ reported.
 
 ## What differs
 
+- **jext** installs the `progress` and `binary` plugins on its client, `http.extend({ use: [progress, binary] })` from
+  `@metapraxis/jext-http/progress`, `@metapraxis/jext-http/binary`: the core reads JSON and text, and without them
+  `.onDownloadProgress()` and `.as('arrayBuffer')` are not in the types.
 - **jext** has `.onDownloadProgress()` with `{ loaded, total, percent }`; percent is 0–100, and without `Content-Length`
   only `loaded` is known.
 - **XMLHttpRequest** reports through `onprogress`, **axios** through `onDownloadProgress` (`progress` is a share from 0

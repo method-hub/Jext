@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.send should return the HttpError of the hook without sending', () => {
@@ -12,7 +12,7 @@ describe('Http.send should return the HttpError of the hook without sending', ()
 
     it('when the beforeRequest hook rejects', async () => {
         const cause = new Error('no token');
-        const http = new Http(new Root<string>().add(new TextParser())).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
             hooks: { beforeRequest: [() => Promise.reject(cause)] },
         });
 

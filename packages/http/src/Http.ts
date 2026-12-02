@@ -1,4 +1,3 @@
-import type { Chain } from '@Http/Contract/Chain';
 import type { Result } from '@Http/Contract/Result';
 import type { Sender } from '@Http/Contract/Sender';
 import type { BodyRequest, HttpRequest } from '@Http/Contract/HttpRequest';
@@ -6,50 +5,30 @@ import type { BodyRequestOptions, RequestOptions } from '@Http/Contract/RequestO
 import type { Decoding } from '@Http/Contract/Decoding';
 import type { SendOptions } from '@Http/Contract/SendOptions';
 import type { ClientOptions } from '@Http/Contract/ClientOptions';
-import type { Format } from '@Http/Contract/Format';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Outgoing } from '@Http/Contract/Hooks';
-import type { ServerEvent } from '@Http/Contract/ServerEvent';
+import type { Kernel } from '@Http/Contract/Kernel';
+import type { Plugin } from '@Http/Contract/Plugin';
+import type { Sharing } from '@Http/Contract/Sharing';
 import type { StreamOptions } from '@Http/Contract/StreamOptions';
 import type { StreamRequest } from '@Http/Contract/StreamRequest';
-import type { StreamSettings, Streamer } from '@Http/Contract/Streamer';
 import HttpError from '@Http/Error/HttpError';
 import ValidationError from '@Http/Error/ValidationError';
-import type Picker from '@Http/Root/Picker';
+import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
-import EventStream from '@Http/Request/EventStream';
 import BaseUrl from '@Http/Request/BaseUrl';
 import Delivery from '@Http/Delivery/Delivery';
 import RetryPolicy from '@Http/Delivery/RetryPolicy';
 import HookRunner from '@Http/Delivery/HookRunner';
-import Inflight from '@Http/Delivery/Inflight';
-import Reconnection from '@Http/Delivery/Reconnection';
-import SseParser from '@Http/Parsers/SseParser';
-
-/**
- * @summary One stream of `http.sse()` while it is read: where it goes, how and its reconnect state.
- */
-interface Listening {
-    /** The URL of the stream with its query parameters. */
-    url: string;
-    /** The request; its signal closes the stream. */
-    init: RequestInit;
-    /** Whether `data` of every event is parsed as JSON. */
-    json: boolean;
-    /** The reconnect state: how many attempts are left and the last event id. */
-    reconnection: Reconnection;
-}
 
 /**
  * @summary Facade for executing HTTP requests with automatic response type detection.
  *
- * @description Delegates response parsing to a chain of parsers
- * configured by `Bootstrap`. The appropriate parser is selected
- * automatically based on the Content-Type and Content-Disposition headers.
- * Nothing is thrown: every outcome is returned as `{ data, error }`.
- * `get`, `post` and the other method helpers return a request object that is sent when awaited.
- * `extend()` returns a new client with shared settings (`baseUrl`, `headers`, `timeout`, `retry`, `dedupe`,
- * `hooks`). `sse()` returns a stream of server events read with `for await`.
+ * @description Decodes a response with the `Kit` it is built from: the decoders of the core, chosen by the
+ * Content-Type and Content-Disposition headers, and those of the installed plugins. Asks the kit for what plugins
+ * add: the transport of a request with progress listeners, the sharing of identical requests, the stream of server
+ * events. Nothing is thrown: every outcome is returned as `{ data, error }`. Its public type is `Http` of
+ * `Contract/Client.ts`, which shows only the methods of the installed plugins.
  *
  * @example
  * import { http } from '@metapraxis/jext-http';
@@ -57,167 +36,65 @@ interface Listening {
  * const { data: users, error } = await http.get<User[]>('/api/users');
  * if (error) console.log(error.status, error.data);
  */
-export default class Http implements Sender, Streamer {
-    private readonly parsers: Chain<unknown>;
-    private readonly picker: Picker | null;
+export default class Http implements Sender, Kernel {
+    private readonly kit: Kit;
     private readonly defaults: Readonly<ClientOptions>;
     private readonly hooks: HookRunner;
-    private readonly inflight = new Inflight();
+    private readonly sharing: Sharing | null;
 
-    constructor(parsers: Chain<unknown>, picker: Picker | null = null, defaults: ClientOptions = {}) {
-        this.parsers = parsers;
-        this.picker = picker;
+    constructor(kit: Kit, defaults: ClientOptions = {}) {
+        this.kit = kit;
         this.defaults = defaults;
         this.hooks = new HookRunner(defaults.hooks);
+        this.sharing = kit.share();
     }
 
-    /**
-     * @summary Returns a new client whose requests share these settings; this client does not change.
-     *
-     * @description `headers` are merged with the headers of this client, a header set again replaces the old value.
-     * `hooks` run after the hooks of this client. `baseUrl`, `timeout`, `retry` and `dedupe` replace the values of
-     * this client. The new client uses the same decoders and does not share requests in flight with this one.
-     *
-     * @param options - The settings to add.
-     * @returns A new client.
-     *
-     * @example
-     * const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Authorization: 'Bearer …' } });
-     * const { data } = await api.get<User[]>('/users'); // GET https://api.example.com/v2/users
-     */
-    public extend(options: ClientOptions): Http {
+    /** @inheritDoc */
+    public extend(options: ClientOptions & { use?: readonly Plugin[] }): Http {
         const headers = new Headers(this.defaults.headers);
         new Headers(options.headers).forEach((value, name) => headers.set(name, value));
         const hooks = this.hooks.concat(options.hooks);
+        const kit = this.kit.with(options.use ?? []);
 
-        return new Http(this.parsers, this.picker, { ...this.defaults, ...options, headers, hooks });
+        return new Http(kit, { ...this.defaults, ...options, headers, hooks });
     }
 
-    /**
-     * @summary Prepares a stream of server events (`text/event-stream`); `for await` opens it.
-     *
-     * @description The stream goes through `fetch`, so it can be a POST with a body and carry any header. `data`
-     * is a string; `.json<T>()` parses it. `baseUrl`, `headers` and `hooks` of the client apply, `timeout`, `retry`
-     * and `dedupe` do not.
-     *
-     * @param url - The URL of the stream.
-     * @param options - The same settings as the chain methods of the stream.
-     * @returns A stream that opens a connection on `for await`.
-     *
-     * @example
-     * for await (const { data } of http.sse('/api/news').reconnect()) feed.prepend(data);
-     */
+    /** @inheritDoc */
     public sse(url: string | URL, options: StreamOptions = {}): StreamRequest {
-        return new EventStream(this, String(url), options);
+        return this.kit.open(this, String(url), options);
     }
 
-    /**
-     * @summary Prepares a GET request; it is sent when awaited.
-     *
-     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods.
-     * @returns A request that is sent when awaited.
-     *
-     * @example
-     * const { data: users } = await http.get<User[]>('/api/users').query({ page: 2 });
-     */
+    /** @inheritDoc */
     public get<T, E = unknown>(url: string | URL, options: RequestOptions = {}): HttpRequest<T, E> {
         return this.request<T, E>('GET', url, options);
     }
 
-    /**
-     * @summary Prepares a HEAD request; it is sent when awaited.
-     *
-     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods.
-     * @returns A request that is sent when awaited; its data is `null`.
-     *
-     * @example
-     * const { error } = await http.head('/files/report.pdf'); // error.status is 404 when the file is missing
-     */
+    /** @inheritDoc */
     public head<T = null, E = unknown>(url: string | URL, options: RequestOptions = {}): HttpRequest<T, E> {
         return this.request<T, E>('HEAD', url, options);
     }
 
-    /**
-     * @summary Prepares a DELETE request; it is sent when awaited.
-     *
-     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods.
-     * @returns A request that is sent when awaited.
-     *
-     * @example
-     * const { error } = await http.delete('/api/users/1');
-     */
+    /** @inheritDoc */
     public delete<T, E = unknown>(url: string | URL, options: RequestOptions = {}): HttpRequest<T, E> {
         return this.request<T, E>('DELETE', url, options);
     }
 
-    /**
-     * @summary Prepares a POST request with an optional body; it is sent when awaited.
-     *
-     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods, `body` included.
-     * @returns A request with a body that is sent when awaited.
-     *
-     * @example
-     * const { data: user } = await http.post<User>('/api/users').body({ name: 'Alice' });
-     */
+    /** @inheritDoc */
     public post<T, E = unknown>(url: string | URL, options: BodyRequestOptions = {}): BodyRequest<T, E> {
         return this.request<T, E>('POST', url, options);
     }
 
-    /**
-     * @summary Prepares a PUT request with an optional body; it is sent when awaited.
-     *
-     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods, `body` included.
-     * @returns A request with a body that is sent when awaited.
-     *
-     * @example
-     * await http.put<User>('/api/users/1').body({ name: 'Alice', role: 'admin' });
-     */
+    /** @inheritDoc */
     public put<T, E = unknown>(url: string | URL, options: BodyRequestOptions = {}): BodyRequest<T, E> {
         return this.request<T, E>('PUT', url, options);
     }
 
-    /**
-     * @summary Prepares a PATCH request with an optional body; it is sent when awaited.
-     *
-     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods, `body` included.
-     * @returns A request with a body that is sent when awaited.
-     *
-     * @example
-     * await http.patch<User>('/api/users/1').body({ role: 'admin' });
-     */
+    /** @inheritDoc */
     public patch<T, E = unknown>(url: string | URL, options: BodyRequestOptions = {}): BodyRequest<T, E> {
         return this.request<T, E>('PATCH', url, options);
     }
 
-    /**
-     * @summary Executes the request and passes the Response to the parser chain.
-     *
-     * @description A 2xx response gives `{ data, error: null }`. An error status, a request without a response
-     * and a body that cannot be decoded give `{ data: null, error }` with an `HttpError`;
-     * for an error status its body is decoded by the same chain into `error.data`.
-     *
-     * `decoding.format` replaces Content-Type detection for a 2xx body, `decoding.schema` validates the decoded data
-     * and turns a mismatch into a `ValidationError`.
-     *
-     * `options.onUploadProgress` and `options.onDownloadProgress` hear the progress of the bodies.
-     * `options.timeout` limits each attempt and `options.retry` repeats failed ones; both fall back to the settings
-     * given to `extend()`, as do `baseUrl` (for a relative string URL) and `headers` (under the headers of `init`).
-     *
-     * @param url - The resource URL, or a `Request` (sent as it is, without `baseUrl` and the client headers).
-     * @param init - Method, headers, body and the other settings of `fetch`.
-     * @param options - A format, a schema, a timeout, retries, dedupe and progress listeners.
-     * @returns The decoded data or the error.
-     *
-     * @example
-     * const { data, error } = await http.send<User>('/api/users/1');
-     * const { data: rows } = await http.send('/report', {}, { format: 'csv', timeout: 5000 });
-     */
+    /** @inheritDoc */
     public async send<T, E = unknown>(
         url: string | URL | Request,
         init: RequestInit = {},
@@ -239,162 +116,38 @@ export default class Http implements Sender, Streamer {
         }
 
         if (!response.ok) {
-            const message = `${response.status} ${response.statusText}`.trim();
-            const data = await this.errorBody<E>(response);
-            return { data: null, error: new HttpError<E>(message, { status: response.status, response, data }) };
+            return { data: null, error: (await this.failure(response)) as HttpError<E> };
         }
 
         return this.success<T, E>(response, options);
     }
 
     /**
-     * @summary Opens a stream of server events and yields its events, reconnecting while `settings` allow.
+     * @summary Sends one request as the client does, with its `baseUrl`, headers and hooks, without retries.
      *
-     * @description What `for await` over `http.sse()` runs. Each connection goes through the `beforeRequest` and
-     * `afterResponse` hooks and gets `Last-Event-ID` once the server has sent an id. A 204 or the end of the stream
-     * ends the loop, and so does an abort, without an error. An error status, a response that is not
-     * `text/event-stream`, data that is not JSON after `.json()`, a failed hook, and a drop that may not be
-     * reconnected throw an `HttpError`.
+     * @description What a plugin uses to send its own requests: the sse plugin opens each connection with it.
      *
      * @param url - The resource URL.
-     * @param init - The request; its signal closes the stream.
-     * @param settings - How to reconnect and whether `data` is JSON.
-     * @returns The events, one connection after another.
-     *
-     * @example
-     * for await (const event of http.stream('/api/events', { method: 'GET' }, { reconnect: 3 })) console.log(event);
+     * @param init - The settings of the request.
+     * @returns The response after the `afterResponse` hooks.
      */
-    public async *stream<T = string>(
-        url: string,
-        init: RequestInit,
-        settings: StreamSettings = {}
-    ): AsyncGenerator<ServerEvent<T>, void, undefined> {
-        const reconnection = new Reconnection(settings.reconnect);
-        const stream = { url, init, json: settings.json === true, reconnection };
-        let open = true;
-
-        while (open) {
-            open = yield* this.connection<T>(stream);
-            open = open && (await reconnection.wait(init.signal ?? null));
-        }
-    }
-
-    /**
-     * @summary Reads one connection; returns `true` when it dropped and may be opened again.
-     *
-     * @param stream - The stream being read.
-     * @returns `true` when the connection dropped and may be opened again, `false` when the stream ended.
-     */
-    private async *connection<T>(stream: Listening): AsyncGenerator<ServerEvent<T>, boolean, undefined> {
-        const { init, reconnection } = stream;
-        const caller = init.signal ?? null;
-        const controller = new AbortController();
-        const signal = caller ? AbortSignal.any([caller, controller.signal]) : controller.signal;
-        let response: Response | null = null;
-
-        try {
-            response = await this.open(stream.url, { ...init, headers: reconnection.headers(init.headers), signal });
-
-            if (response === null) {
-                return false; // 204: the server has no events for this stream and asks not to reconnect
-            }
-
-            for await (const event of await new SseParser().wrap(response)) {
-                reconnection.seen(event);
-                yield Http.event<T>(event, stream.json, response);
-            }
-
-            return false;
-        } catch (cause: unknown) {
-            if (caller?.aborted) {
-                return false;
-            }
-
-            if (cause instanceof HttpError || !reconnection.allows()) {
-                throw Http.interrupted(cause, response);
-            }
-
-            return true;
-        } finally {
-            // Closes the connection when the loop ends early: break, return or a thrown error
-            controller.abort();
-        }
-    }
-
-    /**
-     * @summary Sends one connection of a stream; resolves with its response, or `null` for a 204.
-     *
-     * @param url - The URL of the stream.
-     * @param init - The request of this connection, with `Last-Event-ID` and its own signal.
-     * @returns The response, or `null` for a 204.
-     */
-    private async open(url: string, init: RequestInit): Promise<Response | null> {
+    public async exchange(url: string, init: RequestInit): Promise<Response> {
         const request = await this.hooks.request(this.prepare(url, init));
-        const response = await this.hooks.response(await fetch(request.url, request.init), request);
 
-        if (response.status === 204) {
-            return null;
-        }
-
-        if (!response.ok) {
-            const message = `${response.status} ${response.statusText}`.trim();
-            const data = await this.errorBody<unknown>(response);
-            throw new HttpError(message, { status: response.status, response, data });
-        }
-
-        if (!(response.headers.get('Content-Type') ?? '').toLowerCase().startsWith('text/event-stream')) {
-            await response.body?.cancel();
-            throw new HttpError('The response is not an event stream', {
-                status: response.status,
-                response,
-                data: null,
-            });
-        }
-
-        return response;
+        return this.hooks.response(await fetch(request.url, request.init), request);
     }
 
     /**
-     * @summary Parses `data` of the event as JSON when the stream asked for it.
+     * @summary Builds the error of an error status, with its body decoded by the chain into `error.data`.
      *
-     * @param event - The event as the parser gave it.
-     * @param json - Whether to parse `data`.
-     * @param response - The response of the connection, for the error.
-     * @returns The event with `data` parsed or as it was.
+     * @param response - The response with an error status.
+     * @returns The error, its message the status and its text.
      */
-    private static event<T>(event: ServerEvent, json: boolean, response: Response): ServerEvent<T> {
-        if (!json) {
-            return event as unknown as ServerEvent<T>;
-        }
+    public async failure(response: Response): Promise<HttpError> {
+        const message = `${response.status} ${response.statusText}`.trim();
+        const data = await this.errorBody<unknown>(response);
 
-        try {
-            return { ...event, data: JSON.parse(event.data) as T };
-        } catch (cause: unknown) {
-            const failure = { status: response.status, response, data: null, cause };
-            throw new HttpError('The event data could not be decoded', failure);
-        }
-    }
-
-    /**
-     * @summary Turns what stopped a connection into the error the `for await` throws.
-     *
-     * @param cause - What was thrown.
-     * @param response - The response of the connection, `null` when none arrived.
-     * @returns The `HttpError` to throw.
-     */
-    private static interrupted(cause: unknown, response: Response | null): HttpError {
-        if (cause instanceof HttpError) {
-            return cause;
-        }
-
-        return response === null
-            ? new HttpError('The request got no response', { status: 0, response: null, data: null, cause })
-            : new HttpError('The event stream was interrupted', {
-                  status: response.status,
-                  response,
-                  data: null,
-                  cause,
-              });
+        return new HttpError(message, { status: response.status, response, data });
     }
 
     /**
@@ -437,39 +190,27 @@ export default class Http implements Sender, Streamer {
     }
 
     /**
-     * @summary Sends the request through `Delivery`, or joins an identical one in flight when it may share it.
+     * @summary Sends the request through `Delivery` with the transport of the kit, sharing it when the request asks
+     * for dedupe.
      *
      * @param request - The request after the `beforeRequest` hooks.
      * @param options - The delivery options.
      * @returns The response.
+     * @throws {HttpError} When the request asks for progress or dedupe and its plugin is not installed.
      */
-    private transmit({ url, init }: Outgoing, options: SendOptions): Promise<Response> {
-        if (!Http.shareable(url, init, options)) {
-            return Delivery.send(url, init, options);
+    private transmit(request: Outgoing, options: SendOptions): Promise<Response> {
+        const transport = this.kit.transport(request.url, options);
+
+        if (!options.dedupe) {
+            return Delivery.send(request, options, transport);
         }
 
-        return this.inflight.send(Inflight.key(url, init), init.signal ?? null, (signal) =>
-            Delivery.send(url, { ...init, signal }, options)
-        );
-    }
+        if (!this.sharing) {
+            throw Kit.missing('dedupe');
+        }
 
-    /**
-     * @summary Whether a request may share an identical one in flight: a GET or HEAD string URL without progress.
-     *
-     * @param url - The URL or a `Request`.
-     * @param init - The settings of the request.
-     * @param options - The delivery options.
-     * @returns `true` when the request may be shared.
-     */
-    private static shareable(url: string | Request, init: RequestInit, options: SendOptions): url is string {
-        const method = (init.method ?? 'GET').toUpperCase();
-
-        return (
-            options.dedupe === true &&
-            typeof url === 'string' &&
-            (method === 'GET' || method === 'HEAD') &&
-            !options.onUploadProgress &&
-            !options.onDownloadProgress
+        return this.sharing.share(request, options, (init) =>
+            Delivery.send({ url: request.url, init }, options, transport)
         );
     }
 
@@ -509,8 +250,12 @@ export default class Http implements Sender, Streamer {
         let data: unknown;
 
         try {
-            data = format ? await this.pick(response, format) : await this.decode<unknown>(response);
+            data = format ? await this.kit.pick(response, format) : await this.kit.decode(response);
         } catch (cause: unknown) {
+            if (cause instanceof HttpError) {
+                return { data: null, error: cause as HttpError<E> };
+            }
+
             const failure = { status: response.status, response, data: null, cause };
             return { data: null, error: new HttpError<E>('The response body could not be decoded', failure) };
         }
@@ -546,22 +291,6 @@ export default class Http implements Sender, Streamer {
     }
 
     /**
-     * @summary Decodes the response with the decoder of `format`.
-     *
-     * @param response - The response.
-     * @param format - The format given to `.as()`.
-     * @returns The decoded body.
-     * @throws {TypeError} When `Http` was created without a `Picker`.
-     */
-    private pick(response: Response, format: Format): Promise<unknown> {
-        if (!this.picker) {
-            throw new TypeError(`No decoders for formats were given to Http, so .as('${format}') cannot be used`);
-        }
-
-        return this.picker.decode(response, format);
-    }
-
-    /**
      * @summary Decodes the body of an error response with the chain.
      *
      * @param response - The error response.
@@ -569,19 +298,9 @@ export default class Http implements Sender, Streamer {
      */
     private async errorBody<D>(response: Response): Promise<D | null> {
         try {
-            return await this.decode<D>(response);
+            return (await this.kit.decode(response)) as D;
         } catch {
             return null;
         }
-    }
-
-    /**
-     * @summary Decodes the response with the parser chain.
-     *
-     * @param response - The response.
-     * @returns The decoded body.
-     */
-    private decode<D>(response: Response): Promise<D> {
-        return this.parsers.decode(response) as Promise<D>;
     }
 }

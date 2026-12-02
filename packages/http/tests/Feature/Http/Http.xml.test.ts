@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { xml } from '@metapraxis/jext-http/xml';
 
 describe('http should return XML as an object', () => {
     let server: Server;
@@ -21,7 +22,9 @@ describe('http should return XML as an object', () => {
     });
 
     it('when Content-Type is application/xml', async () => {
-        const { data } = await http.send<{ root: { id: number } }>(`${origin}/data.xml`);
+        const client = http.extend({ use: [xml] });
+
+        const { data } = await client.send<{ root: { id: number } }>(`${origin}/data.xml`);
 
         expect(data).toEqual({ root: { id: 1 } });
     });

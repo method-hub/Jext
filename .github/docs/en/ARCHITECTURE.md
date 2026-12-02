@@ -99,7 +99,9 @@ Two more mappings are not aliases of the source: `@metapraxis/jext-http` → `pa
 `packages/collection/index.ts`. They point a package name at its entry file, so the code that imports a package by
 its name, as its users do, works without a build: the lessons in `packages/http/examples` and the aggregator
 `packages/jext/index.ts`. They are declared in `tsconfig.json`, `vitest.config.ts` and the UMD build of
-`packages/jext/vite.config.ts`; the other package builds do not need them.
+`packages/jext/vite.config.ts`; the other package builds do not need them. The subpath exports of http follow the same
+rule: `@metapraxis/jext-http/<name>` → `packages/http/plugins/<name>.ts` in `tsconfig.json` and, as a regular
+expression before the other aliases, in `vitest.config.ts`, so tests and lessons import a plugin as an app does.
 
 ## Tests
 
@@ -285,10 +287,13 @@ The package builds are what npm publishes ([RELEASING.md](RELEASING.md)). Each p
 (extends the root, `include` is `index.ts` and `src`, so tests and lessons stay out) and `vite.config.ts`:
 
 - `index.ts` is the entry; `es` becomes `index.mjs` and `cjs` becomes `index.cjs`, so Node knows the format without
-  a `"type"` field, and `umd` stays `index.umd.js` with a global (`JextHttp`, `JextCollection`, `Jext`).
+  a `"type"` field, and `umd` stays `index.umd.js` with a global (`JextHttp`, `JextCollection`, `Jext`). http has
+  more entries: one per plugin (`plugins/<name>.ts` → `dist/plugins/<name>.mjs`/`.cjs`, `dist/types/plugins/`), each a
+  subpath export in `package.json`, and its UMD file is built from `umd.ts`, the core with every plugin.
 - `vite-plugin-dts` writes `dist/types/index.d.ts` with the `@Http/*` / `@Collection/*` aliases rewritten to
   relative paths.
-- Runtime dependencies stay external in `index.mjs` and `index.cjs`: `fast-xml-parser` in http
+- Runtime dependencies stay external in `index.mjs` and `index.cjs`: `fast-xml-parser` in http (an optional peer
+  dependency of its xml plugin)
   ([ADR 0004](../adr/en/0004-no-runtime-dependencies.md)), both packages in jext; `index.umd.js` bundles them. The
   aggregator's tsconfig clears `paths`, so its types point at the published packages, not at their sources; that is
   why it builds last. Its UMD pass maps the package names and the `@Http/*` / `@Collection/*` aliases to the sources

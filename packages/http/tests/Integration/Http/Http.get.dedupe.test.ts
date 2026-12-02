@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
 
 describe('Http.get should reach a local server once', () => {
     let server: Server;
@@ -22,7 +23,7 @@ describe('Http.get should reach a local server once', () => {
     });
 
     it('when three identical requests with dedupe are sent at once', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [dedupe] });
 
         const results = await Promise.all([1, 2, 3].map(() => http.get<{ hits: number }>(url).dedupe()));
 

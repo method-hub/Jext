@@ -17,3 +17,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0009](0009-server-events.md) | `http.sse()` returns a stream object read with `for await`, reconnects on a drop, `data` is a string | accepted |
 | [0010](0010-hooks-and-dedupe.md) | Client hooks around every request, `dedupe` shares identical GET and HEAD requests in flight | accepted |
 | [0011](0011-lessons-compare-tools.md) | Lessons compare jext with fetch, XMLHttpRequest, axios, ky and ofetch against a lesson server | accepted |
+| [0012](0012-plugins.md) | A core of JSON and text, everything else in plugins installed with `extend({ use })` | accepted |

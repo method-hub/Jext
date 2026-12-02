@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.send should run each hook once', () => {
@@ -13,7 +13,7 @@ describe('Http.send should run each hook once', () => {
     it('when the request is retried once', async () => {
         const before = vi.fn();
         const after = vi.fn();
-        const http = new Http(new Root<string>().add(new TextParser())).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
             hooks: { beforeRequest: [before], afterResponse: [after] },
         });
         const request = http.get<string>('https://api.example.com/users').retry({ limit: 1, delay: 0 });

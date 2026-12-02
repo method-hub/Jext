@@ -1,5 +1,6 @@
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
+import type { Feature, Installed } from '@Http/Contract/Feature';
 import type { Format } from '@Http/Contract/Format';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
@@ -7,8 +8,10 @@ import type { ProgressListener } from '@Http/Contract/Progress';
 
 /**
  * @summary Options of any request, named exactly like the chain methods of `HttpRequest`.
+ *
+ * @template F - The features of the client: an option of a plugin that is not installed has the type `never`.
  */
-export interface RequestOptions {
+export interface RequestOptions<F extends Feature = Feature> {
     /** Same as `.headers()`: the headers of this request, over the headers of the client. */
     headers?: HeadersInit;
     /** Same as `.query()`: query parameters added to the URL. */
@@ -22,21 +25,23 @@ export interface RequestOptions {
     /** Same as `.retry()`: how failed attempts are repeated; `0` turns off the retries of the client. */
     retry?: Retry;
     /** Same as `.dedupe()`: share the response with an identical request in flight; `false` turns it off. */
-    dedupe?: boolean;
+    dedupe?: Installed<'dedupe', F, boolean>;
     /** Same as `.onDownloadProgress()`: called while the body of the response is received. */
-    onDownloadProgress?: ProgressListener;
+    onDownloadProgress?: Installed<'progress', F, ProgressListener>;
     /** Same as `.as()`; the type is not inferred from the options object, use `.as()` for that. */
-    as?: Format;
+    as?: Extract<F, Format>;
     /** Same as `.schema()`; the type is not inferred from the options object, use `.schema()` for that. */
     schema?: StandardSchema;
 }
 
 /**
  * @summary Options of a request that carries a body (`post`, `put`, `patch`).
+ *
+ * @template F - The features of the client.
  */
-export interface BodyRequestOptions extends RequestOptions {
+export interface BodyRequestOptions<F extends Feature = Feature> extends RequestOptions<F> {
     /** Same as `.body()`: the body of the request; an object is sent as JSON. */
     body?: Payload;
     /** Same as `.onUploadProgress()`: called while the body is sent; the request goes through `XMLHttpRequest`. */
-    onUploadProgress?: ProgressListener;
+    onUploadProgress?: Installed<'progress', F, ProgressListener>;
 }

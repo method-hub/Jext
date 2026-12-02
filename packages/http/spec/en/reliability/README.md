@@ -11,4 +11,4 @@ What keeps a request from hanging, recovers transient failures and avoids duplic
 | [HTTP-REL-03](HTTP-REL-03.md) | What is never repeated | `MUST` | `done` |
 | [HTTP-REL-04](HTTP-REL-04.md) | Abort | `MUST` | `done` |
 | [HTTP-REL-05](HTTP-REL-05.md) | Dedupe | `MUST` | `done` |
-| [HTTP-REL-06](HTTP-REL-06.md) | Dedupe is a plugin | `SHOULD` | `planned` |
+| [HTTP-REL-06](HTTP-REL-06.md) | Dedupe is a plugin | `SHOULD` | `done` |

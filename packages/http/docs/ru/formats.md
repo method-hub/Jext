@@ -8,19 +8,24 @@
 ([ADR 0006](../../adr/ru/0006-format-and-schema.md)).
 
 ```ts
-const { data: rows } = await http.get('/report').as('csv'); // rows: string[][] | null, что бы ни говорил Content-Type
-const { data: user } = await http.get<User>('/api/users/1').as('json'); // user: User, даже если пришло как text/plain
-const { data: file } = await http.get('/api/users/1').as('blob'); // сырой JSON как Blob, для скачивания
+const api = http.extend({ use: [csv, binary] }); // в ядре json и text, остальные форматы добавляют плагины
+
+const { data: rows } = await api.get('/report').as('csv'); // rows: string[][] | null, что бы ни говорил Content-Type
+const { data: user } = await api.get<User>('/api/users/1').as('json'); // user: User, даже если пришло как text/plain
+const { data: file } = await api.get('/api/users/1').as('blob'); // сырой JSON как Blob, для скачивания
 ```
+
+`.as()` принимает только форматы установленных плагинов: `http.get(url).as('csv')` не компилируется, а вызов из
+JavaScript получает `HttpError('No plugin adds "csv": …')`. Как ставятся плагины: [Плагины](plugins.md).
 
 ## Файлы и что делает каждый
 
 | Файл | Что это | Что делает | Кто использует |
 | --- | --- | --- | --- |
 | `src/Contract/Format.ts` | интерфейс, тип | `Formats<T>`: по ключу на формат, значение это тип `data`. `Format` это объединение ключей: `'json' \| 'csv' \| …`. | `.as()`, `Picker`, `Decoding` |
-| `src/Root/Picker.ts` | класс | Хранит по декодеру на формат и пустой декодер. `decode(response, format)` возвращает `null` для ответа без тела, иначе значение выбранного декодера. | `Http.send()` |
+| `src/Root/Picker.ts` | класс | Хранит по декодеру на каждый установленный формат и пустой декодер. `has(format)` говорит, установлен ли формат; `decode(response, format)` возвращает `null` для ответа без тела, иначе значение выбранного декодера. | `Kit` |
 | `src/Contract/Decoding.ts` | интерфейс | `{ format?, schema? }`, часть `SendOptions` про разбор, третий аргумент `send()`. | `FluentRequest`, `Http` |
-| `src/Bootstrap.ts` | класс | Собирает `Picker` из тех же экземпляров декодеров, что и цепочку. | `index.ts` |
+| `src/Root/Kit.ts` | класс | Собирает цепочку и `Picker` из одних и тех же экземпляров декодеров: ядра и установленных плагинов. `pick(response, format)` бросает `HttpError` с именем плагина, если формат не установлен. | `Http.send()` |
 
 ## Классы
 
@@ -34,11 +39,16 @@ classDiagram
     }
 
     class Http {
-        -Chain parsers
-        -Picker picker
+        -Kit kit
         +send(url, init, options) Promise~Result~
         -success(response, decoding) Promise~Result~
-        -pick(response, format) Promise~unknown~
+    }
+
+    class Kit {
+        -Root chain
+        -Picker picker
+        +decode(response) Promise~unknown~
+        +pick(response, format) Promise~unknown~
     }
 
     class Picker {
@@ -62,10 +72,11 @@ classDiagram
 
     FluentRequest ..> Decoding : passes to send()
     Http ..> Decoding
-    Http o-- Picker
-    Picker o-- "12" Decoder
+    Http o-- Kit
+    Kit o-- Picker
+    Picker o-- "0..12" Decoder
     Decoding ..> Formats : format is a key of
-    Bootstrap ..> Picker : builds
+    Bootstrap ..> Kit : builds
 ```
 
 На схеме три ключа `Formats` из одиннадцати, полный список в таблице ниже.
@@ -88,11 +99,12 @@ classDiagram
 
 `json`, `ndjson` и `xml` сохраняют `T`, потому что что внутри, знает только вызывающий код. Остальные всегда
 разбираются в один и тот же тип, поэтому `T` заменяется. Именно это и написано в возвращаемом типе
-`HttpRequest<Formats<T>[F], E>`: взять карту `Formats` для этого `T` и прочитать ключ `F`.
+`Chained<Formats<T>[K], E, F, B>`: взять карту `Formats` для этого `T` и прочитать ключ `K`, который должен быть
+одной из установленных возможностей `F`.
 
 ```ts
 http.get<User>(url).as('json'); // HttpRequest<User>
-http.get<User>(url).as('csv'); // HttpRequest<string[][]>: User пропал
+api.get<User>(url).as('csv'); // HttpRequest<string[][]>: User пропал
 http.get<User>(url).as('yaml'); // не скомпилируется: 'yaml' это не Format
 ```
 
@@ -105,8 +117,8 @@ flowchart TD
     OK -->|no| ER["Root.decode(response)<br/>error body by Content-Type"]
     OK -->|yes| HF{format given?}
     HF -->|no| RD["Root.decode(response)"]
-    HF -->|yes| HP{Http has a Picker?}
-    HP -->|no| TE["TypeError → HttpError"]
+    HF -->|yes| HP{"Kit: is the format installed?"}
+    HP -->|no| TE["HttpError: No plugin adds the format"]
     HP -->|yes| E{"EmptyParser.parse()<br/>204, 205, 304, no body?"}
     E -->|yes| N["null"]
     E -->|no| D["decoders[format].wrap(response)"]
@@ -131,12 +143,12 @@ flowchart TD
 | `await http.get<User>(url)` | `Root` опрашивает цепочку, `text/plain` берёт `TextParser` | `'{"id":1,"name":"Alice"}'` (строка, а не `User`) |
 | `await http.get<User>(url).as('json')` | `FluentRequest` передаёт `{ format: 'json' }`, `Http` вызывает `Picker`, тот `JsonParser.wrap()` | `{ id: 1, name: 'Alice' }` |
 | `await http.get<User>(url).as('text')` | `TextParser.wrap()` | `'{"id":1,"name":"Alice"}'`, тип `string` |
-| `await http.get<User>(url).as('blob')` | `MediaParser.wrap()` | `Blob` на 23 байта, `type: 'text/plain'` |
+| `await api.get<User>(url).as('blob')` | `MediaParser.wrap()` | `Blob` на 23 байта, `type: 'text/plain'` |
 
 Один объект запроса можно использовать для нескольких форматов, потому что `.as()` возвращает новый объект:
 
 ```ts
-const report = http.get('/api/report').query({ year: 2026 });
+const report = api.get('/api/report').query({ year: 2026 });
 
 const { data: rows } = await report.as('csv'); // string[][]
 const { data: raw } = await report.as('text'); // string: второй запрос
@@ -150,18 +162,20 @@ const { data: raw } = await report.as('text'); // string: второй запр�
   `.headers({ Accept: 'text/csv' })`.
 - **Цепочку.** `Root` и его порядок для запросов без `.as()` остаются прежними.
 
-## `Http` без `Picker`
+## Формат без своего плагина
 
-`new Http(chain)` без второго аргумента по-прежнему работает для запросов без `.as()`. Запрос с `.as()` вернёт
-`HttpError` с `TypeError` в `cause`, где сказано, что декодеры для форматов не переданы. `Bootstrap` всегда
-передаёт `Picker`, поэтому экспортированный `http` поддерживает все форматы.
+В `Picker` лежат только форматы ядра (`json`, `text`) и установленных плагинов. Типы не дают вызвать `.as()` с
+другим форматом; вызов из JavaScript получает `{ data: null, error: HttpError('No plugin adds "csv": install it with
+http.extend({ use: [plugin] })') }`, и ни один декодер не вызывается. Без `.as()` решает цепочка, как и раньше, а
+тело, чей декодер не установлен, достаётся `TextParser` (`text/*`, XML, NDJSON, urlencoded) или запасному
+`ArrayBuffer` (картинки, PDF, octet-stream).
 
 ## Где это протестировано
 
 | Что | Тесты |
 | --- | --- |
 | `Picker` | `tests/Unit/Root/Picker/`: выбранный декодер важнее Content-Type, пустое тело даёт `null` без его вызова, его ошибка передаётся дальше |
-| `Http.send` с форматом | `tests/Unit/Http/Http.send.format.*`: разобрано, не разбирается, нет `Picker`, тело ошибки по-прежнему определяется само |
+| `Http.send` с форматом | `tests/Unit/Http/Http.send.format.*`: разобрано, не разбирается, формат без плагина, тело ошибки по-прежнему определяется само; `tests/Unit/Root/Kit/Kit.pick.missing`, `tests/Feature/Http/Http.core.as` |
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: что доходит до `send()`, исходный объект не меняется, побеждает последний вызов, опции = цепочка, типы (`@ts-expect-error`) |
 | `http` против локального сервера | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML в `json` |
 | по сети | `tests/Integration/Http/Http.get.as.json` |
@@ -173,40 +187,41 @@ const { data: raw } = await report.as('text'); // string: второй запр�
 
 ```mermaid
 flowchart TD
-    R([Response]) --> E[EmptyParser]
-    E -->|no| J[JsonParser]
-    J -->|no| X[XmlParser]
-    X -->|no| U[UrlEncodedParser]
-    U -->|no| M[FormDataParser]
-    M -->|no| H[DomParser]
-    H -->|no| B[BinaryParser]
-    B -->|no| A[BlobParser]
-    A -->|no| N[NdjsonParser]
-    N -->|no| C[CsvParser]
-    C -->|no| S[SseParser]
-    S -->|no| MD[MediaParser]
-    MD -->|no| T[TextParser]
+    R([Response]) --> E["EmptyParser · 0"]
+    E -->|no| J["JsonParser · 10"]
+    J -->|no| X["XmlParser · 20 · xml"]
+    X -->|no| U["UrlEncodedParser · 30 · form"]
+    U -->|no| M["FormDataParser · 40 · form"]
+    M -->|no| H["DomParser · 50 · html"]
+    H -->|no| B["BinaryParser · 60 · binary"]
+    B -->|no| A["BlobParser · 70 · binary"]
+    A -->|no| N["NdjsonParser · 80 · ndjson"]
+    N -->|no| C["CsvParser · 90 · csv"]
+    C -->|no| S["SseParser · 100 · sse"]
+    S -->|no| MD["MediaParser · 110 · binary"]
+    MD -->|no| T["TextParser · 120"]
     T -->|no| F([ArrayBuffer])
 ```
 
 Декодер, который ответил «да», завершает цепочку и возвращает своё значение (таблица ниже); стрелки показывают только
-путь «нет».
+путь «нет». В каждом блоке ранг и плагин, который добавляет декодер: `Kit` сортирует по рангу, поэтому порядок один и
+тот же, какие бы плагины ни стояли и в каком бы порядке их ни поставили. Без плагина его блоков просто нет.
 
-| # | Декодер | Принимает | Возвращает |
+| # | Декодер · ранг · плагин | Принимает | Возвращает |
 | --- | --- | --- | --- |
-| 1 | `EmptyParser` | статус 204, 205, 304, `Content-Length: 0`, ответ без тела (HEAD) | `null` |
-| 2 | `JsonParser` | `application/json`, `*+json`; тело, которое парсится как JSON, если Content-Type нет | разобранный JSON |
-| 3 | `XmlParser` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются) |
-| 4 | `UrlEncodedParser` | `application/x-www-form-urlencoded` | `URLSearchParams` |
-| 5 | `FormDataParser` | `multipart/form-data` | `FormData` |
-| 6 | `DomParser` | `text/html` | `Document` (нужен `DOMParser`: браузер или jsdom) |
-| 7 | `BinaryParser` | `application/octet-stream`, `application/binary` | `ArrayBuffer` |
-| 8 | `BlobParser` | `Content-Disposition: attachment` с любым типом, не пойманным выше | `Blob` |
-| 9 | `NdjsonParser` | `application/x-ndjson`, `application/ndjson`, `application/jsonlines`, `application/jsonl` | массив, по элементу на строку |
-| 10 | `CsvParser` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (кавычки по RFC 4180) |
-| 11 | `SseParser` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
-| 12 | `MediaParser` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
-| 13 | `TextParser` | `text/*`, `application/javascript`, `application/sql` | `string` |
+| 1 | `EmptyParser` · 0 · ядро | статус 204, 205, 304, `Content-Length: 0`, ответ без тела (HEAD) | `null` |
+| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`; тело, которое парсится как JSON, если Content-Type нет | разобранный JSON |
+| 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются) |
+| 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
+| 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
+| 6 | `DomParser` · 50 · `html` | `text/html` | `Document` (нужен `DOMParser`: браузер или jsdom) |
+| 7 | `BinaryParser` · 60 · `binary` | `application/octet-stream`, `application/binary` | `ArrayBuffer` |
+| 8 | `BlobParser` · 70 · `binary` | `Content-Disposition: attachment` с любым типом, не пойманным выше | `Blob` |
+| 9 | `NdjsonParser` · 80 · `ndjson` | `application/x-ndjson`, `application/ndjson`, `application/jsonlines`, `application/jsonl` | массив, по элементу на строку |
+| 10 | `CsvParser` · 90 · `csv` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (кавычки по RFC 4180) |
+| 11 | `SseParser` · 100 · `sse` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
+| 12 | `MediaParser` · 110 · `binary` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
+| 13 | `TextParser` · 120 · ядро | `text/*`, `application/javascript`, `application/sql`; ещё XML, NDJSON и urlencoded, если их плагин не стоит | `string` |
 | — | запасной вариант | всё остальное | `ArrayBuffer`, `null` для пустого тела |
 
 Server-Sent Events читаются по мере поступления:
@@ -214,7 +229,7 @@ Server-Sent Events читаются по мере поступления:
 ```ts
 import { http, type ServerEvent } from '@metapraxis/jext-http';
 
-const { data: events, error } = await http.send<AsyncIterable<ServerEvent>>('/api/events');
+const { data: events, error } = await http.extend({ use: [sse] }).send<AsyncIterable<ServerEvent>>('/api/events');
 
 if (error) {
     throw error;
@@ -234,11 +249,16 @@ for await (const { event, data, id } of events) {
 
 1. Создать `src/Parsers/<Name>Parser.ts`, реализующий `Decoder<T>`, по образцу существующего. `parse()` оставить
    синхронным, если ему не нужно читать тело.
-2. Зарегистрировать его в `Bootstrap` на осознанной позиции: раньше всех декодеров, которые тоже приняли бы его
-   ответы, и после `BlobParser`, если вложение должно остаться файлом.
-3. Unit-тест `parse()` и `wrap()` на настоящем `Response`, без `fetch`: `tests/Unit/Parsers/<Name>Parser.test.ts`.
-4. Feature-тест цепочки: `tests/Feature/Http/Http.<case>.test.ts`, `http` против локального сервера.
-5. Интеграционный тест: фикстура в `tests/Integration/__fixtures__/` и `tests/Integration/Http.<case>.test.ts` со
+2. Положить его в плагин: `plugins/<name>.ts` с `parsers: [{ decoder, rank, formats }]`, экспорт `Plugin<'<format>'>`
+   с JSDoc и `@example`, строка в `plugins/all.ts`, `umd.ts`, `vite.config.ts` и в `exports` файла `package.json`.
+   В ядро (`Bootstrap`) идёт только формат, нужный каждому приложению. Ранг выбрать осознанно: меньше, чем у всех
+   декодеров, которые тоже приняли бы его ответы, и больше, чем у `BlobParser` (70), если вложение должно остаться
+   файлом.
+3. Формат, доступный через `.as()`, получает ключ в `Formats` (`src/Contract/Format.ts`) и в `Feature`.
+4. Unit-тест `parse()` и `wrap()` на настоящем `Response`, без `fetch`: `tests/Unit/Parsers/<Name>Parser/`.
+5. Feature-тест цепочки: `tests/Feature/Http/Http.<case>.test.ts`, `http.extend({ use: [plugin] })` против
+   локального сервера.
+6. Интеграционный тест: фикстура в `tests/Integration/__fixtures__/` и `tests/Integration/Http.<case>.test.ts` со
    своим локальным сервером.
-6. Обновить таблицу и схему выше (на обоих языках), CHANGELOG и написать ADR пакета, если парсер меняет то, что
-   возвращается для уже существующего типа.
+7. Обновить таблицу и схему выше и таблицу [Плагинов](plugins.md) (на обоих языках), добавить changeset и написать
+   ADR пакета, если парсер меняет то, что возвращается для уже существующего типа.

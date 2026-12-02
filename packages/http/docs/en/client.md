@@ -24,8 +24,8 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // keeps baseUrl, 
 
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
-| `src/Http.ts` | class | `extend(options)` merges the options into the settings of this client and returns `new Http(parsers, picker, settings)`. `send()` applies the settings. | the caller |
-| `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry? }`: what `extend()` accepts. | `extend()`, `Http` |
+| `src/Http.ts` | class | `extend(options)` merges the options into the settings of this client and returns `new Http(kit, settings)`, with `kit.with(use)` when plugins are given. `send()` applies the settings. | the caller |
+| `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, hooks? }`; `extend()` also takes `use`, the plugins to install ([Plugins](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | class, static | `resolve(base, url)`: joins the base and a relative URL with one slash, leaves an absolute URL as it is. | `Http.send()` |
 
 ## Classes
@@ -35,8 +35,7 @@ classDiagram
     direction LR
 
     class Http {
-        -Chain parsers
-        -Picker picker
+        -Kit kit
         -ClientOptions defaults
         +extend(options) Http
         +send(url, init, options) Promise~Result~
@@ -71,6 +70,7 @@ classDiagram
 | `retry` | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
 | `hooks` | appended: the hooks of the client first, then the new ones | — (hooks are set only on a client) |
+| `use` | added: the plugins of the client stay, a plugin installed again is skipped | — (plugins are installed only on a client) |
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ flowchart LR
 ```
 
 `http`, `api`, `admin` and `v3` are four clients. Each one keeps its own settings; none of them can change another.
-They share the decoders (`Root` and `Picker`), which have no state. Each one has its own `Inflight`, so `dedupe`
+They share the decoders, which have no state; a client with new plugins gets a new `Kit` built from them. Each one has its own `Inflight`, so `dedupe`
 never joins requests of two clients.
 
 ## Where the settings apply: `send()`

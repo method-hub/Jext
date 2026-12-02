@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.get should resolve with the Result', () => {
@@ -9,7 +9,7 @@ describe('Http.get should resolve with the Result', () => {
     });
 
     it('when the request is awaited', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         const result = await http.get<string>('https://api.example.com/text');
 

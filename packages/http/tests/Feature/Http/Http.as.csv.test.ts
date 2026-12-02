@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { csv } from '@metapraxis/jext-http/csv';
 
 describe('http should decode CSV rows chosen with as', () => {
     let server: Server;
@@ -21,7 +22,9 @@ describe('http should decode CSV rows chosen with as', () => {
     });
 
     it('when the server sends CSV as a binary stream', async () => {
-        const request = http.get<unknown>(`${origin}/report`).as('csv');
+        const client = http.extend({ use: [csv] });
+
+        const request = client.get<unknown>(`${origin}/report`).as('csv');
 
         const { data } = await request;
 

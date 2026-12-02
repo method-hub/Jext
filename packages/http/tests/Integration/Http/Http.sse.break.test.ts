@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { sse } from '@metapraxis/jext-http/sse';
 
 describe('Http.sse should close the connection to a local server', () => {
     let server: Server;
@@ -23,7 +24,7 @@ describe('Http.sse should close the connection to a local server', () => {
     });
 
     it('when the loop breaks after the first event', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [sse] });
         const received: string[] = [];
         const events = http.sse(url);
 

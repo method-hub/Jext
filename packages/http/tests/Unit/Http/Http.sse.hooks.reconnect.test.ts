@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 
 /**
@@ -33,7 +34,10 @@ describe('Http.sse should run the beforeRequest hook for every connection', () =
 
     it('when the stream reconnects once', async () => {
         const hook = vi.fn();
-        const http = new Http(new Root<string>().add(new TextParser())).extend({ hooks: { beforeRequest: [hook] } });
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
+            use: [sse],
+            hooks: { beforeRequest: [hook] },
+        });
         const events = http.sse('https://api.example.com/events').reconnect({ delay: 0 });
 
         for await (const event of events) {

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { sse } from '@metapraxis/jext-http/sse';
 import type { ServerEvent } from '@Http/Contract/ServerEvent';
 
 describe('http should stream server events through http.sse', () => {
@@ -24,8 +25,9 @@ describe('http should stream server events through http.sse', () => {
     });
 
     it('when the server answers with text/event-stream', async () => {
+        const client = http.extend({ use: [sse] });
         const received: ServerEvent[] = [];
-        const events = http.sse(`${origin}/events`);
+        const events = client.sse(`${origin}/events`);
 
         for await (const event of events) {
             received.push(event);

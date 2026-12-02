@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { xml } from '@metapraxis/jext-http/xml';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'data.xml'));
 
@@ -21,7 +22,7 @@ describe('Http.send should return parsed XML from a local server', () => {
     });
 
     it('when Content-Type is application/xml', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [xml] });
 
         const { data } = await http.send<{ catalog: { book: Array<{ title: string; year: number }> } }>(url);
 

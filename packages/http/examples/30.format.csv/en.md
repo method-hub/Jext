@@ -9,6 +9,8 @@ arrays of strings, the header row first.
 
 ## What differs
 
+- **jext** installs the `csv` plugin on its client, `http.extend({ use: [csv] })` from `@metapraxis/jext-http/csv`: the
+  core reads JSON and text, and without it the table comes back as a string.
 - **jext** turns `text/csv` into `string[][]` by itself, following RFC 4180: quoted cells may hold the delimiter, line
   breaks and doubled quotes. `text/tab-separated-values` is split by tabs.
 - **fetch**, **XMLHttpRequest**, **axios**, **ky** and **ofetch** have no CSV reader: they read the body as text and the

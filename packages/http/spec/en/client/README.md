@@ -11,4 +11,4 @@ Settings shared by every request of a client made with `http.extend()`.
 | [HTTP-CLI-03](HTTP-CLI-03.md) | Client headers | `MUST` | `done` |
 | [HTTP-CLI-04](HTTP-CLI-04.md) | Extending an extended client | `MUST` | `done` |
 | [HTTP-CLI-05](HTTP-CLI-05.md) | Hooks | `MUST` | `done` |
-| [HTTP-CLI-06](HTTP-CLI-06.md) | Plugins through `use` | `MUST` | `planned` |
+| [HTTP-CLI-06](HTTP-CLI-06.md) | Plugins through `use` | `MUST` | `done` |

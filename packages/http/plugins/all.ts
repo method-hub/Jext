@@ -1,0 +1,21 @@
+import { binary } from './binary';
+import { csv } from './csv';
+import { dedupe } from './dedupe';
+import { form } from './form';
+import { html } from './html';
+import { ndjson } from './ndjson';
+import { progress } from './progress';
+import { sse } from './sse';
+import { xml } from './xml';
+
+/**
+ * @summary Every plugin at once, for an app that does not count bytes: `http.extend({ use: all })`.
+ *
+ * @description The xml plugin needs `fast-xml-parser` installed next to the package.
+ *
+ * @example
+ * import { all } from '@metapraxis/jext-http/all';
+ *
+ * const api = http.extend({ use: all }); // sse(), progress, dedupe and every format of .as()
+ */
+export const all = [sse, progress, dedupe, xml, csv, ndjson, html, form, binary] as const;

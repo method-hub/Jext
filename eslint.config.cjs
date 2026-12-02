@@ -103,7 +103,7 @@ module.exports = [
     },
   },
   {
-    files: ['packages/http/index.ts', 'packages/http/src/**/*.ts', 'packages/collection/index.ts', 'packages/collection/src/**/*.ts'],
+    files: ['packages/http/index.ts', 'packages/http/plugins/*.ts', 'packages/http/src/**/*.ts', 'packages/collection/index.ts', 'packages/collection/src/**/*.ts'],
     plugins: { jsdoc },
     settings: { jsdoc: { mode: 'typescript' } },
     rules: {
@@ -154,7 +154,9 @@ module.exports = [
     // Public API: what index.ts exports and the objects it returns.
     files: [
       'packages/http/index.ts',
-      'packages/http/src/Http.ts',
+      'packages/http/plugins/*.ts',
+      'packages/http/src/Contract/Client.ts',
+      'packages/http/src/Contract/Plugin.ts',
       'packages/http/src/Error/*.ts',
       'packages/http/src/Contract/HttpRequest.ts',
       'packages/http/src/Contract/StreamRequest.ts',

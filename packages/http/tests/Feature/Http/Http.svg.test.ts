@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { xml } from '@metapraxis/jext-http/xml';
 
 describe('http should return SVG as an XML object, not as an image', () => {
     let server: Server;
@@ -21,7 +22,9 @@ describe('http should return SVG as an XML object, not as an image', () => {
     });
 
     it('when Content-Type is image/svg+xml', async () => {
-        const { data } = await http.send<{ svg: string }>(`${origin}/icon.svg`);
+        const client = http.extend({ use: [xml] });
+
+        const { data } = await client.send<{ svg: string }>(`${origin}/icon.svg`);
 
         expect(data).toEqual({ svg: '' });
     });

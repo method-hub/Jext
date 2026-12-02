@@ -1,0 +1,193 @@
+import type { BodyRequest, HttpRequest } from '@Http/Contract/HttpRequest';
+import type { BodyRequestOptions, RequestOptions } from '@Http/Contract/RequestOptions';
+import type { ClientOptions } from '@Http/Contract/ClientOptions';
+import type { Core, Feature } from '@Http/Contract/Feature';
+import type { Installs, Plugin } from '@Http/Contract/Plugin';
+import type { Result } from '@Http/Contract/Result';
+import type { SendOptions } from '@Http/Contract/SendOptions';
+import type { StreamOptions } from '@Http/Contract/StreamOptions';
+import type { StreamRequest } from '@Http/Contract/StreamRequest';
+
+/**
+ * @summary The settings of `extend()`: the shared settings and the plugins to install.
+ *
+ * @template F - The features of the new client.
+ * @template P - The plugins to install.
+ */
+export type ExtendOptions<F extends Feature, P extends readonly Plugin[]> = ClientOptions<F> & {
+    /** The plugins to install: `[sse, progress]`, or `all`. */
+    use?: P;
+};
+
+/**
+ * @summary An HTTP client: the methods of every client, whatever plugins it has.
+ *
+ * @description Nothing is thrown: every outcome is returned as `{ data, error }`. `get`, `post` and the other
+ * method helpers return a request object that is sent when awaited. `extend()` returns a new client with shared
+ * settings (`baseUrl`, `headers`, `timeout`, `retry`, `hooks`) and installs plugins.
+ *
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ *
+ * @example
+ * import { http } from '@metapraxis/jext-http';
+ *
+ * const { data: users, error } = await http.get<User[]>('/api/users');
+ * if (error) console.log(error.status, error.data);
+ */
+export interface Client<F extends Feature = Core> {
+    /**
+     * @summary Returns a new client whose requests share these settings; this client does not change.
+     *
+     * @description `headers` are merged with the headers of this client, a header set again replaces the old value.
+     * `hooks` run after the hooks of this client. `baseUrl`, `timeout`, `retry` and `dedupe` replace the values of
+     * this client. The new client uses the same decoders and does not share requests in flight with this one.
+     * `use` installs plugins: the new client gets their methods and formats, in its type too.
+     *
+     * @param options - The settings to add and the plugins to install.
+     * @returns A new client.
+     *
+     * @example
+     * const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Authorization: 'Bearer …' } });
+     * const { data } = await api.get<User[]>('/users'); // GET https://api.example.com/v2/users
+     * const files = http.extend({ use: [progress, csv] }); // .onUploadProgress() and .as('csv')
+     */
+    extend<P extends readonly Plugin[] = []>(
+        options: ExtendOptions<F | Installs<P[number]>, P>
+    ): Http<F | Installs<P[number]>>;
+
+    /**
+     * @summary Prepares a GET request; it is sent when awaited.
+     *
+     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
+     * @param options - The same settings as the chain methods.
+     * @returns A request that is sent when awaited.
+     *
+     * @example
+     * const { data: users } = await http.get<User[]>('/api/users').query({ page: 2 });
+     */
+    get<T, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
+
+    /**
+     * @summary Prepares a HEAD request; it is sent when awaited.
+     *
+     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
+     * @param options - The same settings as the chain methods.
+     * @returns A request that is sent when awaited; its data is `null`.
+     *
+     * @example
+     * const { error } = await http.head('/files/report.pdf'); // error.status is 404 when the file is missing
+     */
+    head<T = null, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
+
+    /**
+     * @summary Prepares a DELETE request; it is sent when awaited.
+     *
+     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
+     * @param options - The same settings as the chain methods.
+     * @returns A request that is sent when awaited.
+     *
+     * @example
+     * const { error } = await http.delete('/api/users/1');
+     */
+    delete<T, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
+
+    /**
+     * @summary Prepares a POST request with an optional body; it is sent when awaited.
+     *
+     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
+     * @param options - The same settings as the chain methods, `body` included.
+     * @returns A request with a body that is sent when awaited.
+     *
+     * @example
+     * const { data: user } = await http.post<User>('/api/users').body({ name: 'Alice' });
+     */
+    post<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
+
+    /**
+     * @summary Prepares a PUT request with an optional body; it is sent when awaited.
+     *
+     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
+     * @param options - The same settings as the chain methods, `body` included.
+     * @returns A request with a body that is sent when awaited.
+     *
+     * @example
+     * await http.put<User>('/api/users/1').body({ name: 'Alice', role: 'admin' });
+     */
+    put<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
+
+    /**
+     * @summary Prepares a PATCH request with an optional body; it is sent when awaited.
+     *
+     * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
+     * @param options - The same settings as the chain methods, `body` included.
+     * @returns A request with a body that is sent when awaited.
+     *
+     * @example
+     * await http.patch<User>('/api/users/1').body({ role: 'admin' });
+     */
+    patch<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
+
+    /**
+     * @summary Executes the request and passes the Response to the parser chain.
+     *
+     * @description A 2xx response gives `{ data, error: null }`. An error status, a request without a response
+     * and a body that cannot be decoded give `{ data: null, error }` with an `HttpError`;
+     * for an error status its body is decoded by the same chain into `error.data`.
+     *
+     * `decoding.format` replaces Content-Type detection for a 2xx body, `decoding.schema` validates the decoded data
+     * and turns a mismatch into a `ValidationError`.
+     *
+     * `options.onUploadProgress` and `options.onDownloadProgress` hear the progress of the bodies.
+     * `options.timeout` limits each attempt and `options.retry` repeats failed ones; both fall back to the settings
+     * given to `extend()`, as do `baseUrl` (for a relative string URL) and `headers` (under the headers of `init`).
+     *
+     * @param url - The resource URL, or a `Request` (sent as it is, without `baseUrl` and the client headers).
+     * @param init - Method, headers, body and the other settings of `fetch`.
+     * @param options - A format, a schema, a timeout, retries, dedupe and progress listeners.
+     * @returns The decoded data or the error.
+     *
+     * @example
+     * const { data, error } = await http.send<User>('/api/users/1');
+     * const { data: text } = await http.send<string>('/notes.txt', {}, { format: 'text', timeout: 5000 });
+     */
+    send<T, E = unknown>(
+        url: string | URL | Request,
+        init?: RequestInit,
+        options?: SendOptions<F>
+    ): Promise<Result<T, E>>;
+}
+
+/**
+ * @summary The method the sse plugin adds to a client.
+ *
+ * @example
+ * for await (const { data } of http.extend({ use: [sse] }).sse('/api/news')) feed.prepend(data);
+ */
+export interface Streaming {
+    /**
+     * @summary Prepares a stream of server events (`text/event-stream`); `for await` opens it.
+     *
+     * @description The stream goes through `fetch`, so it can be a POST with a body and carry any header. `data`
+     * is a string; `.json<T>()` parses it. `baseUrl`, `headers` and `hooks` of the client apply, `timeout`, `retry`
+     * and `dedupe` do not. The method exists once the sse plugin is installed.
+     *
+     * @param url - The URL of the stream.
+     * @param options - The same settings as the chain methods of the stream.
+     * @returns A stream that opens a connection on `for await`.
+     *
+     * @example
+     * const live = http.extend({ use: [sse] });
+     * for await (const { data } of live.sse('/api/news').reconnect()) feed.prepend(data);
+     */
+    sse(url: string | URL, options?: StreamOptions): StreamRequest;
+}
+
+/**
+ * @summary An HTTP client with the methods of its plugins: `http` is `Http`, the core without plugins.
+ *
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ *
+ * @example
+ * const api: Http<'json' | 'text' | 'sse'> = http.extend({ use: [sse] });
+ */
+export type Http<F extends Feature = Core> = Client<F> & ('sse' extends F ? Streaming : unknown);

@@ -34,6 +34,22 @@ that is fast and elegant at once, and prove both:
 Human-facing docs are bilingual: `.github/docs/en/` and `.github/docs/ru/`. Start with
 `.github/docs/en/ARCHITECTURE.md` for how the monorepo, aliases, tests and builds fit together.
 
+## Work scope
+
+ADR: `.github/docs/adr/en/0015-work-scopes.md`. Every task works inside one scope, and CI checks it.
+
+- The scope of a task is the scope of its pull request title: `feat(http): …` → `http` (the scopes of
+  `commitlint.config.cjs`). Pick it before the first change and read its entry in `scopes.yaml`.
+- Change freely what the scope `owns`. In `may` (shared docs, root tests, changesets…) change only what the task
+  needs. Never touch `never` or any file the scope does not list, not even "while you are here".
+- A file in `ask` (root `package.json`, lock file, shared configs, workflows) needs the person's agreement and a line
+  `Scope-exception: <path> <why>` in the pull request description.
+- Blocked by a file outside the scope: stop and tell the person what has to change there and why. They choose a
+  separate pull request in that file's scope, merged first (then take `develop` and go on), or a wider scope for this
+  one (`main` is the whole repository). Never widen the scope or open a pull request in another area on your own.
+- Before you push, run `npm run scope:check -- <scope>`; the workflow `scope.yml` runs the same check on the pull
+  request.
+
 ## Commands
 
 Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 10.
@@ -60,6 +76,7 @@ Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 
 | `npm run release:status`    | Lists pending changesets and the bumps they make                            |
 | `npm run release`           | Build + `changeset publish`: **CI only** (`release.yml`), never run it locally |
 | `npm run examples:serve -w @metapraxis/jext-http` | The lesson server of `packages/http/examples` on `localhost:4000`      |
+| `npm run scope:check -- <scope>` | Checks that the files changed since `origin/develop` belong to the scope (`scopes.yaml`) |
 | `npm run docs:check`        | Checks every site package has README, RUADME, en/ru docs and ADRs, ADR index |
 | `npm run docs:build`        | check + TypeDoc reference + collect + VitePress build into `website/.vitepress/dist` |
 | `npm run docs:dev`          | The same site with hot reload on `localhost:5173` for writing docs          |
@@ -93,6 +110,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Changelog                             | `packages/<pkg>/CHANGELOG.md`, written by changesets on release    |
 | Release notes for the next release    | `.changeset/*.md` (`npm run changeset`)                            |
 | CI/CD workflows, release process      | `.github/workflows/`, `.github/docs/{en,ru}/RELEASING.md`          |
+| Work scopes, the check of them        | `scopes.yaml`, `.github/scripts/check-scope.mjs`                   |
 | Skills for using the Jext libraries   | `skills/` (reserved, empty for now; not instructions for this repo) |
 | Cursor rules                          | `.cursor/rules/*.mdc`                                              |
 | Documentation site (config, scripts)  | `website/`; pages are generated into `website/.content/`, never edit or commit them |
@@ -267,7 +285,7 @@ ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`; the steps: `.githu
 - Start every task on a fresh short-lived branch from the latest `develop` (`git fetch origin develop`), named
   `<type>/<scope>-<task>` (`feat/http-retry-jitter`, `docs/repo-skills-readme`), unless your harness names the branch.
   Open the pull request against `develop`, never against `main`, and write its title as a Conventional Commit: it is
-  squash-merged and the title becomes the commit.
+  squash-merged and the title becomes the commit, and its scope is the work scope that CI checks (see Work scope).
 - Never push to `develop` or `main` directly, never open or merge the pull request `develop` → `main` and never merge
   the release pull request "chore(main): release packages": releasing is the maintainer's call.
 
@@ -311,9 +329,10 @@ How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.gith
 
 1. `npm run prettier` and `npm run lint` show no new problems in the files you touched (JSDoc included).
 2. `npm run tests:guardian` passes; new behaviour has new tests, and old tests changed only where their API changed.
-3. `ARCHITECTURE.md` and diagrams are updated, a user-visible change has a changeset, human docs in both `en/` and `ru/`; an ADR exists if
-   the change is a decision (see above), in `adr/en/` and `adr/ru/`, with its `Owner` and `Agent`. The package
-   specification (`spec/en/`, `spec/ru/`) lists new behaviour and links its tests.
-6. Every commit an agent wrote has its `Co-authored-by` line.
-4. `.aiignore`, `.cursorignore` and `.geminiignore` stay identical if you edit one of them.
-5. `npm run docs:build` passes when you touched a package on the site, its docs or `website/`.
+3. `ARCHITECTURE.md` and diagrams are updated, a user-visible change has a changeset, human docs in both `en/` and
+   `ru/`; an ADR exists if the change is a decision (see above), in `adr/en/` and `adr/ru/`, with its `Owner` and
+   `Agent`. The package specification (`spec/en/`, `spec/ru/`) lists new behaviour and links its tests.
+4. `npm run scope:check -- <scope>` passes: every changed file belongs to the scope of the pull request title.
+5. Every commit an agent wrote has its `Co-authored-by` line.
+6. `.aiignore`, `.cursorignore` and `.geminiignore` stay identical if you edit one of them.
+7. `npm run docs:build` passes when you touched a package on the site, its docs or `website/`.

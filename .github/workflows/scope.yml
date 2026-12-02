@@ -1,0 +1,40 @@
+# Checks that a pull request changes only the files of its scope: the scope of its title (`feat(http): …`) in
+# scopes.yaml (ADR 0015). It runs again when the title or the description changes, so a person who widens the scope
+# or adds a `Scope-exception:` line sees the result at once.
+name: Scope
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scope-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+
+jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
+      - name: Files inside the scope of the title
+        run: npm run scope:check
+        env:
+          # Passed through the environment, never pasted into the script: a title is text anyone can write
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}

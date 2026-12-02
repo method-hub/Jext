@@ -1,0 +1,108 @@
+# Work areas of the repository (ADR 0015). Read by agents and by `npm run scope:check`, which CI runs on every pull
+# request.
+#
+# A task has one scope: the scope of its pull request title, `feat(http): …` → `http`. The scopes are those of
+# commitlint.config.cjs. For each scope:
+#   owns   the area of the task: change anything there
+#   may    shared places: change only what the task needs there (docs, root tests, a changeset…)
+#   ask    shared files that every area depends on: change them only when a person agreed, and write
+#          `Scope-exception: <path> <why>` in the pull request description (one line per file or glob)
+#   never  other areas: do not touch them, not even "while you are here"
+# A file that no list of the scope names is outside it, like `never`.
+#
+# Blocked by a file outside the scope: stop and tell the person what has to change there and why. The person decides:
+# a separate pull request in the scope of that file, merged first (the default), or a wider scope for this one
+# (`main`). An agent never widens the scope or opens a pull request in another area on its own.
+#
+# Globs: `*` is one path segment, `**` any number of them.
+
+# The shared lists, repeated below through YAML anchors
+_shared:
+  may: &may
+    - .changeset/**
+    - .github/docs/**
+    - tests/**
+    - examples/**
+    - AGENTS.md
+    - .cursor/rules/**
+    - website/**
+  ask: &ask
+    - package.json
+    - package-lock.json
+    - tsconfig.json
+    - vitest.config.ts
+    - vitest.browser.config.ts
+    - eslint.config.cjs
+    - commitlint.config.cjs
+    - .prettierrc.cjs
+    - .github/workflows/**
+    - scopes.yaml
+
+scopes:
+  http:
+    owns: [packages/http/**]
+    may: *may
+    ask: *ask
+    never: [packages/collection/**, packages/jext/**, skills/**]
+
+  collection:
+    owns: [packages/collection/**]
+    may: *may
+    ask: *ask
+    never: [packages/http/**, packages/jext/**, skills/**]
+
+  jext:
+    owns: [packages/jext/**]
+    may: *may
+    ask: *ask
+    never: [packages/http/**, packages/collection/**, skills/**]
+
+  docs:
+    owns:
+      - .github/docs/**
+      - '*.md'
+      - .cursor/**
+      - skills/**
+      - website/**
+      - packages/*/*.md
+      - packages/*/docs/**
+      - packages/*/adr/**
+      - packages/*/spec/**
+      - packages/*/examples/**/*.md
+    may: [.changeset/**, .aiignore, .cursorignore, .geminiignore]
+    ask: *ask
+    never: [packages/*/src/**, packages/*/index.ts, packages/*/tests/**]
+
+  ci:
+    owns: [.github/workflows/**, .github/scripts/**, .husky/**]
+    may: [.github/docs/**, AGENTS.md, .cursor/rules/**, package.json, scopes.yaml]
+    ask: [package-lock.json, tsconfig.json, vitest.config.ts, vitest.browser.config.ts, eslint.config.cjs]
+    never: [packages/**]
+
+  deps:
+    owns: [package.json, package-lock.json, packages/*/package.json, website/package.json]
+    may: [.changeset/**, .github/docs/**]
+    ask: [packages/*/vite.config.ts, tsconfig.json, vitest.config.ts, eslint.config.cjs]
+    never: [packages/*/src/**, packages/*/tests/**]
+
+  format:
+    owns: [packages/**/*.ts, .prettierrc.cjs, .prettierignore, .editorconfig]
+    may: []
+    ask: [eslint.config.cjs]
+    never: []
+
+  git:
+    owns: [.gitignore, .gitattributes, .husky/**, commitlint.config.cjs, .aiignore, .cursorignore, .geminiignore]
+    may: [.github/docs/**, AGENTS.md]
+    ask: [package.json]
+    never: [packages/**]
+
+  # The whole repository: tooling, several packages at once. Use it only when a person chose it for the task.
+  main:
+    owns: ['**']
+
+  other:
+    owns: []
+    may: *may
+    ask: *ask
+    never: [packages/**]

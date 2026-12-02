@@ -8,3 +8,5 @@ alwaysApply: true
 - Package specifics: `packages/<pkg>/AGENTS.md` and `packages/<pkg>/docs/en/ARCHITECTURE.md`.
 - Answer the user in the language they write in. Code, comments, commit messages and agent files are English.
 - Do not add runtime dependencies without an ADR.
+- Work inside one scope (`scopes.yaml`, the scope of the pull request title): never edit another package or a
+  shared config "while you are here"; ask the person instead. `npm run scope:check -- <scope>` before pushing.

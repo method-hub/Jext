@@ -42,6 +42,9 @@ only that type has.
 - No copies in `transform` and `up`: a callback that casts the read-only type away can change the user's value.
 - `wrapAny` checks the type at runtime, slightly slower than `new`; hot methods (`map`, `filter`…) still use `wrap()`.
 - `src/wrapAny.ts` imports every wrapper; it is safe to load first (`tests/Feature/Imports`).
+- Write modes (ADR 0003): `ArrayExtensions` wraps an array through `wrap()`, so the result of `transform` and `up`
+  keeps the mode of the chain. In a mutable chain `transform` no longer receives the array to edit in place: the
+  write methods (`push`, `sort`, `splice`…) do that.
 
 ## Alternatives considered
 

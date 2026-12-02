@@ -15,13 +15,19 @@ export default class JsonParser<T> implements Decoder<T> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/JsonParser
      */
     public parse({ response, contentType }: Data): boolean | Promise<boolean> {
-        if (contentType.startsWith('application/json') || /\b\+json\b/.test(contentType)) {
+        const json = contentType.startsWith('application/json') || /\b\+json\b/.test(contentType);
+
+        if (json) {
             return true;
         }
 
-        return contentType === '' && JsonParser.sniff(response);
+        // Only a response that declares no type is read on trial: a declared text/plain or text/csv is never JSON
+        const undeclared = contentType === '';
+
+        return undeclared && JsonParser.sniff(response);
     }
 
     /**
@@ -29,6 +35,7 @@ export default class JsonParser<T> implements Decoder<T> {
      *
      * @param response - The accepted response.
      * @returns The parsed body.
+     * @see tests/Unit/Parsers/JsonParser
      */
     public wrap(response: Response): Promise<T> {
         return response.json() as Promise<T>;

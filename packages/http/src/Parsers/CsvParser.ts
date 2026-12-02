@@ -16,6 +16,7 @@ export default class CsvParser implements Decoder<string[][]> {
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/CsvParser
      */
     public parse({ contentType }: Data): boolean {
         return (
@@ -30,6 +31,7 @@ export default class CsvParser implements Decoder<string[][]> {
      *
      * @param response - The accepted response.
      * @returns The rows, each an array of fields.
+     * @see tests/Unit/Parsers/CsvParser
      */
     public async wrap(response: Response): Promise<string[][]> {
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
@@ -57,7 +59,10 @@ export default class CsvParser implements Decoder<string[][]> {
             // The pattern names every group, so groups is always set; a group that did not match is undefined
             const { field, quoted, end } = match.groups ?? {};
 
-            if (end === '' && field === '' && row.length === 0) {
+            // The pattern also matches the empty string at the very end of the text: no field, no row
+            const past = end === '' && field === '' && row.length === 0;
+
+            if (past) {
                 break;
             }
 

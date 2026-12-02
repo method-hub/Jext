@@ -8,5 +8,10 @@ import { sum } from './sum';
  *
  * @param array - The numbers to average.
  * @returns The arithmetic mean, or `0` for an empty array.
+ *
+ * @example
+ * avg([1, 2, 3, 4]); // 2.5
+ *
+ * @see tests/Unit/Array/Extensions/Units/avg
  */
-export const avg = (array: number[]): number => (array.length === 0 ? 0 : sum(array) / array.length);
+export const avg = (array: readonly number[]): number => (array.length === 0 ? 0 : sum(array) / array.length);

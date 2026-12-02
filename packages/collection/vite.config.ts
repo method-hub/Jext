@@ -1,3 +1,4 @@
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
@@ -8,14 +9,22 @@ import dts from 'vite-plugin-dts';
  */
 export default defineConfig(({ mode }) => {
   const umd = mode === 'umd';
+  const entry = resolve(__dirname, 'index.ts');
+  const extensions = resolve(__dirname, 'src/Array/extensions');
+  const modules = Object.fromEntries(
+    readdirSync(extensions)
+      .filter((file) => file.endsWith('.ts') && file !== 'index.ts')
+      .map((file) => [`array/extensions/${file.slice(0, -3)}`, resolve(extensions, file)])
+  );
 
   return {
     build: {
       lib: {
-        entry: resolve(__dirname, 'index.ts'),
+        entry: umd ? entry : { index: entry, 'array/index': resolve(__dirname, 'src/Array/index.ts'), ...modules },
         name: 'JextCollection',
         formats: umd ? ['umd'] : ['es', 'cjs'],
-        fileName: (format) => (format === 'es' ? 'index.mjs' : format === 'cjs' ? 'index.cjs' : `index.${format}.js`),
+        fileName: (format, name) =>
+          format === 'es' ? `${name}.mjs` : format === 'cjs' ? `${name}.cjs` : 'index.umd.js',
       },
       // The UMD build runs after the main one and must keep its files
       emptyOutDir: !umd,
@@ -35,6 +44,21 @@ export default defineConfig(({ mode }) => {
             entryRoot: __dirname,
             outDirs: 'dist/types',
           }),
+          {
+            name: 'collection-entry-declarations',
+            closeBundle() {
+              const types = resolve(__dirname, 'dist/types');
+              const arrayTypes = resolve(types, 'src/Array');
+              mkdirSync(arrayTypes, { recursive: true });
+              const declaration = "declare const collection: typeof import('./index.js').default;\n";
+              writeFileSync(resolve(types, 'index.d.mts'), declaration + 'export default collection;\n');
+              writeFileSync(resolve(types, 'index.d.cts'), declaration + 'export = collection;\n');
+              writeFileSync(
+                resolve(arrayTypes, 'index.d.mts'),
+                "export { ArrayExtensions, ArrayExtensions as default } from './index.js';\n"
+              );
+            },
+          },
         ],
     resolve: {
       alias: {

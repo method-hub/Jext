@@ -29,7 +29,10 @@ export default function collection(value: number): NumberExtensions;
 /**
  * @summary Wraps an array.
  *
- * @param value - The array to wrap; it is not copied and never changed.
+ * @description The array is not copied and never changed: every write works on a copy, and `mutable()` copies it
+ * once before writing in place.
+ *
+ * @param value - The array to wrap.
  * @returns An array wrapper.
  *
  * @example

@@ -50,6 +50,9 @@ export interface Client<F extends Feature = Core> {
      * const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Authorization: 'Bearer …' } });
      * const { data } = await api.get<User[]>('/users'); // GET https://api.example.com/v2/users
      * const files = http.extend({ use: [progress, csv] }); // .onUploadProgress() and .as('csv')
+     * @see tests/Unit/Http
+     * @see tests/Integration/Http
+     * @see tests/Feature/Http
      */
     extend<P extends readonly Plugin[] = []>(
         options: ExtendOptions<F | Installs<P[number]>, P>
@@ -64,6 +67,9 @@ export interface Client<F extends Feature = Core> {
      *
      * @example
      * const { data: users } = await http.get<User[]>('/api/users').query({ page: 2 });
+     * @see tests/Unit/Http
+     * @see tests/Integration/Http
+     * @see tests/Feature/Http
      */
     get<T, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
 
@@ -88,6 +94,8 @@ export interface Client<F extends Feature = Core> {
      *
      * @example
      * const { error } = await http.delete('/api/users/1');
+     * @see tests/Integration/Http
+     * @see tests/Feature/Http
      */
     delete<T, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
 
@@ -100,6 +108,10 @@ export interface Client<F extends Feature = Core> {
      *
      * @example
      * const { data: user } = await http.post<User>('/api/users').body({ name: 'Alice' });
+     * @see tests/Unit/Http
+     * @see tests/Integration/Http
+     * @see tests/Feature/Http
+     * @see tests/Browser/Http
      */
     post<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
 
@@ -112,6 +124,7 @@ export interface Client<F extends Feature = Core> {
      *
      * @example
      * await http.put<User>('/api/users/1').body({ name: 'Alice', role: 'admin' });
+     * @see tests/Integration/Http
      */
     put<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
 
@@ -124,6 +137,8 @@ export interface Client<F extends Feature = Core> {
      *
      * @example
      * await http.patch<User>('/api/users/1').body({ role: 'admin' });
+     * @see tests/Integration/Http
+     * @see tests/Feature/Http
      */
     patch<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
 
@@ -149,6 +164,8 @@ export interface Client<F extends Feature = Core> {
      * @example
      * const { data, error } = await http.send<User>('/api/users/1');
      * const { data: text } = await http.send<string>('/notes.txt', {}, { format: 'text', timeout: 5000 });
+     * @see tests/Unit/Http
+     * @see tests/Integration/Http
      */
     send<T, E = unknown>(
         url: string | URL | Request,
@@ -178,6 +195,9 @@ export interface Streaming {
      * @example
      * const live = http.extend({ use: [sse] });
      * for await (const { data } of live.sse('/api/news').reconnect()) feed.prepend(data);
+     * @see tests/Unit/Http
+     * @see tests/Integration/Http
+     * @see tests/Feature/Http
      */
     sse(url: string | URL, options?: StreamOptions): StreamRequest;
 }
@@ -207,6 +227,8 @@ export interface Feeding {
      * @example
      * const api = http.extend({ use: [ndjson] });
      * for await (const row of api.ndjson<Row>('/api/export').body({ from: '2026-01-01' })) rows.push(row);
+     * @see tests/Unit/Http
+     * @see tests/Feature/Http
      */
     ndjson<T = unknown>(url: string | URL, options?: NdjsonOptions): NdjsonRequest<T>;
 }

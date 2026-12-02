@@ -17,6 +17,7 @@ export default abstract class Hub<T> {
      *
      * @param parser - The parser to add.
      * @returns The same registry.
+     * @see tests/Unit/Root
      */
     public add(parser: Decoder<T>): this {
         this.registry.set(parser.constructor, parser);
@@ -31,6 +32,7 @@ export default abstract class Hub<T> {
      *
      * @param parser - The parser to remove.
      * @returns The same registry.
+     * @see tests/Unit/Root
      */
     public remove(parser: Decoder<T>): this {
         this.registry.delete(parser.constructor);

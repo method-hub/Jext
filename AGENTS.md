@@ -104,7 +104,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Size tests                            | `packages/<pkg>/tests/Size/<Subject>/*.size.test.ts`               |
 | Shared test environment               | `tests/support` (jsdom with fetch, the browser test server; no test helpers) |
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
-| Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/`: `README.md` (overview, list of chapters) + one file per chapter; collection still has one `ARCHITECTURE.md` |
+| Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/`: `README.md` (overview, list of chapters) + one file per chapter |
 | Package decisions (ADR)               | `packages/<pkg>/adr/{en,ru}/NNNN-title.md` (same file name in both) |
 | Package specification (requirements)  | `packages/<pkg>/spec/{en,ru}/<area>/<PKG>-<AREA>-NN.md`, indexes in `README.md` |
 | Lessons (one task, six tools)         | `packages/<pkg>/examples/NN.<subject>.<case>/{jext,fetch,xhr,axios,ky,ofetch}.ts`, `en.md`, `ru.md` |
@@ -372,6 +372,7 @@ ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`; the steps: `.githu
   | Agent       | Trailer                                                      |
   | ----------- | ------------------------------------------------------------ |
   | Claude Code | `Co-authored-by: Claude <noreply@anthropic.com>` (Claude Code may put the model name after `Claude`) |
+  | Codex            | `Co-authored-by: Codex <199175422+chatgpt-codex-connector[bot]@users.noreply.github.com>` |
 
   An agent missing from the table still adds the line with its model name and the address of its vendor's GitHub
   account if it knows one for sure, and adds that address to this table in the same pull request; it never invents

@@ -31,6 +31,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @example
      * await http.get('/api/me').headers({ Authorization: `Bearer ${token}` });
+     * @see tests/Unit/Request/FluentRequest
      */
     headers(headers: HeadersInit): Chained<T, E, F, B>;
 
@@ -44,6 +45,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @example
      * await http.get('/api/users').query({ page: 2, tags: ['a', 'b'] }); // /api/users?page=2&tags=a&tags=b
+     * @see tests/Unit/Request/FluentRequest
      */
     query(query: Query): Chained<T, E, F, B>;
 
@@ -57,6 +59,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * const controller = new AbortController();
      * const pending = http.get('/api/search').query({ q }).signal(controller.signal);
      * controller.abort();
+     * @see tests/Unit/Request/FluentRequest
      */
     signal(signal: AbortSignal): Chained<T, E, F, B>;
 
@@ -68,6 +71,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @example
      * addEventListener('pagehide', () => void http.post('/api/stats').body(stats).keepalive());
+     * @see tests/Unit/Request/FluentRequest
      */
     keepalive(enabled?: boolean): Chained<T, E, F, B>;
 
@@ -82,6 +86,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @example
      * const { error } = await http.get('/api/report').timeout(5000); // error.status is 0 after 5 s
+     * @see tests/Unit/Request/FluentRequest
      */
     timeout(ms: number): Chained<T, E, F, B>;
 
@@ -98,6 +103,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @example
      * await http.get('/api/users').retry(2);
      * await http.get('/api/users').retry({ limit: 3, statuses: [503], delay: 1000 });
+     * @see tests/Unit/Request/FluentRequest
      */
     retry(retry: Retry): Chained<T, E, F, B>;
 
@@ -113,6 +119,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @example
      * const { data: rows } = await http.extend({ use: [csv] }).get('/report').as('csv'); // string[][]
+     * @see tests/Unit/Request/FluentRequest
      */
     as<K extends Extract<F, Format>>(format: K): Chained<Formats<T>[K], E, F, B>;
 
@@ -127,6 +134,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @example
      * const { data: user, error } = await http.get('/api/users/1').schema(User); // error.issues on a mismatch
+     * @see tests/Unit/Request/FluentRequest
      */
     schema<S extends StandardSchema>(schema: S): Chained<InferOutput<S>, E, F, B>;
 }
@@ -156,6 +164,7 @@ export interface RequestDedupe<T, E, F extends Feature, B extends boolean> {
      * @example
      * const api = http.extend({ use: [dedupe] });
      * const [a, b] = await Promise.all([api.get('/api/me').dedupe(), api.get('/api/me').dedupe()]); // one fetch
+     * @see tests/Unit/Request/FluentRequest
      */
     dedupe(enabled?: boolean): Chained<T, E, F, B>;
 }
@@ -184,6 +193,7 @@ export interface RequestDownload<T, E, F extends Feature, B extends boolean> {
      * @example
      * const api = http.extend({ use: [progress] });
      * await api.get('/files/video.mp4').onDownloadProgress(({ percent }) => (bar.value = percent ?? 0));
+     * @see tests/Unit/Request/FluentRequest
      */
     onDownloadProgress(listener: ProgressListener): Chained<T, E, F, B>;
 }
@@ -213,6 +223,7 @@ export interface RequestUpload<T, E, F extends Feature, B extends boolean> {
      * @example
      * const api = http.extend({ use: [progress] });
      * await api.post('/api/upload').body(formData).onUploadProgress(({ percent }) => (bar.value = percent ?? 0));
+     * @see tests/Unit/Request/FluentRequest
      */
     onUploadProgress(listener: ProgressListener): Chained<T, E, F, B>;
 }
@@ -242,6 +253,7 @@ export interface RequestBody<T, E, F extends Feature, B extends boolean> {
      * @example
      * await http.post('/api/users').body({ name: 'Alice' }); // JSON
      * await http.post('/api/avatar').body(formData); // multipart/form-data
+     * @see tests/Unit/Request/FluentRequest
      */
     body(body: Payload): Chained<T, E, F, B>;
 }

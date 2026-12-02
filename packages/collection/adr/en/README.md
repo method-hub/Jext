@@ -4,8 +4,11 @@
 
 Decisions that affect only `@metapraxis/jext-collection`. Repository-wide decisions: [.github/docs/adr](../../../../.github/docs/adr/en/README.md).
 
+<<<<<<< HEAD
+
 | No.                                                    | Decision                                          | Status   |
 | ------------------------------------------------------ | ------------------------------------------------- | -------- |
 | [0001](0001-wrapper-ladder.md)                         | One wrapper ladder per type, immutable values     | accepted |
 | [0002](0002-pipeline-callbacks-receive-the-wrapper.md) | Pipeline callbacks receive the wrapper            | accepted |
+| [0003](0003-array-write-modes.md)                      | Opt-in in-place Array writes on a private copy    | accepted |
 | [0004](0004-shared-pipeline-methods.md)                | Pipeline methods live once in the shared Pipeline | accepted |

@@ -20,6 +20,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 2, 3]).toString(); // '1, 2, 3'
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toString(separator: string = ', '): string {
         return this.value.join(separator);
@@ -32,6 +34,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 'a']).toJson(); // '[1,"a"]'
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toJson(): string {
         return JSON.stringify(this.value);
@@ -49,6 +53,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 2]).toXML(); // '<items><item>1</item><item>2</item></items>'
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toXML(root: string = 'items', item: string = 'item'): string {
         return toXml(root, this.value, item);
@@ -61,6 +67,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection(['a', 'b']).toObject().get(); // { 0: 'a', 1: 'b' }
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toObject(): ObjectExtensions<Record<number, T>> {
         return new ObjectExtensions<Record<number, T>>({ ...this.value });
@@ -73,6 +81,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 1, 2]).toSet().get(); // Set { 1, 2 }
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toSet(): SetExtensions<T> {
         return new SetExtensions<T>(new Set(this.value));

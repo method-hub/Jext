@@ -13,6 +13,7 @@ import StreamInit from '@Http/Request/StreamInit';
  * for `application/x-ndjson` unless its headers set `Accept`.
  *
  * @template T - The type of one line.
+ * @see tests/Unit/Request/NdjsonStream
  */
 export default class NdjsonStream<T = unknown> implements NdjsonRequest<T> {
     private readonly feed: Pick<Feed, 'read'>;
@@ -57,6 +58,7 @@ export default class NdjsonStream<T = unknown> implements NdjsonRequest<T> {
      * throws an `HttpError` with status `0` from the first `next()`.
      *
      * @returns The iterator of the values of one connection.
+     * @see tests/Unit/Request/NdjsonStream
      */
     public [Symbol.asyncIterator](): AsyncIterator<T> {
         let init: RequestInit;
@@ -67,7 +69,10 @@ export default class NdjsonStream<T = unknown> implements NdjsonRequest<T> {
             return StreamInit.failed<T>(cause);
         }
 
-        return this.feed.read<T>(StreamInit.target(this.url, this.options), init)[Symbol.asyncIterator]();
+        const url = StreamInit.target(this.url, this.options);
+        const values = this.feed.read<T>(url, init);
+
+        return values[Symbol.asyncIterator]();
     }
 
     /**

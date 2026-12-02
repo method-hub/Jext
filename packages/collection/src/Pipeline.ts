@@ -69,7 +69,9 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      * @returns The same wrapper instance.
      *
      * @example
-     * collection([1, 2]).tap(console.info).map((item) => item * 2);
+     * collection([1, 2]).tap(console.info).map((item) => item * 2).get(); // logs [1, 2], returns [2, 4]
+     *
+     * @see tests/Unit/Pipeline/tap
      */
     public tap(logger: (value: T) => void = console.log): this {
         logger(this.value);
@@ -85,7 +87,9 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      * @returns The result of `callback` when the condition holds, otherwise the same wrapper.
      *
      * @example
-     * collection([3, 1, 2]).when(isSorted, (self) => self.map((item) => item * 2)).get();
+     * collection([1, 2]).when((array) => array.length > 1, (self) => self.map((item) => item * 2)).get(); // [2, 4]
+     *
+     * @see tests/Unit/Pipeline/when
      */
     public when(condition: Condition<T>, callback: Step<W>): W {
         return this.holds(condition) ? callback(this.self()) : this.self();
@@ -101,7 +105,9 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      * @returns The result of `callback` when the condition does not hold, otherwise the same wrapper.
      *
      * @example
-     * collection(users).unless((list) => list.length > 0, () => collection(defaults)).get();
+     * collection<string>([]).unless((list) => list.length > 0, () => collection(['guest'])).get(); // ['guest']
+     *
+     * @see tests/Unit/Pipeline/unless
      */
     public unless(condition: Condition<T>, callback: Step<W>): W {
         return this.holds(condition) ? this.self() : callback(this.self());
@@ -119,6 +125,8 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      *
      * @example
      * collection(5).alt((n) => n > 0, (self) => self.clamp(0, 3), (self) => self.clamp(-3, 0)).get(); // 3
+     *
+     * @see tests/Unit/Pipeline/alt
      */
     public alt(condition: Condition<T>, left: Step<W>, right: Step<W>): W {
         return this.holds(condition) ? left(this.self()) : right(this.self());
@@ -136,6 +144,8 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      *
      * @example
      * collection(150).cond([[(n) => n > 100, (self) => self.clamp(0, 100)]]).get(); // 100
+     *
+     * @see tests/Unit/Pipeline/cond
      */
     public cond(cases: ReadonlyArray<Case<T, W>>, otherwise: Step<W> = (self) => self): W {
         const match = cases.find(([condition]) => this.holds(condition));

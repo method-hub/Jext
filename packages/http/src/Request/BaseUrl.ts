@@ -15,6 +15,7 @@ export default class BaseUrl {
      * @param base - The `baseUrl` of the client, `undefined` when it has none.
      * @param url - The URL of the request.
      * @returns The URL to send.
+     * @see tests/Unit/Request/BaseUrl
      */
     public static resolve(base: string | undefined, url: string): string {
         if (!base || ABSOLUTE.test(url)) {

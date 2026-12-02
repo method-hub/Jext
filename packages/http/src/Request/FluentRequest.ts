@@ -34,6 +34,7 @@ interface Target {
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
+ * @see tests/Unit/Request/FluentRequest
  */
 export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> {
     private readonly sender: Sender;
@@ -119,6 +120,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      * @param onFulfilled - Called with the result.
      * @param onRejected - Called if the sender rejects, which `Http` never does.
      * @returns The promise of what the callbacks return.
+     * @see tests/Unit/Request/FluentRequest
      */
     public then<F = Result<T, E>, R = never>(
         onFulfilled?: ((result: Result<T, E>) => F | PromiseLike<F>) | null,

@@ -12,6 +12,7 @@ export default class QueryString {
      * @param url - The URL, maybe with its own parameters and a fragment.
      * @param query - The parameters to add.
      * @returns The URL with the parameters.
+     * @see tests/Unit/Request/QueryString
      */
     public static append(url: string, query: Query): string {
         const search = QueryString.encode(query);

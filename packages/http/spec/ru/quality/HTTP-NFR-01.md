@@ -7,11 +7,12 @@
 Ядро (`@metapraxis/jext-http` без плагинов), минифицированное и сжатое gzip для браузера, меньше ofetch, ky и axios, и
 каждое сравнение проверяет Size-тест ([ADR 0016](../../../../../.github/docs/adr/ru/0016-size-tests.md)).
 
-Замер 2026-12-02 через esbuild (min + gzip 9): ядро 3,93 КБ, ofetch 3,95 КБ, ky 10,69 КБ, axios 21,71 КБ; ядро со
-всеми плагинами 7,23 КБ без `fast-xml-parser`. Запас перед ofetch небольшой: следующий шаг — сжатие приватных имён и
-удаление повторов внутри модулей.
+Замер 2026-12-02 на собранном пакете (`vite build`, приватные имена сокращены, [ADR 0013](../../../adr/ru/0013-private-names.md)),
+через esbuild (min + gzip 9): ядро 3,84 КБ, ofetch 3,95 КБ, ky 10,69 КБ, axios 21,71 КБ; ядро со всеми плагинами
+7,04 КБ без `fast-xml-parser`.
 
 Проверяют:
 
 - [Size: Http.core](../../../tests/Size/Http/Http.core.size.test.ts)
 - [Size: Http.all](../../../tests/Size/Http/Http.all.size.test.ts)
+- [Feature: Dist.plugins](../../../tests/Feature/Dist/Dist.plugins.test.ts): собранный пакет со всеми плагинами работает

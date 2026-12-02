@@ -13,15 +13,15 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 
 ## Size
 
-Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-02: each package bundled for the browser with
-esbuild, minified and gzipped (level 9). CI fails when the core is not smaller than ofetch, ky and axios, or the core
+Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-02: jext as it is published (the built `dist`),
+each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is not smaller than ofetch, ky and axios, or the core
 with every plugin is not smaller than ky and axios.
 
 | Package | min + gzip, KB |
 | --- | --- |
-| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.93** |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.84** |
 | ofetch | 3.95 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.23** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.04** |
 | ky | 10.69 |
 | axios | 21.71 |
 
@@ -29,15 +29,15 @@ What each plugin adds to the core:
 
 | Plugin | + KB |
 | --- | --- |
-| `sse` | 1.32 |
+| `sse` | 1.30 |
 | `progress` | 0.91 |
-| `dedupe` | 0.34 |
+| `dedupe` | 0.33 |
 | `csv` | 0.29 |
-| `binary` | 0.17 |
-| `xml` | 0.14, plus `fast-xml-parser` |
-| `ndjson` | 0.13 |
-| `form` | 0.09 |
-| `html` | 0.08 |
+| `binary` | 0.15 |
+| `xml` | 0.13, plus `fast-xml-parser` |
+| `ndjson` | 0.12 |
+| `form` | 0.08 |
+| `html` | 0.07 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
 bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.

@@ -18,3 +18,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0010](0010-hooks-and-dedupe.md) | Client hooks around every request, `dedupe` shares identical GET and HEAD requests in flight | accepted |
 | [0011](0011-lessons-compare-tools.md) | Lessons compare jext with fetch, XMLHttpRequest, axios, ky and ofetch against a lesson server | accepted |
 | [0012](0012-plugins.md) | A core of JSON and text, everything else in plugins installed with `extend({ use })` | accepted |
+| [0013](0013-private-names.md) | The build shortens private member names, the Size tests measure the built package | accepted |

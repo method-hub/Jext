@@ -1,7 +1,27 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { build as vite } from 'vite';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+
+/** The package: its `vite.config.ts` builds what npm publishes. */
+const root = path.resolve(import.meta.dirname, '../../..');
+
+/**
+ * @summary Builds the package as it is published (`--mode size`: the same code, no declaration files).
+ * @param outDir The folder to write into.
+ */
+async function publish(outDir: string): Promise<void> {
+    await vite({
+        root,
+        configFile: path.join(root, 'vite.config.ts'),
+        mode: 'size',
+        logLevel: 'silent',
+        build: { outDir },
+    });
+}
 
 /**
  * @summary Bundles one entry the way an app does for the browser and measures it.
@@ -11,8 +31,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
  */
 async function measure(entry: string, external: string[] = []): Promise<number> {
     const result = await build({
-        stdin: { contents: entry, resolveDir: path.resolve(import.meta.dirname, '../../..'), loader: 'ts' },
-        tsconfig: path.resolve(import.meta.dirname, '../../../../../tsconfig.json'),
+        stdin: { contents: entry, resolveDir: root },
         bundle: true,
         minify: true,
         format: 'esm',
@@ -36,20 +55,24 @@ const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'f
 
 describe('Http.all should be smaller than the clients with the same features, minified and gzipped', () => {
     const sizes = new Map<string, number>();
+    let dist: string;
 
-    // fast-xml-parser is an optional peer dependency of the xml plugin, not the code of http: it is left out
+    // The built package; fast-xml-parser is an optional peer dependency of the xml plugin, not the code of http: it
+    // is left out
     beforeAll(async () => {
-        const core = await measure("export { http } from '@metapraxis/jext-http';");
-        const all = "export { http } from '@metapraxis/jext-http'; export { all } from '@metapraxis/jext-http/all';";
+        dist = await mkdtemp(path.join(tmpdir(), 'jext-http-size-'));
+        await publish(dist);
+        const core = await measure(`export { http } from '${dist}/index.mjs';`);
+        const all = `export { http } from '${dist}/index.mjs'; export { all } from '${dist}/plugins/all.mjs';`;
 
         sizes.set('http core', core);
         sizes.set('http + all', await measure(all, ['fast-xml-parser']));
 
         for (const name of plugins) {
-            const entry = `export { http } from '@metapraxis/jext-http'; export { ${name} } from '@metapraxis/jext-http/${name}';`;
+            const entry = `export { http } from '${dist}/index.mjs'; export { ${name} } from '${dist}/plugins/${name}.mjs';`;
             sizes.set(`+ ${name}`, (await measure(entry, ['fast-xml-parser'])) - core);
         }
-    });
+    }, 60_000);
 
     it.each(['ky', 'axios'])('when every plugin is installed and compared with %s', async (name) => {
         const entry = competitors[name];
@@ -59,7 +82,8 @@ describe('Http.all should be smaller than the clients with the same features, mi
         expect(sizes.get('http + all')).toBeLessThan(sizes.get(name) as number);
     });
 
-    afterAll(() => {
+    afterAll(async () => {
+        await rm(dist, { recursive: true, force: true });
         console.table([...sizes].map(([name, bytes]) => ({ name, 'min + gzip, KB': +(bytes / 1024).toFixed(2) })));
     });
 });

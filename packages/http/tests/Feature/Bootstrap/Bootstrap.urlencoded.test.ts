@@ -15,6 +15,6 @@ describe('Bootstrap chain should return URLSearchParams', () => {
 
         const { data } = await http.send<URLSearchParams>('https://api.example.com/encoded');
 
-        expect(data.get('name')).toBe('Alice');
+        expect(data?.get('name')).toBe('Alice');
     });
 });

@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
         entry: resolve(__dirname, 'index.ts'),
         name: 'JextCollection',
         formats: umd ? ['umd'] : ['es', 'cjs'],
-        fileName: (format) => ({ es: 'index.mjs', cjs: 'index.cjs' })[format] ?? `index.${format}.js`,
+        fileName: (format) => (format === 'es' ? 'index.mjs' : format === 'cjs' ? 'index.cjs' : `index.${format}.js`),
       },
       // The UMD build runs after the main one and must keep its files
       emptyOutDir: !umd,

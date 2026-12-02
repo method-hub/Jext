@@ -93,7 +93,8 @@ export default class SseParser implements Decoder<AsyncIterable<ServerEvent>> {
             const breaks = done ? /\r\n|\r|\n/ : /\r\n|\r(?!$)|\n/;
             const lines = (buffer + decoder.decode(chunk.value, { stream: !done })).split(breaks);
 
-            buffer = lines.pop();
+            // split() always returns at least one element: the unfinished last line
+            buffer = lines.pop() ?? '';
             yield* lines;
         }
     }

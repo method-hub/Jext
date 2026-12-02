@@ -15,6 +15,6 @@ describe('Bootstrap chain should return FormData', () => {
 
         const { data } = await http.send<FormData>('https://api.example.com/multipart');
 
-        expect(data.get('name')).toBe('Alice');
+        expect(data?.get('name')).toBe('Alice');
     });
 });

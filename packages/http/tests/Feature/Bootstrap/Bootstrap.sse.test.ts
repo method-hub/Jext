@@ -16,7 +16,7 @@ describe('Bootstrap chain should return an async iterable of events', () => {
 
         const { data: events } = await http.send<AsyncIterable<ServerEvent>>('https://api.example.com/events');
         const received: ServerEvent[] = [];
-        for await (const event of events) {
+        for await (const event of events ?? []) {
             received.push(event);
         }
 

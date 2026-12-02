@@ -36,6 +36,6 @@ describe('Http.send should return a Blob from a local server', () => {
         const { data } = await http.send<Blob>(url);
 
         expect(data).toBeInstanceOf(Blob);
-        expect(await data.text()).toBe(body.toString());
+        expect(await data?.text()).toBe(body.toString());
     });
 });

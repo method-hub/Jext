@@ -30,7 +30,7 @@ describe('Http.send should return a PDF Blob with the original bytes from a loca
 
         const { data } = await http.send<Blob>(url);
 
-        expect(data.type).toBe('application/pdf');
-        expect(Buffer.from(await data.arrayBuffer())).toEqual(body);
+        expect(data?.type).toBe('application/pdf');
+        expect(Buffer.from(await (data ?? new Blob()).arrayBuffer())).toEqual(body);
     });
 });

@@ -32,7 +32,7 @@ describe('Http.send should return a Document from a local server', () => {
 
         const { data } = await http.send<Document>(url);
 
-        expect(data.querySelector('h1')?.textContent).toBe('Hello');
-        expect(data.querySelectorAll('li')).toHaveLength(2);
+        expect(data?.querySelector('h1')?.textContent).toBe('Hello');
+        expect(data?.querySelectorAll('li')).toHaveLength(2);
     });
 });

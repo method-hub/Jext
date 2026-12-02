@@ -16,6 +16,6 @@ describe('Bootstrap chain should return an image as a Blob', () => {
         const { data } = await http.send<Blob>('https://api.example.com/logo.png');
 
         expect(data).toBeInstanceOf(Blob);
-        expect(data.type).toBe('image/png');
+        expect(data?.type).toBe('image/png');
     });
 });

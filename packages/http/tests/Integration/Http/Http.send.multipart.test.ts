@@ -31,7 +31,7 @@ describe('Http.send should return FormData from a local server', () => {
         const { data } = await http.send<FormData>(url);
 
         expect(data).toBeInstanceOf(FormData);
-        expect(data.get('name')).toBe('Alice');
-        expect(data.get('age')).toBe('30');
+        expect(data?.get('name')).toBe('Alice');
+        expect(data?.get('age')).toBe('30');
     });
 });

@@ -88,7 +88,8 @@ The paths in `compilerOptions.paths` start with `./` and are relative to the roo
 The root `tsconfig.json` also sets `"types": ["node"]`, because TypeScript 6 no longer loads every `@types/*`
 package by itself: without it `node:http`, `Buffer` and `__dirname` in tests and lessons have no types, and the
 type-aware ESLint rules report every use of them. `allowJs` is off: `packages/` holds TypeScript only, and ESLint
-reports any `.js`, `.mjs` or `.cjs` file there. Configs and scripts outside `packages/` may stay JavaScript.
+reports any `.js`, `.mjs` or `.cjs` file there. Configs and scripts outside `packages/` may stay JavaScript. `strict` is
+on for everything in `packages/`: sources, tests, lessons and configs.
 
 Two more mappings are not aliases of the source: `@metapraxis/jext-http` → `packages/http/index.ts` and `@metapraxis/jext-collection` →
 `packages/collection/index.ts`. They point a package name at its entry file, so the code that imports a package by
@@ -378,4 +379,3 @@ These are existing issues in the code, not in the tooling. They are listed so no
 hide them.
 
 - `collection()` returns `undefined` for booleans, `null`, bigint and other unhandled types.
-- `tsconfig.json` has `strict: false`.

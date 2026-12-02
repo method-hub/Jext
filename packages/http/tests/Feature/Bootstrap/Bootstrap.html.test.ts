@@ -19,6 +19,6 @@ describe('Bootstrap chain should return a Document', () => {
 
         const { data } = await http.send<Document>('https://api.example.com/page');
 
-        expect(data.querySelector('p')?.textContent).toBe('Hello');
+        expect(data?.querySelector('p')?.textContent).toBe('Hello');
     });
 });

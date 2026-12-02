@@ -294,10 +294,12 @@ export default class Http implements Sender, Streamer {
 
         try {
             response = await this.open(stream.url, { ...init, headers: reconnection.headers(init.headers), signal });
-            const events: Iterable<ServerEvent> | AsyncIterable<ServerEvent> =
-                response === null ? [] : await new SseParser().wrap(response);
 
-            for await (const event of events) {
+            if (response === null) {
+                return false; // 204: the server has no events for this stream and asks not to reconnect
+            }
+
+            for await (const event of await new SseParser().wrap(response)) {
                 reconnection.seen(event);
                 yield Http.event<T>(event, stream.json, response);
             }

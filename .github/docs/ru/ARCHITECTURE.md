@@ -87,7 +87,7 @@ TypeScript 6 объявил его устаревшим, а TypeScript 7 его 
 `@types/*` сам: без этого у `node:http`, `Buffer` и `__dirname` в тестах и уроках нет типов, и правила ESLint,
 которые смотрят на типы, ругаются на каждое их использование. `allowJs` выключен: в `packages/` только TypeScript, и
 ESLint сообщает об ошибке на любой файл `.js`, `.mjs` или `.cjs` там. Конфиги и скрипты вне `packages/` могут
-оставаться на JavaScript.
+оставаться на JavaScript. `strict` включён для всего в `packages/`: исходников, тестов, уроков и конфигов.
 
 Ещё два соответствия не являются алиасами исходников: `@metapraxis/jext-http` → `packages/http/index.ts` и
 `@metapraxis/jext-collection` → `packages/collection/index.ts`. Они ведут имя пакета к его входному файлу, поэтому код, который
@@ -380,4 +380,3 @@ GitHub Pages; `DOCS_BASE` его переопределяет. Пакет поп
 Это проблемы в коде, а не в инструментах. Они перечислены, чтобы никто не «чинил» инструменты, пряча их.
 
 - `collection()` возвращает `undefined` для boolean, `null`, bigint и других необработанных типов.
-- В `tsconfig.json` стоит `strict: false`.

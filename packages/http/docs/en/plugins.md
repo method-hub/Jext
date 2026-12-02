@@ -25,20 +25,20 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-02). The core is 3.84 KB, the core with every plugin 7.04 KB.
+(measured on 2026-12-02). The core is 3.87 KB, the core with every plugin 7.41 KB.
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
-| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1.30 |
+| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1.34 |
 | `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` and the options of the same name | — (a transport) | 0.91 |
 | `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` and `dedupe: true` | — (a sharing) | 0.33 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.29 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
-| `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.13 + `fast-xml-parser` |
-| `ndjson` | `@metapraxis/jext-http/ndjson` | NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.12 |
+| `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
+| `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.79 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.08 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
-| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 3.20 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 3.54 |
 
 The core keeps `EmptyParser` (rank 0), `JsonParser` (10) and `TextParser` (120). `fast-xml-parser` is an optional
 peer dependency: an app that imports the xml plugin installs it. The UMD file (`index.umd.js`, for a `<script>`

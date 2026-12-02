@@ -5,6 +5,6 @@
     "declarationDir": "dist/types",
     "paths": {}
   },
-  "include": ["index.ts"],
+  "include": ["index.ts", "plugins"],
   "exclude": ["node_modules", "dist"]
 }

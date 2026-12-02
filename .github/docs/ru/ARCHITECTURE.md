@@ -30,7 +30,7 @@
 ├── packages/                 # npm workspaces
 │   ├── collection/           # @metapraxis/jext-collection (активный)
 │   ├── http/                 # @metapraxis/jext-http (активный)
-│   └── jext/                 # @metapraxis/jext, агрегатор: index.ts реэкспортирует пакеты
+│   └── jext/                 # @metapraxis/jext, агрегатор: index.ts реэкспортирует пакеты, plugins/ плагины http
 ├── website/                  # сайт документации, собранный из пакетов (см. ниже)
 ├── tests/                    # только межпакетные тесты
 │   ├── Feature/              # пакеты вместе
@@ -278,7 +278,7 @@ flowchart LR
 - Браузер без сборщика подключает `index.umd.js` с unpkg или jsdelivr тегом `<script>`. Там ничего не установлено, а
   UMD сам загрузить зависимость не умеет, поэтому этот файл содержит всё: http несёт `fast-xml-parser`, а агрегатор —
   оба пакета, собранные из исходников. Один `<script>` с `@metapraxis/jext/dist/index.umd.js` даёт глобальный `Jext`
-  (`Jext.collection(...)`, `Jext.http.get(...)`).
+  (`Jext.collection(...)`, `Jext.http.get(...)` и все плагины http: `Jext.http.extend({ use: Jext.all })`).
 
 UMD-проход сохраняет файлы первого (`emptyOutDir: false`) и типы не пишет.
 
@@ -300,8 +300,13 @@ UMD-проход сохраняет файлы первого (`emptyOutDir: fal
   peer-зависимость его плагина xml)
   ([ADR 0004](../adr/ru/0004-no-runtime-dependencies.md)), оба пакета в jext; `index.umd.js` содержит их внутри.
   tsconfig агрегатора очищает `paths`, так что его типы указывают на опубликованные пакеты, а не на их исходники;
-  поэтому он собирается последним. Его UMD-проход, наоборот, ведёт имена пакетов и алиасы `@Http/*` / `@Collection/*`
-  к исходникам.
+  поэтому он собирается последним. Его UMD-проход, наоборот, ведёт имена пакетов, подпути плагинов и алиасы
+  `@Http/*` / `@Collection/*` к исходникам.
+- Агрегатор реэкспортирует плагины http под своим именем: `plugins/<name>.ts` — одна строка,
+  `export { csv } from '@metapraxis/jext-http/csv'`, она собирается в `dist/plugins/<name>.mjs`/`.cjs` и
+  экспортируется как `@metapraxis/jext/<name>`. Плагин остаётся внешним, поэтому приложение, которое импортирует и
+  `@metapraxis/jext/csv`, и `@metapraxis/jext-http/csv`, получает один и тот же объект один раз. `umd.ts` — вход его
+  UMD-файла, как в http.
 
 ## Что запускается автоматически
 

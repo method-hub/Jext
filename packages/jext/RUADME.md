@@ -17,7 +17,20 @@ const user = await http.send<{ id: number; tags: string[] }>('/api/user');
 const tags = collection(user.tags);
 ```
 
+Плагины http берутся из того же пакета: `@metapraxis/jext/<name>` — это `@metapraxis/jext-http/<name>` (`sse`,
+`progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`, `all`). Приложение, которое импортирует плагин
+xml, ставит `fast-xml-parser`, необязательную peer-зависимость.
+
+```ts
+import { http } from '@metapraxis/jext';
+import { csv } from '@metapraxis/jext/csv';
+
+const api = http.extend({ use: [csv] });
+const { data: rows } = await api.get<string[][]>('/report.csv');
+```
+
 Браузер без сборщика подключает UMD-сборку `dist/index.umd.js` одним тегом `<script>` (unpkg, jsdelivr). В ней оба
-пакета, она даёт глобальный `Jext`: `Jext.collection(...)`, `Jext.http.get(...)`.
+пакета и все плагины http вместе с `fast-xml-parser`, она даёт глобальный `Jext`: `Jext.collection(...)`,
+`Jext.http.get(...)`, `Jext.http.extend({ use: Jext.all })`.
 
 Лицензия: MIT.

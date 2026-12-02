@@ -10,8 +10,8 @@ import type { Outgoing } from '@Http/Contract/Hooks';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { Plugin } from '@Http/Contract/Plugin';
 import type { Sharing } from '@Http/Contract/Sharing';
-import type { StreamOptions } from '@Http/Contract/StreamOptions';
-import type { StreamRequest } from '@Http/Contract/StreamRequest';
+import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
+import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import HttpError from '@Http/Error/HttpError';
 import ValidationError from '@Http/Error/ValidationError';
 import Kit from '@Http/Root/Kit';
@@ -26,8 +26,8 @@ import HookRunner from '@Http/Delivery/HookRunner';
  *
  * @description Decodes a response with the `Kit` it is built from: the decoders of the core, chosen by the
  * Content-Type and Content-Disposition headers, and those of the installed plugins. Asks the kit for what plugins
- * add: the transport of a request with progress listeners, the sharing of identical requests, the stream of server
- * events. Nothing is thrown: every outcome is returned as `{ data, error }`. Its public type is `Http` of
+ * add: the transport of a request with progress listeners, the sharing of identical requests, the streams of server
+ * events and of NDJSON. Nothing is thrown: every outcome is returned as `{ data, error }`. Its public type is `Http` of
  * `Contract/Client.ts`, which shows only the methods of the installed plugins.
  *
  * @example
@@ -63,6 +63,11 @@ export default class Http implements Sender, Kernel {
     /** @inheritDoc */
     public sse(url: string | URL, options: StreamOptions = {}): StreamRequest {
         return this.kit.open(this, String(url), options);
+    }
+
+    /** @inheritDoc */
+    public ndjson<T = unknown>(url: string | URL, options: NdjsonOptions = {}): NdjsonRequest<T> {
+        return this.kit.feed(this, String(url), options) as NdjsonRequest<T>;
     }
 
     /** @inheritDoc */

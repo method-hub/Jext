@@ -5,8 +5,8 @@ import type { Core, Feature } from '@Http/Contract/Feature';
 import type { Installs, Plugin } from '@Http/Contract/Plugin';
 import type { Result } from '@Http/Contract/Result';
 import type { SendOptions } from '@Http/Contract/SendOptions';
-import type { StreamOptions } from '@Http/Contract/StreamOptions';
-import type { StreamRequest } from '@Http/Contract/StreamRequest';
+import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
+import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 
 /**
  * @summary The settings of `extend()`: the shared settings and the plugins to install.
@@ -183,6 +183,35 @@ export interface Streaming {
 }
 
 /**
+ * @summary The method the ndjson plugin adds to a client.
+ *
+ * @example
+ * for await (const log of http.extend({ use: [ndjson] }).ndjson<Log>('/api/logs')) table.add(log);
+ */
+export interface Feeding {
+    /**
+     * @summary Prepares a stream of NDJSON values: every line of the response, parsed as JSON, as soon as it arrives;
+     * `for await` opens it.
+     *
+     * @description For a long export, a log tail or the output of a model that the server writes line by line. The
+     * stream goes through `fetch`, so it can be a POST with a body and carry any header. `baseUrl`, `headers` and
+     * `hooks` of the client apply, `timeout`, `retry` and `dedupe` do not, and a dropped connection is not opened
+     * again. To read the whole response as one array, use `.as('ndjson')` on a request. The method exists once the
+     * ndjson plugin is installed.
+     *
+     * @template T - The type of one line.
+     * @param url - The URL of the stream.
+     * @param options - The same settings as the chain methods of the stream.
+     * @returns A stream that opens a connection on `for await`.
+     *
+     * @example
+     * const api = http.extend({ use: [ndjson] });
+     * for await (const row of api.ndjson<Row>('/api/export').body({ from: '2026-01-01' })) rows.push(row);
+     */
+    ndjson<T = unknown>(url: string | URL, options?: NdjsonOptions): NdjsonRequest<T>;
+}
+
+/**
  * @summary An HTTP client with the methods of its plugins: `http` is `Http`, the core without plugins.
  *
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
@@ -190,4 +219,6 @@ export interface Streaming {
  * @example
  * const api: Http<'json' | 'text' | 'sse'> = http.extend({ use: [sse] });
  */
-export type Http<F extends Feature = Core> = Client<F> & ('sse' extends F ? Streaming : unknown);
+export type Http<F extends Feature = Core> = Client<F> &
+    ('sse' extends F ? Streaming : unknown) &
+    ('ndjson' extends F ? Feeding : unknown);

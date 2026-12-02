@@ -13,7 +13,7 @@ with no runtime dependencies unless an ADR allows one.
 | --------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
 | `packages/collection` | active     | `collection(value)` wraps a value into a typed chainable object (Array, String, Number, Object, Set, Map) |
 | `packages/http`       | active     | HTTP client: `http.send(url)` fetches and parses the response by Content-Type                   |
-| `packages/jext`       | active     | Aggregator: `index.ts` re-exports `collection` and everything `http` exports                   |
+| `packages/jext`       | active     | Aggregator: `index.ts` re-exports `collection` and everything `http` exports; `plugins/` re-exports the http plugins as `@metapraxis/jext/<name>` |
 | `website`             | tooling    | Documentation site (VitePress + TypeDoc) built from the packages; not published to npm         |
 
 Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008).

@@ -3,8 +3,8 @@ import type { Format } from '@Http/Contract/Format';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { ProgressOptions } from '@Http/Contract/Progress';
 import type { Sharing } from '@Http/Contract/Sharing';
-import type { StreamOptions } from '@Http/Contract/StreamOptions';
-import type { StreamRequest } from '@Http/Contract/StreamRequest';
+import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
+import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Transport } from '@Http/Contract/Transport';
 import HttpError from '@Http/Error/HttpError';
 import EmptyParser from '@Http/Parsers/EmptyParser';
@@ -19,7 +19,7 @@ const direct: Transport = { send: (url, init) => fetch(url, init) };
  *
  * @description Builds the chain that detects the format by Content-Type, ordered by the rank of each decoder, and
  * the `Picker` of `.as()`. Asks the plugins for what the core leaves out: the transport of a request with progress
- * listeners, the sharing of identical requests, the stream of server events. A part that no installed plugin adds
+ * listeners, the sharing of identical requests, the streams of server events and of NDJSON. A part that no installed plugin adds
  * is an `HttpError` that names it.
  */
 export default class Kit {
@@ -95,13 +95,7 @@ export default class Kit {
             return direct;
         }
 
-        const pick = this.extensions.find((extension) => extension.transport)?.transport;
-
-        if (!pick) {
-            throw Kit.missing('progress');
-        }
-
-        return pick(url, options);
+        return this.part('transport', 'progress')(url, options);
     }
 
     /**
@@ -123,19 +117,45 @@ export default class Kit {
      * @throws {HttpError} When the sse plugin is not installed.
      */
     public open(kernel: Kernel, url: string, options: StreamOptions): StreamRequest {
-        const open = this.extensions.find((extension) => extension.open)?.open;
+        return this.part('open', 'sse')(kernel, url, options);
+    }
 
-        if (!open) {
-            throw Kit.missing('sse');
+    /**
+     * @summary Opens a stream of NDJSON values through the client.
+     *
+     * @param kernel - The client.
+     * @param url - The URL of the stream.
+     * @param options - The settings of the stream.
+     * @returns The stream.
+     * @throws {HttpError} When the ndjson plugin is not installed.
+     */
+    public feed(kernel: Kernel, url: string, options: NdjsonOptions): NdjsonRequest {
+        return this.part('feed', 'ndjson')(kernel, url, options);
+    }
+
+    /**
+     * @summary The part of the first installed plugin that adds it: the transport, the stream of server events or
+     * the stream of NDJSON.
+     *
+     * @param key - The part.
+     * @param feature - The feature the part gives, for the error.
+     * @returns The part.
+     * @throws {HttpError} When no installed plugin adds the part.
+     */
+    private part<K extends 'transport' | 'open' | 'feed'>(key: K, feature: string): NonNullable<Extension[K]> {
+        const part = this.extensions.find((extension) => extension[key])?.[key];
+
+        if (!part) {
+            throw Kit.missing(feature);
         }
 
-        return open(kernel, url, options);
+        return part;
     }
 
     /**
      * @summary The error of a feature that no installed plugin adds.
      *
-     * @param feature - The feature: a format of `.as()`, `progress`, `dedupe` or `sse`.
+     * @param feature - The feature: a format of `.as()`, `progress`, `dedupe`, `sse` or `ndjson`.
      * @returns The error.
      */
     public static missing(feature: string): HttpError {

@@ -12,5 +12,5 @@
 | [HTTP-STR-04](HTTP-STR-04.md) | Данные события и `.json()` | `MUST` | `сделано` |
 | [HTTP-STR-05](HTTP-STR-05.md) | Ошибки потока бросаются | `MUST` | `сделано` |
 | [HTTP-STR-06](HTTP-STR-06.md) | Настройки клиента действуют на поток | `MUST` | `сделано` |
-| [HTTP-STR-07](HTTP-STR-07.md) | Поток NDJSON | `MUST` | `в плане` |
+| [HTTP-STR-07](HTTP-STR-07.md) | Поток NDJSON | `MUST` | `сделано` |
 | [HTTP-STR-08](HTTP-STR-08.md) | SSE — плагин | `MUST` | `сделано` |

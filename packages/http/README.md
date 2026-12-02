@@ -45,7 +45,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `csv` | `text/csv` and `text/tab-separated-values` as `string[][]`, `.as('csv')` |
 | `xml` | XML as an object through `fast-xml-parser` (an optional peer dependency: install it), `.as('xml')` |
 | `html` | `text/html` as a `Document`, `.as('html')` |
-| `ndjson` | `application/x-ndjson` and JSON Lines as an array, `.as('ndjson')` |
+| `ndjson` | `http.ndjson()`: the lines of NDJSON while they arrive; `application/x-ndjson` and JSON Lines as an array, `.as('ndjson')` |
 | `form` | `multipart/form-data` as `FormData`, `application/x-www-form-urlencoded` as `URLSearchParams` |
 | `binary` | files and media as `Blob`, `application/octet-stream` as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` |
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
@@ -91,6 +91,15 @@ for await (const { data } of chat) {
 for await (const event of http.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID on reconnect
 ```
 
+NDJSON read line by line while the server writes it: a log tail, a long export, the output of a model (`ndjson`
+plugin):
+
+```ts
+const api = base.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // each line, parsed, as soon as it arrives
+```
+
 Hooks around every request of a client, and one network request for identical requests sent at the same moment
 (`dedupe` plugin):
 
@@ -107,8 +116,8 @@ await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 
 ## Size
 
-The core is 3.84 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (21.71); with every plugin it is
-7.04 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+The core is 3.87 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (21.71); with every plugin it is
+7.41 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 ## Read more
 

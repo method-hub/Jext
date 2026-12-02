@@ -5,9 +5,7 @@ import type { ServerEvent } from '@Http/Contract/ServerEvent';
 import type { Payload } from '@Http/Contract/Payload';
 import type { Query } from '@Http/Contract/Query';
 import type { Reconnect } from '@Http/Contract/Reconnect';
-import HttpError from '@Http/Error/HttpError';
-import Encoder from '@Http/Request/Encoder';
-import QueryString from '@Http/Request/QueryString';
+import StreamInit from '@Http/Request/StreamInit';
 
 /**
  * @summary The stream object returned by `http.sse()`: an async iterable of server events.
@@ -36,11 +34,7 @@ export default class EventStream<T = string> implements StreamRequest<T> {
 
     /** @inheritDoc */
     public headers(headers: HeadersInit): EventStream<T> {
-        const merged = new Headers(this.options.headers);
-
-        new Headers(headers).forEach((value, name) => merged.set(name, value));
-
-        return this.with({ headers: merged });
+        return this.with({ headers: StreamInit.headers(this.options.headers, headers) });
     }
 
     /** @inheritDoc */
@@ -80,14 +74,15 @@ export default class EventStream<T = string> implements StreamRequest<T> {
         let init: RequestInit;
 
         try {
-            init = this.init();
+            init = StreamInit.init(this.options, 'text/event-stream');
         } catch (cause: unknown) {
-            return EventStream.failed<T>(cause);
+            return StreamInit.failed<ServerEvent<T>>(cause);
         }
 
         const { reconnect, json } = this.options;
+        const url = StreamInit.target(this.url, this.options);
 
-        return this.streamer.stream<T>(this.target(), init, { reconnect, json })[Symbol.asyncIterator]();
+        return this.streamer.stream<T>(url, init, { reconnect, json })[Symbol.asyncIterator]();
     }
 
     /**
@@ -98,53 +93,5 @@ export default class EventStream<T = string> implements StreamRequest<T> {
      */
     private with<U = T>(options: StreamOptions): EventStream<U> {
         return new EventStream<U>(this.streamer, this.url, { ...this.options, ...options });
-    }
-
-    /**
-     * @summary Appends the query parameters to the URL.
-     *
-     * @returns The URL to open.
-     */
-    private target(): string {
-        return this.options.query ? QueryString.append(this.url, this.options.query) : this.url;
-    }
-
-    /**
-     * @summary Builds the `RequestInit`: method, headers with `Accept: text/event-stream`, the encoded body, signal.
-     *
-     * @returns The settings for `fetch`.
-     * @throws {TypeError} When a GET stream has a body.
-     */
-    private init(): RequestInit {
-        const { options } = this;
-        const headers = new Headers(options.headers);
-        const { body, contentType } = Encoder.encode(options.body ?? null);
-        const method = options.method ?? (body === null ? 'GET' : 'POST');
-
-        if (method === 'GET' && body !== null) {
-            throw new TypeError('A GET stream cannot have a body');
-        }
-
-        if (contentType && !headers.has('Content-Type')) {
-            headers.set('Content-Type', contentType);
-        }
-
-        if (!headers.has('Accept')) {
-            headers.set('Accept', 'text/event-stream');
-        }
-
-        return { method, headers, body, signal: options.signal ?? null };
-    }
-
-    /**
-     * @summary An iterator whose first `next()` rejects with an `HttpError` with status `0`.
-     *
-     * @param cause - Why the stream could not be built.
-     * @returns The failing iterator.
-     */
-    private static failed<U>(cause: unknown): AsyncIterator<ServerEvent<U>> {
-        const error = new HttpError('The request could not be built', { status: 0, response: null, data: null, cause });
-
-        return { next: () => Promise.reject(error) };
     }
 }

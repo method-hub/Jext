@@ -170,6 +170,29 @@ function events(response: ServerResponse, list: { id?: string; data: string }[],
     }
 }
 
+/**
+ * @summary Writes NDJSON lines one by one with a pause between them, like a log that the server writes while it runs.
+ *
+ * @param response - The response to write.
+ * @param list - The values, one per line.
+ */
+function lines(response: ServerResponse, list: unknown[]): void {
+    response.writeHead(200, { ...CORS, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' });
+    const rest = [...list];
+    const next = (): void => {
+        if (rest.length === 0) {
+            response.end();
+
+            return;
+        }
+
+        response.write(`${JSON.stringify(rest.shift())}\n`);
+        setTimeout(next, 10);
+    };
+
+    next();
+}
+
 /** The routes of the lesson server. */
 const routes: Route[] = [
     {
@@ -260,6 +283,7 @@ const routes: Route[] = [
     ...reliability(),
     ...transfers(),
     ...streams(),
+    ...feeds(),
     {
         method: 'GET',
         path: /^\/slow$/u,
@@ -411,7 +435,7 @@ function ticker({ request, response }: Exchange): void {
 }
 
 /**
- * @summary The routes of the stream lessons (8x): Server-Sent Events that end, drop and resume, or answer a POST.
+ * @summary The routes of the Server-Sent Events lessons (80–82): events that end, drop and resume, or answer a POST.
  *
  * @returns The routes.
  */
@@ -439,6 +463,26 @@ function streams(): Route[] {
                     words.map((text) => ({ data: JSON.stringify({ text }) }))
                 );
             },
+        },
+    ];
+}
+
+/**
+ * @summary The routes of the NDJSON stream lesson (83): a build log written line by line.
+ *
+ * @returns The routes.
+ */
+function feeds(): Route[] {
+    return [
+        {
+            method: 'GET',
+            path: /^\/logs$/u,
+            handle: ({ response }) =>
+                lines(response, [
+                    { level: 'info', message: 'build started' },
+                    { level: 'warn', message: 'cache is cold' },
+                    { level: 'info', message: 'build finished' },
+                ]),
         },
     ];
 }

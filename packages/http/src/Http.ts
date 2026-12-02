@@ -120,7 +120,7 @@ export default class Http implements Sender, Kernel {
 
             const failure = { status: 0, response: null, data: null, cause };
 
-            return { data: null, error: new HttpError<E>(Http.unanswered(cause, timeout), failure) };
+            return { data: null, error: new HttpError<E>(Http.unanswered(cause, timeout, init.signal), failure) };
         }
 
         if (!response.ok) {
@@ -245,14 +245,22 @@ export default class Http implements Sender, Kernel {
     /**
      * @summary The message of the error for a request that got no response.
      *
+     * @description The number of milliseconds is named only when the timeout of an attempt ended it: a signal of the
+     * caller made with `AbortSignal.timeout()` times out too, but its time is not known here.
      * @param cause - What the transport rejected with.
-     * @param timeout - The timeout of one attempt in ms.
+     * @param timeout - The timeout of one attempt in ms, `0` when there is none.
+     * @param signal - The signal of the caller.
      * @returns The message.
+     * @see tests/Feature/Http
      */
-    private static unanswered(cause: unknown, timeout: number): string {
-        return RetryPolicy.errorName(cause) === 'TimeoutError'
-            ? `The request timed out after ${timeout} ms`
-            : 'The request got no response';
+    private static unanswered(cause: unknown, timeout: number, signal: AbortSignal | null | undefined): string {
+        if (RetryPolicy.errorName(cause) !== 'TimeoutError') {
+            return 'The request got no response';
+        }
+
+        const attempt = timeout > 0 && !signal?.aborted;
+
+        return attempt ? `The request timed out after ${timeout} ms` : 'The request timed out';
     }
 
     /**

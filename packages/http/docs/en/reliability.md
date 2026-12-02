@@ -152,6 +152,10 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 - The caller's `.signal()` still works: it stops the current attempt and the wait before the next one, and the
   result is an `HttpError` with an `AbortError` in `cause`.
 - Without a timeout (`0` or none) `init` reaches `fetch` unchanged.
+- **A timeout for the whole request**, retries and waits included, is a signal of the caller:
+  `.timeout(5000).retry(3).signal(AbortSignal.timeout(30_000))`. When it fires, the message is
+  `The request timed out` without a number: `Http.unanswered()` names the milliseconds only when the timeout of an
+  attempt ended the request, and it knows that because the signal of the caller is not aborted.
 
 ## What the caller gets
 
@@ -161,6 +165,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | every attempt got 503 | `null` | `503` | `503 Service Unavailable` | — (`error.data` is the body of the last 503) |
 | every attempt got a network error | `null` | `0` | `The request got no response` | the last `TypeError` |
 | an attempt timed out | `null` | `0` | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
+| the caller's `AbortSignal.timeout()` fired | `null` | `0` | `The request timed out` | `DOMException` `TimeoutError` |
 | the caller aborted, during an attempt or a wait | `null` | `0` | `The request got no response` | `DOMException` `AbortError` |
 | a POST got 503 | `null` | `503` | `503 Service Unavailable` | — (sent once) |
 

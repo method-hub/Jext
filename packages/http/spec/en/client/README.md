@@ -12,3 +12,4 @@ Settings shared by every request of a client made with `http.extend()`.
 | [HTTP-CLI-04](HTTP-CLI-04.md) | Extending an extended client | `MUST` | `done` |
 | [HTTP-CLI-05](HTTP-CLI-05.md) | Hooks | `MUST` | `done` |
 | [HTTP-CLI-06](HTTP-CLI-06.md) | Plugins through `use` | `MUST` | `done` |
+| [HTTP-CLI-07](HTTP-CLI-07.md) | Your own `fetch` | `SHOULD` | `done` |

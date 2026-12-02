@@ -21,7 +21,7 @@ describe('Http.send should decode the body with the chosen format', () => {
 
         const result = await http.send<{ id: number }>('https://api.example.com/users/1', {}, { format: 'json' });
 
-        expect(result).toEqual({ data: { id: 1 }, error: null });
+        expect(result).toEqual({ data: { id: 1 }, error: null, response: expect.any(Response) as Response });
     });
 
     afterEach(() => vi.restoreAllMocks());

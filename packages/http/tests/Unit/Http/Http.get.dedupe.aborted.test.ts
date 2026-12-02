@@ -26,7 +26,7 @@ describe('Http.get should end only the aborted request with an HttpError', () =>
 
         expect(aborted.error?.status).toBe(0);
         expect(aborted.error?.cause).toHaveProperty('name', 'AbortError');
-        expect(answered).toEqual({ data: 'ok', error: null });
+        expect(answered).toEqual({ data: 'ok', error: null, response: expect.any(Response) as Response });
         expect(fetch).toHaveBeenCalledTimes(1);
     });
 

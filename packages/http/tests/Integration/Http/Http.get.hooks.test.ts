@@ -36,7 +36,7 @@ describe('Http.get should send to a local server what the hooks set', () => {
 
         const result = await http.get<{ auth: string }>(url);
 
-        expect(result).toEqual({ data: { auth: 'Bearer t' }, error: null });
+        expect(result).toEqual({ data: { auth: 'Bearer t' }, error: null, response: expect.any(Response) as Response });
         expect(seen).toEqual(['local']);
     });
 

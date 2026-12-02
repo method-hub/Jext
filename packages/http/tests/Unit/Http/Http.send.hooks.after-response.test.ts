@@ -17,7 +17,7 @@ describe('Http.send should decode the response returned by the afterResponse hoo
 
         const result = await http.get<string>('https://api.example.com/users');
 
-        expect(result).toEqual({ data: 'fresh', error: null });
+        expect(result).toEqual({ data: 'fresh', error: null, response: expect.any(Response) as Response });
     });
 
     afterEach(() => vi.restoreAllMocks());

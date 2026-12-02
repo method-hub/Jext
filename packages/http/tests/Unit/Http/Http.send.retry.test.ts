@@ -18,7 +18,7 @@ describe('Http.send should return the data of the repeated request', () => {
 
         const result = await http.send<string>('https://api.example.com/x', {}, { retry: { limit: 1, delay: 0 } });
 
-        expect(result).toEqual({ data: 'ok', error: null });
+        expect(result).toEqual({ data: 'ok', error: null, response: expect.any(Response) as Response });
         expect(fetch).toHaveBeenCalledTimes(2);
     });
 

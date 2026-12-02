@@ -11,3 +11,4 @@ What a request resolves with. Nothing is thrown: every outcome is a value.
 | [HTTP-RES-03](HTTP-RES-03.md) | No response gives status 0 | `MUST` | `done` |
 | [HTTP-RES-04](HTTP-RES-04.md) | An undecodable 2xx body is an error | `MUST` | `done` |
 | [HTTP-RES-05](HTTP-RES-05.md) | Error classes | `MUST` | `done` |
+| [HTTP-RES-06](HTTP-RES-06.md) | A successful result carries the response | `MUST` | `done` |

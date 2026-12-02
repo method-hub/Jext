@@ -21,11 +21,11 @@
 
 | Область | | Требований | сделано |
 | --- | --- | --- | --- |
-| [HTTP-REQ](requests/README.md) | Запросы | 8 | 8 |
-| [HTTP-RES](results/README.md) | Результат и ошибки | 5 | 5 |
+| [HTTP-REQ](requests/README.md) | Запросы | 9 | 9 |
+| [HTTP-RES](results/README.md) | Результат и ошибки | 6 | 6 |
 | [HTTP-FMT](formats/README.md) | Форматы ответа | 8 | 8 |
 | [HTTP-SCH](schema/README.md) | Проверка данных | 4 | 4 |
-| [HTTP-CLI](client/README.md) | Клиенты | 6 | 6 |
+| [HTTP-CLI](client/README.md) | Клиенты | 7 | 7 |
 | [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение | 6 | 6 |
 | [HTTP-PRG](progress/README.md) | Прогресс | 4 | 4 |
 | [HTTP-STR](streams/README.md) | Потоки | 8 | 8 |

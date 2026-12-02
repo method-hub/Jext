@@ -2,9 +2,11 @@
 
 [Русская версия](../ru/errors.md)
 
-`send<T, E>()` returns `Result<T, E>`: `{ data: T, error: null }` or `{ data: null, error: HttpError<E> }`. It never
-throws, so one `if (error)` handles every failure, and after it TypeScript (with `strictNullChecks`) knows `data`
-is `T`.
+`send<T, E>()` returns `Result<T, E>`: `{ data: T, error: null, response: Response }` or
+`{ data: null, error: HttpError<E> }`. It never throws, so one `if (error)` handles every failure, and after it
+TypeScript (with `strictNullChecks`) knows `data` is `T` and `response` is the 2xx `Response`, for its status and
+headers ([ADR 0017](../../adr/en/0017-fetch-options-and-response.md)). On an error the response, when there was one,
+is `error.response`.
 
 | What happened | `error.status` | `error.data` | `error.response` | `error.cause` |
 | --- | --- | --- | --- | --- |

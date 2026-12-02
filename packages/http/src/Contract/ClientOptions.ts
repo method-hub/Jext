@@ -1,6 +1,8 @@
 import type { Feature } from '@Http/Contract/Feature';
 import type { DeliveryOptions } from '@Http/Contract/DeliveryOptions';
 import type { Hooks } from '@Http/Contract/Hooks';
+import type { FetchInit } from '@Http/Contract/FetchInit';
+import type { Fetch } from '@Http/Contract/Fetch';
 
 /**
  * @summary Settings shared by every request of a client created with `http.extend()`.
@@ -14,4 +16,8 @@ export interface ClientOptions<F extends Feature = Feature> extends DeliveryOpti
     headers?: HeadersInit;
     /** Called around every request; `extend()` adds them after the hooks of the client it extends. */
     hooks?: Hooks;
+    /** Options of `fetch` for every request (`credentials: 'include'`); a request's own `init` replaces a field. */
+    init?: FetchInit;
+    /** The `fetch` that sends the requests: a wrapper for logs, tests or a framework. Default: the global `fetch`. */
+    fetch?: Fetch;
 }

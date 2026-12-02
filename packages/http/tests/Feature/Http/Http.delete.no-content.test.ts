@@ -23,7 +23,7 @@ describe('http should return null data', () => {
     it('when a DELETE request gets 204 No Content', async () => {
         const result = await http.delete<null>(`${origin}/users/7`);
 
-        expect(result).toEqual({ data: null, error: null });
+        expect(result).toEqual({ data: null, error: null, response: expect.any(Response) as Response });
     });
 
     afterAll(async () => {

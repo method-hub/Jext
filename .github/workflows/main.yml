@@ -1,6 +1,7 @@
-# Checks every push to develop and main and every pull request to them: code style, types, all tests, the builds
-# and what npm would publish. Five jobs run in parallel, so one failure does not hide the others; each is a required
-# check of the branch rules.
+# Checks every push to develop and main and every pull request to them: code style, types, tests, the builds and
+# what npm would publish. The job `changes` decides what a change needs: a docs-only change runs none of the checks,
+# a change to one package skips the tests of the other. The checks run in parallel, so one failure does not hide the
+# others, and the job `ci` sums them up: it is the one required check of the branch rules.
 # How CI/CD fits together: .github/docs/en/RELEASING.md
 name: CI
 
@@ -23,8 +24,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+      skip: ${{ steps.changes.outputs.skip }}
+      playwright: ${{ steps.changes.outputs.playwright }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # A pull request is compared with its base, a push with the commit before it
+      - id: changes
+        run: .github/scripts/changes.sh "$BASE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
   lint:
     name: lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -40,6 +60,8 @@ jobs:
 
   typecheck:
     name: typecheck
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -51,9 +73,12 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-  # Unit, integration and feature tests on every supported Node: the oldest (24) and the newest LTS (26)
+  # Unit, integration and feature tests on every supported Node: the oldest (24) and the newest LTS (26). The tests of
+  # a package that did not change are left out; the root tests, which use the packages together, always run.
   tests:
     name: tests (node ${{ matrix.node }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -67,11 +92,23 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Unit, integration and feature tests
-        run: npm run tests:guardian
+        run: |
+          args=()
+          for name in $SKIP; do args+=(--exclude "packages/$name/**"); done
+          npm run tests:guardian -- "${args[@]}"
+        env:
+          SKIP: ${{ needs.changes.outputs.skip }}
 
+  # Runs in the official Playwright image of the version in package-lock.json: the three browsers and their system
+  # libraries are already there, while installing them on the runner takes minutes
   browser:
     name: browser
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}
+      options: --user 1001
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -79,14 +116,20 @@ jobs:
           node-version: 24
           cache: 'npm'
       - run: npm ci
-      - name: Browsers for the browser tests
-        run: npx playwright install --with-deps chromium firefox webkit
       # Builds the packages first: the UMD tests load dist/index.umd.js in a <script> tag
       - name: Browser tests in Chromium, Firefox and WebKit
-        run: npm run tests:browser
+        shell: bash
+        run: |
+          args=()
+          for name in $SKIP; do args+=(--exclude "packages/$name/**"); done
+          npm run tests:browser -- "${args[@]}"
+        env:
+          SKIP: ${{ needs.changes.outputs.skip }}
 
   build:
     name: build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -97,3 +140,19 @@ jobs:
       - run: npm ci
       - name: Package builds and the files npm would publish
         run: npm run pack:dry
+
+  # The one required check: green when every check that ran passed, skipped ones included
+  ci:
+    name: ci
+    needs: [changes, lint, typecheck, tests, browser, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check passed or was not needed
+        run: |
+          if [[ "$RESULTS" =~ failure|cancelled ]]; then
+            echo "::error::A check failed: $RESULTS"
+            exit 1
+          fi
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

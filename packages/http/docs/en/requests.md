@@ -257,6 +257,7 @@ The second argument of every helper has the same names as the chain methods:
 | `query` | `.query()` | `Query` |
 | `signal` | `.signal()` | `AbortSignal` |
 | `keepalive` | `.keepalive()` | `boolean` |
+| `init` | `.init()` | `FetchInit` (`RequestInit` without method, body, headers, signal, keepalive) |
 | `as` | `.as()` | `Format` |
 | `schema` | `.schema()` | `StandardSchema` |
 | `timeout` | `.timeout()` | `number` |

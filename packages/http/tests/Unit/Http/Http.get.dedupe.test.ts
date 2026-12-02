@@ -22,8 +22,8 @@ describe('Http.get should send one request and give both callers the data', () =
         ]);
 
         expect(results).toEqual([
-            { data: 'ok', error: null },
-            { data: 'ok', error: null },
+            { data: 'ok', error: null, response: expect.any(Response) as Response },
+            { data: 'ok', error: null, response: expect.any(Response) as Response },
         ]);
         expect(fetch).toHaveBeenCalledTimes(1);
     });

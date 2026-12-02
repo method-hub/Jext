@@ -30,8 +30,8 @@ describe('http should give each shared request its own copy of the body', () => 
             client.get(`${origin}/users/1`).schema(User),
         ]);
 
-        expect(text).toEqual({ data: '{"id":1}', error: null });
-        expect(user).toEqual({ data: { id: 1 }, error: null });
+        expect(text).toEqual({ data: '{"id":1}', error: null, response: expect.any(Response) as Response });
+        expect(user).toEqual({ data: { id: 1 }, error: null, response: expect.any(Response) as Response });
         expect(requests).toBe(1);
     });
 

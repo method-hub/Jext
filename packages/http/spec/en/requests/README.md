@@ -14,3 +14,4 @@ How a request is built and sent: method helpers, the request object, body, query
 | [HTTP-REQ-06](HTTP-REQ-06.md) | Query parameters | `MUST` | `done` |
 | [HTTP-REQ-07](HTTP-REQ-07.md) | Headers, signal and keepalive | `MUST` | `done` |
 | [HTTP-REQ-08](HTTP-REQ-08.md) | `send()` is the low-level call | `MUST` | `done` |
+| [HTTP-REQ-09](HTTP-REQ-09.md) | Options of fetch | `MUST` | `done` |

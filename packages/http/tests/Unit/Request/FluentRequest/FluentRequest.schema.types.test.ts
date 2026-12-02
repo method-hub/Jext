@@ -13,7 +13,7 @@ describe('FluentRequest.schema should infer the type of the data from the schema
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, Decoding]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
         request = new FluentRequest<{ id: number }>({ send } as unknown as Sender, {
             method: 'GET',
             url: 'https://api.example.com/users',

@@ -14,10 +14,14 @@ export type Result<T, E = unknown> =
           data: T;
           /** Always `null` when there is data. */
           error: null;
+          /** The 2xx response, for its status and headers (`ETag`, `Location`); its body is already read. */
+          response: Response;
       }
     | {
           /** Always `null` when there is an error. */
           data: null;
           /** What went wrong: an error status, no response, an undecodable body or a failed schema. */
           error: HttpError<E>;
+          /** Not set on an error: the response, when there was one, is `error.response`. */
+          response?: undefined;
       };

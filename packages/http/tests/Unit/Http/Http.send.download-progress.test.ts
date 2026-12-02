@@ -16,7 +16,7 @@ describe('Http.send should report the download progress and still decode the bod
 
         const result = await http.send<string>('/x', {}, { onDownloadProgress: (p) => reports.push(p) });
 
-        expect(result).toEqual({ data: 'hello', error: null });
+        expect(result).toEqual({ data: 'hello', error: null, response: expect.any(Response) as Response });
         expect(reports).toEqual([{ loaded: 5, total: 5, percent: 100 }]);
     });
 

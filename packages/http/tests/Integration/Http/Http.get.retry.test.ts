@@ -35,7 +35,7 @@ describe('Http.get should get the data from a local server after it recovers', (
 
         const result = await request;
 
-        expect(result).toEqual({ data: { id: 1 }, error: null });
+        expect(result).toEqual({ data: { id: 1 }, error: null, response: expect.any(Response) as Response });
         expect(hits).toBe(3);
     });
 

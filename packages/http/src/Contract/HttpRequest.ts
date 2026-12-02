@@ -6,6 +6,7 @@ import type { FormatData, FormatName } from '@Http/Contract/Format';
 import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
+import type { FetchInit } from '@Http/Contract/FetchInit';
 
 /**
  * @summary A request that is sent when it is awaited; every method returns a new request.
@@ -74,6 +75,21 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @see tests/Unit/Request/FluentRequest
      */
     keepalive(enabled?: boolean): Chained<T, E, F, B>;
+
+    /**
+     * @summary Sets options of `fetch` for this request: `credentials`, `cache`, `mode`, `redirect` and the rest of
+     * `RequestInit`.
+     *
+     * @description They go over the `init` of the client, field by field. The method, the body, the headers, the
+     * signal and `keepalive` have methods of their own.
+     * @param init - The options of `fetch`.
+     * @returns A new request with the options.
+     *
+     * @example
+     * await http.get('https://api.example.com/me').init({ credentials: 'include' });
+     * @see tests/Unit/Request/FluentRequest
+     */
+    init(init: FetchInit): Chained<T, E, F, B>;
 
     /**
      * @summary Limits the time one attempt may take; the request then ends with an `HttpError` with status `0`.

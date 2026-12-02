@@ -23,7 +23,7 @@ describe('Http.send should wait for the schema', () => {
 
         const result = await http.send<{ id: number }>('https://api.example.com/users/1', {}, { schema });
 
-        expect(result).toEqual({ data: { id: 1 }, error: null });
+        expect(result).toEqual({ data: { id: 1 }, error: null, response: expect.any(Response) as Response });
     });
 
     afterEach(() => vi.restoreAllMocks());

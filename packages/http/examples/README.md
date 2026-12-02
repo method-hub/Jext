@@ -19,9 +19,9 @@ with every plugin is not smaller than ky and axios.
 
 | Package | min + gzip, KB |
 | --- | --- |
-| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.88** |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.94** |
 | ofetch | 3.95 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.42** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.48** |
 | ky | 10.69 |
 | axios | 22.04 |
 
@@ -30,15 +30,15 @@ What each plugin adds to the core:
 | Plugin | + KB |
 | --- | --- |
 | `sse` | 1.34 |
-| `progress` | 0.92 |
+| `progress` | 0.93 |
 | `dedupe` | 0.34 |
-| `csv` | 0.28 |
+| `csv` | 0.29 |
 | `binary` | 0.15 |
 | `xml` | 0.14, plus `fast-xml-parser` |
-| `ndjson` | 0.79 |
+| `ndjson` | 0.78 |
 | `form` | 0.09 |
 | `html` | 0.08 |
-| `decoder()`, your own format | 0.15 |
+| `decoder()`, your own format | 0.14 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
 bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.
@@ -69,6 +69,7 @@ status is a value, not a thrown error, which is what makes the 404 cheap.
 - [Read plain text](04.get.text/en.md)
 - [Read an HTML page](05.get.html/en.md)
 - [Check that a resource exists](06.head.exists/en.md)
+- [Read a header of a successful response](07.get.total/en.md)
 
 ## Request body
 

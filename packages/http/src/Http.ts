@@ -58,7 +58,9 @@ export default class Http implements Sender, Kernel {
         const hooks = this.hooks.concat(options.hooks);
         const kit = this.kit.with(options.use ?? []);
 
-        return new Http(kit, { ...this.defaults, ...options, headers, hooks });
+        const init = { ...this.defaults.init, ...options.init };
+
+        return new Http(kit, { ...this.defaults, ...options, headers, hooks, init });
     }
 
     /** @inheritDoc */
@@ -141,7 +143,8 @@ export default class Http implements Sender, Kernel {
      */
     public async exchange(url: string, init: RequestInit): Promise<Response> {
         const request = await this.hooks.request(this.prepare(url, init));
-        const response = await fetch(request.url, request.init);
+        const send = this.defaults.fetch ?? fetch;
+        const response = await send(request.url, request.init);
 
         return this.hooks.response(response, request);
     }
@@ -193,10 +196,13 @@ export default class Http implements Sender, Kernel {
      * @summary The request with `baseUrl` and the headers of the client; a `Request` object stays as it is.
      *
      * @param url - The resource URL or a `Request`.
-     * @param init - The settings of the request.
+     * @param request - The settings of the request.
      * @returns The request as hooks see it.
      */
-    private prepare(url: string | URL | Request, init: RequestInit): Outgoing {
+    private prepare(url: string | URL | Request, request: RequestInit): Outgoing {
+        // The options of fetch of the client go under those of the request
+        const init = { ...this.defaults.init, ...request };
+
         if (url instanceof Request) {
             return { url, init };
         }
@@ -227,7 +233,7 @@ export default class Http implements Sender, Kernel {
      * @throws {HttpError} When the request asks for progress or dedupe and its plugin is not installed.
      */
     private transmit(request: Outgoing, options: SendOptions): Promise<Response> {
-        const transport = this.kit.transport(request.url, options);
+        const transport = this.kit.transport(request.url, options, this.defaults.fetch);
 
         if (!options.dedupe) {
             return Delivery.send(request, options, transport);
@@ -298,7 +304,7 @@ export default class Http implements Sender, Kernel {
             return { data: null, error: new HttpError<E>('The response body could not be decoded', failure) };
         }
 
-        return schema ? this.validate<T, E>(data, schema, response) : { data: data as T, error: null };
+        return schema ? this.validate<T, E>(data, schema, response) : { data: data as T, error: null, response };
     }
 
     /**
@@ -316,7 +322,7 @@ export default class Http implements Sender, Kernel {
             const outcome = await schema['~standard'].validate(data);
 
             if ('value' in outcome && !outcome.issues) {
-                return { data: outcome.value as T, error: null };
+                return { data: outcome.value as T, error: null, response };
             }
 
             return { data: null, error: new ValidationError<E>(outcome.issues, data, failure) };

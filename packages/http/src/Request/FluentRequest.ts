@@ -9,6 +9,7 @@ import type { FormatData, FormatName } from '@Http/Contract/Format';
 import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
+import type { FetchInit } from '@Http/Contract/FetchInit';
 import HttpError from '@Http/Error/HttpError';
 import Encoder from '@Http/Request/Encoder';
 import QueryString from '@Http/Request/QueryString';
@@ -77,6 +78,11 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
+    public init(init: FetchInit): FluentRequest<T, E> {
+        return this.with({ init });
+    }
+
+    /** @inheritDoc */
     public timeout(ms: number): FluentRequest<T, E> {
         return this.with({ timeout: ms });
     }
@@ -142,7 +148,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
             // The settings that went into the URL and RequestInit go along too: the sender reads only its own
             const { as: format, ...options } = this.target.options;
 
-            return this.sender.send<T, E>(this.url(), this.init(), { ...options, format });
+            return this.sender.send<T, E>(this.url(), this.build(), { ...options, format });
         } catch (cause: unknown) {
             const failure = { status: 0, response: null, data: null, cause };
 
@@ -175,14 +181,16 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /**
-     * @summary Builds the `RequestInit`: method, headers, the encoded body with its Content-Type, signal, keepalive.
+     * @summary Builds the `RequestInit`: the options of `fetch` from `.init()`, then the method, headers, the encoded
+     * body with its Content-Type, signal and keepalive.
      *
      * @returns The settings for `fetch`.
      */
-    private init(): RequestInit {
+    private build(): RequestInit {
         const { method, options } = this.target;
         const { body, contentType } = Encoder.encode(options.body ?? null);
         const init: RequestInit = {
+            ...options.init,
             method,
             body,
             signal: options.signal ?? null,

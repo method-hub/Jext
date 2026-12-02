@@ -2,9 +2,11 @@
 
 [English version](../en/errors.md)
 
-`send<T, E>()` возвращает `Result<T, E>`: `{ data: T, error: null }` или `{ data: null, error: HttpError<E> }`.
-Исключений нет, поэтому один `if (error)` обрабатывает любой сбой, а после него TypeScript (со `strictNullChecks`)
-знает, что `data` это `T`.
+`send<T, E>()` возвращает `Result<T, E>`: `{ data: T, error: null, response: Response }` или
+`{ data: null, error: HttpError<E> }`. Исключений нет, поэтому один `if (error)` обрабатывает любой сбой, а после него
+TypeScript (со `strictNullChecks`) знает, что `data` это `T`, а `response` это ответ 2xx, для статуса и заголовков
+([ADR 0017](../../adr/ru/0017-fetch-options-and-response.md)). При ошибке ответ, если он был, лежит в
+`error.response`.
 
 | Что случилось | `error.status` | `error.data` | `error.response` | `error.cause` |
 | --- | --- | --- | --- | --- |

@@ -28,7 +28,7 @@ describe('http should decode the answer of the repeated request', () => {
 
         const result = await request;
 
-        expect(result).toEqual({ data: [{ id: 1 }], error: null });
+        expect(result).toEqual({ data: [{ id: 1 }], error: null, response: expect.any(Response) as Response });
         expect(requests).toBe(2);
     });
 

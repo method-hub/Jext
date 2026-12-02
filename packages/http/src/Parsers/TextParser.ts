@@ -34,7 +34,7 @@ export default class TextParser implements Decoder<string> {
      * @param response - The accepted response.
      * @returns The body as a string.
      */
-    public async wrap(response: Response): Promise<string> {
+    public wrap(response: Response): Promise<string> {
         return response.text();
     }
 }

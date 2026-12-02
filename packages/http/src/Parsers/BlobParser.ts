@@ -21,7 +21,7 @@ export default class BlobParser implements Decoder<Blob> {
      * @param response - The accepted response.
      * @returns The body as a `Blob`.
      */
-    public async wrap(response: Response): Promise<Blob> {
+    public wrap(response: Response): Promise<Blob> {
         return response.blob();
     }
 }

@@ -41,8 +41,9 @@ Read `docs/en/README.md` before changing `src/` (class diagram, request flow, th
 of what you change: `requests.md`, `plugins.md` (what each plugin adds, `Kit`, the types, adding a plugin), `formats.md` (the order of the chain, the table of decoders and their return
 types, the steps for adding a parser), `schema.md`, `client.md`, `reliability.md`, `progress.md`, `streams.md`,
 `hooks.md`, `errors.md`, `lessons.md`, `tests.md`. Decisions: `adr/en/` and `adr/ru/`.
-What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests; the per-request
-overhead is `planned` there).
+What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests). Performance tests:
+`tests/Performance/Http/Http.<method>.<case>.perf.test.ts`, every client gets the same in-memory `fetch` and every
+variant returns the same value.
 
 The only runtime dependency is `fast-xml-parser` (XmlParser), an optional peer dependency of the xml plugin since
 ADR 0012; the UMD file bundles it.

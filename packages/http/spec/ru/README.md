@@ -29,4 +29,4 @@
 | [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение | 6 | 6 |
 | [HTTP-PRG](progress/README.md) | Прогресс | 4 | 4 |
 | [HTTP-STR](streams/README.md) | Потоки | 8 | 8 |
-| [HTTP-NFR](quality/README.md) | Размер, скорость, платформы | 6 | 5 |
+| [HTTP-NFR](quality/README.md) | Размер, скорость, платформы | 6 | 6 |

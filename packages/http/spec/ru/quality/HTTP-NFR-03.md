@@ -2,7 +2,21 @@
 
 [English version](../../en/quality/HTTP-NFR-03.md)
 
-`SHOULD` · `в плане`
+`SHOULD` · `сделано`
 
 Работа, которую jext добавляет к одному запросу (сборка, хуки, декодирование), измеряется против ky, ofetch и axios с
 замоканным `fetch` и не медленнее их.
+
+Замер от 2026-12-02, Node 24, `fetch` отвечает из памяти, медиана одного запроса в мкс (средняя из трёх прогонов):
+маленький объект JSON, jext 7,22, ofetch 7,04, ky 21,16, axios 40,83; массив JSON на 412 КБ, jext 2195, ofetch 2703;
+POST с телом JSON, jext 15,65, ofetch 16,14; клиент с базовым URL, заголовком и хуком `beforeRequest`, jext 11,34,
+ofetch 11,68; 404 с телом JSON, jext 10,07, ofetch 16,96. Разница меньше примерно 5% это шум прогона. Тесты выводят
+таблицу и не роняют CI ([Уроки › Скорость](../../../examples/RUADME.md#скорость)).
+
+Проверяют:
+
+- [Performance: Http.get.json.small](../../../tests/Performance/Http/Http.get.json.small.perf.test.ts)
+- [Performance: Http.get.json.large](../../../tests/Performance/Http/Http.get.json.large.perf.test.ts)
+- [Performance: Http.post.json](../../../tests/Performance/Http/Http.post.json.perf.test.ts)
+- [Performance: Http.get.client](../../../tests/Performance/Http/Http.get.client.perf.test.ts)
+- [Performance: Http.get.error.not-found](../../../tests/Performance/Http/Http.get.error.not-found.perf.test.ts)

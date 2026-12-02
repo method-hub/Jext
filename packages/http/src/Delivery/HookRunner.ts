@@ -31,6 +31,16 @@ export default class HookRunner {
     }
 
     /**
+     * @summary Whether the client has no hooks, so a request can skip them.
+     *
+     * @returns `true` when there is no `beforeRequest` and no `afterResponse` hook.
+     * @see tests/Unit/Delivery/HookRunner
+     */
+    public idle(): boolean {
+        return this.before.length === 0 && this.after.length === 0;
+    }
+
+    /**
      * @summary Passes the request through every `beforeRequest` hook and returns the last one.
      *
      * @param request - The request before the hooks.

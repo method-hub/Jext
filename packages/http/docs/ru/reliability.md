@@ -152,6 +152,10 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 - `.signal()` вызывающего кода по-прежнему работает: он останавливает текущую попытку и паузу перед следующей, а
   результатом будет `HttpError` с `AbortError` в `cause`.
 - Без таймаута (`0` или не задан) `init` доходит до `fetch` без изменений.
+- **Таймаут на весь запрос**, вместе с повторами и паузами, это сигнал вызывающего кода:
+  `.timeout(5000).retry(3).signal(AbortSignal.timeout(30_000))`. Когда он срабатывает, сообщение
+  `The request timed out` без числа: `Http.unanswered()` называет миллисекунды, только когда запрос оборвал таймаут
+  попытки, а узнаёт это по тому, что сигнал вызывающего кода не отменён.
 
 ## Что получит вызывающий код
 
@@ -161,6 +165,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | все попытки получили 503 | `null` | `503` | `503 Service Unavailable` | — (`error.data` это тело последнего 503) |
 | все попытки упали с сетевой ошибкой | `null` | `0` | `The request got no response` | последний `TypeError` |
 | попытка упала по таймауту | `null` | `0` | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
+| сработал `AbortSignal.timeout()` вызывающего кода | `null` | `0` | `The request timed out` | `DOMException` `TimeoutError` |
 | вызывающий код отменил запрос, во время попытки или паузы | `null` | `0` | `The request got no response` | `DOMException` `AbortError` |
 | POST получил 503 | `null` | `503` | `503 Service Unavailable` | — (отправлен один раз) |
 

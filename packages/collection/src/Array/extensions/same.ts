@@ -1,17 +1,24 @@
 /**
- * @summary Performs a shallow comparison of two arrays.
- *
- * @description The function returns `true` if the arrays have the same length and all corresponding elements are
- * strictly equal (`===`).
- *
- * @param array - The first array.
+ * @summary Compares array positions without descending into nested values.
+ * @param array - The input array.
  * @param other - The second array.
- * @returns `true` when both arrays have the same length and strictly equal elements.
+ * @returns Whether the positions match.
  */
-export const same = <A>(array: A[], other: A[]): boolean => {
+export const same = (array: readonly unknown[], other: readonly unknown[]): boolean => {
     if (array === other) {
         return true;
     }
-
-    return array.length === other.length && array.every((item, index) => item === other[index]);
+    if (array.length !== other.length) {
+        return false;
+    }
+    for (let index = 0; index < array.length; index += 1) {
+        const present = Object.prototype.hasOwnProperty.call(array, index);
+        if (present !== Object.prototype.hasOwnProperty.call(other, index)) {
+            return false;
+        }
+        if (present && array[index] !== other[index] && !Object.is(array[index], other[index])) {
+            return false;
+        }
+    }
+    return true;
 };

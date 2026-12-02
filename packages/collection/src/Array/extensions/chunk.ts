@@ -8,17 +8,15 @@
  * @param size - The largest length of one chunk; `0` or less gives an empty result.
  * @returns A new array of chunks.
  */
-export const chunk = <T>(array: T[], size: number): T[][] => {
+export const chunk = <T>(array: readonly T[], size: number): T[][] => {
+    if (!Number.isSafeInteger(size)) {
+        throw new RangeError('Chunk size must be an integer');
+    }
     if (size <= 0) {
         return [];
     }
 
-    return array.reduce((acc: T[][], item, index) => {
-        const chunkIndex = Math.floor(index / size);
-        if (!acc[chunkIndex]) {
-            acc[chunkIndex] = [];
-        }
-        acc[chunkIndex].push(item);
-        return acc;
-    }, []);
+    return Array.from({ length: Math.ceil(array.length / size) }, (_, index) =>
+        array.slice(index * size, (index + 1) * size)
+    );
 };

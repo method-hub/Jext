@@ -13,17 +13,60 @@ import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
  * collection([1, 2]).up([(array) => array.length]).get(); // [2]
  */
 export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtensions<T>> {
+    protected readonly inPlace: boolean;
+
+    constructor(array: T[], inPlace = false) {
+        super(array);
+        this.inPlace = inPlace;
+    }
+
     /**
-     * @summary Passes a copy of the array to `callback` and wraps the array it returns.
+     * @summary Enables writes to the current array for the resulting chain.
+     * @returns A wrapper in mutable mode.
+     * @example
+     * collection([1]).mutable().push(2);
+     */
+    public mutable(): ArrayExtensions<T> {
+        return this.wrap(this.value, true);
+    }
+
+    /**
+     * @summary Enables copy-on-write for the resulting chain.
+     * @returns A wrapper in immutable mode.
+     * @example
+     * collection([1]).mutable().immutable().push(2);
+     */
+    public immutable(): ArrayExtensions<T> {
+        return this.wrap(this.value, false);
+    }
+
+    /**
+     * @summary Applies an array write in the selected mode.
+     * @param change - The write to apply to the selected array.
+     * @returns A wrapper over the edited array.
+     */
+    protected edit(change: (array: T[]) => void): ArrayExtensions<T> {
+        if (this.inPlace) {
+            change(this.value);
+            return this.self();
+        }
+
+        const copy = this.value.slice();
+        change(copy);
+        return this.wrap(copy);
+    }
+
+    /**
+     * @summary Passes an editable array to `callback` and wraps the array it returns.
      *
-     * @param callback - Receives a copy that it may change and returns the new array.
+     * @param callback - Receives the current array in mutable mode or a shallow copy in immutable mode.
      * @returns A new wrapper of the returned array.
      *
      * @example
      * collection([3, 1, 2]).transform((array) => array.sort()).get(); // [1, 2, 3]
      */
     public transform<R>(callback: (array: T[]) => R[]): ArrayExtensions<R> {
-        return this.wrap(callback([...this.value]));
+        return this.wrap(callback(this.inPlace ? this.value : this.value.slice()));
     }
 
     /**
@@ -38,7 +81,7 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * collection([3, 1, 2]).up([(array) => array.length, (array) => Math.max(...array)]).get(); // [3, 3]
      */
     public up<R>(calls: ReadonlyArray<(array: T[]) => R>): ArrayExtensions<R> {
-        return this.wrap(calls.map((call) => call([...this.value])));
+        return this.wrap(calls.map((call) => call(this.value.slice())));
     }
 
     /**
@@ -61,7 +104,8 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
      * @summary Wraps an array into the concrete array wrapper.
      *
      * @param array - The array to wrap.
+     * @param inPlace - The editing mode, inherited from the current wrapper by default.
      * @returns A new `ArrayExtensions`.
      */
-    protected abstract wrap<U>(array: U[]): ArrayExtensions<U>;
+    protected abstract wrap<U>(array: U[], inPlace?: boolean): ArrayExtensions<U>;
 }

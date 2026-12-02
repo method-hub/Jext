@@ -7,5 +7,4 @@
  * @param key - The property to read from every object.
  * @returns A new array of the property values.
  */
-export const pluck = <T extends object, K extends keyof T>(array: T[], key: K): Array<T[K]> =>
-    array.map((item) => item[key]);
+export const pluck = <T, K extends keyof T>(array: readonly T[], key: K): Array<T[K]> => array.map((item) => item[key]);

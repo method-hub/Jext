@@ -1,23 +1,18 @@
+import { anchorIndex, flattenInsert } from '../insert';
+import type { ArrayInsert } from '../arrayTypes';
+
 /**
- * @summary Inserts one or more elements into an array before a specified element.
- *
- * @description Finds the first occurrence of `beforeItem` and inserts the `insert` elements immediately before it. If
- * `beforeItem` is not found, a copy of the original array is returned without modification.
- *
- * @param array - The source array; it is not changed.
- * @param beforeItem - The element to insert before; the first match is used.
- * @param insert - A non-empty array of elements to insert.
- * @returns A new array with the elements inserted, or a copy of `array` when `beforeItem` is missing.
+ * @summary Inserts elements next to the first matching anchor.
+ * @param array - The input array.
+ * @param anchor - The first item to match.
+ * @param items - The items or lists of items.
+ * @returns A copy containing the inserted elements.
  */
-export const before = <A>(array: A[], beforeItem: A, insert: [A, ...A[]]): A[] => {
-    const copy = [...array];
-    const index = copy.findIndex((item: A) => item === beforeItem);
-
-    if (index === -1) {
-        return copy;
+export const before = <T>(array: readonly T[], anchor: T, ...items: ArrayInsert<T>[]) => {
+    const copy = array.slice();
+    const index = anchorIndex(array, anchor);
+    if (index !== -1) {
+        copy.splice(index, 0, ...flattenInsert(items));
     }
-
-    copy.splice(index, 0, ...insert);
-
     return copy;
 };

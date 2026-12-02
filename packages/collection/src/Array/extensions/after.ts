@@ -1,24 +1,18 @@
+import { anchorIndex, flattenInsert } from '../insert';
+import type { ArrayInsert } from '../arrayTypes';
+
 /**
- * @summary Inserts one or more elements into an array after a specified element.
- *
- * @description Finds the first occurrence of `afterItem` and inserts the `insert` elements immediately after it. If
- * `afterItem` is not found, a copy of the original array is returned without modification. This function always returns
- * a new array.
- *
- * @param array - The source array; it is not changed.
- * @param afterItem - The element to insert after; the first match is used.
- * @param insert - One element, or a non-empty array of elements to insert.
- * @returns A new array with the elements inserted, or a copy of `array` when `afterItem` is missing.
+ * @summary Inserts elements next to the first matching anchor.
+ * @param array - The input array.
+ * @param anchor - The first item to match.
+ * @param items - The items or lists of items.
+ * @returns A copy containing the inserted elements.
  */
-export const after = <A>(array: A[], afterItem: A, insert: A | [A, ...A[]]): A[] => {
-    const copy = [...array];
-    const index = copy.findIndex((item: A) => item === afterItem);
-
-    if (index === -1) {
-        return copy;
+export const after = <T>(array: readonly T[], anchor: T, ...items: ArrayInsert<T>[]) => {
+    const copy = array.slice();
+    const index = anchorIndex(array, anchor);
+    if (index !== -1) {
+        copy.splice(index + 1, 0, ...flattenInsert(items));
     }
-
-    copy.splice(index + 1, 0, ...(Array.isArray(insert) ? insert : [insert]));
-
     return copy;
 };

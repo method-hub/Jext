@@ -60,6 +60,8 @@ classDiagram
         #self()* W
     }
     class ArrayPipeline~T~ {
+        +mutable() ArrayExtensions
+        +immutable() ArrayExtensions
         +transform(callback) ArrayExtensions
         +up(calls) ArrayExtensions
         +chain(callback) ArrayExtensions
@@ -79,7 +81,8 @@ classDiagram
     class ArrayExtensions~T~ {
         +of(array)$ ArrayExtensions
         +after(afterItem, insert) ArrayExtensions
-        +extract(extracting) ArrayExtensions
+        +extract(items) ArrayExtensions
+        +groupBy(selector) Map
         #self() ArrayExtensions
         #wrap(array) ArrayExtensions
     }
@@ -372,15 +375,14 @@ public clamp(min: number, max: number): NumberExtensions {
 
 | Папка               | Функции                                                                                            |
 | ------------------- | -------------------------------------------------------------------------------------------------- |
-| `Array/extensions`  | `after`, `avg`, `before`, `chunk`, `compact`, `diff`, `dissimilar`, `distinctBy`, `empty`, `equal`, `except`, `extract`, `first`, `groupBy`, `keyBy`, `last`, `max`, `median`, `min`, `partition`, `pluck`, `random`, `repeat`, `repetitive`, `same`, `shuffle`, `sum`, `tally`, `unique`, `unzip`, `zip` |
+| `Array/extensions`  | `after`, `avg`, `avgBy`, `before`, `chunk`, `compact`, `diff`, `dissimilar`, `distinctBy`, `drop`, `dropLast`, `dropWhile`, `empty`, `equal`, `except`, `extract`, `filterDefined`, `findMap`, `first`, `groupBy`, `intersection`, `keyBy`, `last`, `max`, `maxBy`, `median`, `min`, `minBy`, `partition`, `pluck`, `random`, `repeat`, `repetitive`, `same`, `sampleSize`, `scan`, `shuffle`, `sortBy`, `splitAt`, `sum`, `sumBy`, `take`, `takeLast`, `takeWhile`, `tally`, `tallyBy`, `union`, `unique`, `unzip`, `windowed`, `zip`, `zipWith` |
 | `Number/extensions` | `clamp`, `inRange`                                                                                 |
 | `String/extensions` | `capitalize`, `palindrome`                                                                         |
 | `Object/extensions` | `pick`, `omit`                                                                                     |
 | `Set/extensions`    | `map`, `filter`                                                                                    |
 | `Map/extensions`    | `mapValues`, `filter`                                                                              |
 
-Из функций Array в `ArrayExtensions` пока подключены только `after` и `extract`; остальные можно импортировать как
-функции, методы для них появятся позже.
+Контракты и типы результатов массива описаны в [спецификации](../../spec/ru/array/README.md).
 
 Кто копирует, чтобы ничего не копировалось дважды:
 
@@ -390,9 +392,12 @@ public clamp(min: number, max: number): NumberExtensions {
   заворачивается как есть.
 - Нативный метод, который меняет значение (`Set.prototype.add`, `Map.prototype.set`), вызывается на
   `new Set(this.value)` / `new Map(this.value)`.
-- `transform` и `up` дают callback'ам копию, потому что callback может менять то, что получил. Условия, `tap` и шаги
+- `up` даёт каждому callback свою копию. `transform` по умолчанию получает копию, а в режиме записи — текущий массив. Условия, `tap` и шаги
   `when` получают значение или обёртку без копии: они только читают, а методы обёртки копируют сами.
 - Копии поверхностные: вложенные объекты общие у оригинала и результата.
+
+Режим записи хранится в `ArrayPipeline`. Каждый вызов `wrap` переносит его. Методы записи используют `edit`, который
+выбирает текущий массив или поверхностную копию. Переключение режима создаёт обёртку с тем же массивом.
 
 ## 9. Замеры производительности
 

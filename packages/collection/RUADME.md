@@ -2,8 +2,8 @@
 
 [English version](README.md)
 
-`collection(value)` оборачивает массив, строку, число, объект, `Set` или `Map` в типизированный неизменяемый объект
-для цепочек. Каждый метод возвращает новую обёртку (или обычное значение), исходное значение не меняется.
+`collection(value)` оборачивает массив, строку, число, объект, `Set` или `Map` в типизированный объект
+для цепочек. Операции записи в массив по умолчанию работают с копией.
 
 ```ts
 import collection from '@metapraxis/jext-collection';
@@ -48,7 +48,7 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 
 | Тип      | Свои методы (`<T>Extensions`, `<T>Prototype`) | Преобразования (`<T>Root`)                               |
 | -------- | --------------------------------------------- | -------------------------------------------------------- |
-| `Array`  | `after`, `extract`, `map`, `filter`           | `toString`, `toJson`, `toXML`, `toObject`, `toSet`       |
+| `Array`  | `push`, `map`, `filter`, `chunk`, `groupBy`           | `toString`, `toJson`, `toXML`, `toObject`, `toSet`       |
 | `Number` | `clamp`, `inRange`, `toFixed`, `toPrecision`  | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject` |
 | `String` | `capitalize`, `palindrome`, `trim`, `split`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `Object` | `pick`, `omit`, `keys`, `entries`             | `toString`, `toJson`, `toXML`, `toArray`, `toMap`        |
@@ -60,3 +60,15 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 - Как это устроено и что возвращает каждый метод: [docs/ru/ARCHITECTURE.md](docs/ru/ARCHITECTURE.md)
 - Решения: [adr/](adr/ru/README.md)
 - Изменения: [CHANGELOG.md](CHANGELOG.md)
+
+Массивы в цепочке по умолчанию используют копирование при записи. `mutable()` включает запись в текущий массив, а `immutable()` возвращает копирование для следующих операций.
+
+```ts
+import { ArrayExtensions } from '@metapraxis/jext-collection/array';
+import { chunk } from '@metapraxis/jext-collection/array/chunk';
+
+ArrayExtensions.of([1, 2, 3]).push(4).get(); // [1, 2, 3, 4]
+chunk([1, 2, 3], 2);                       // [[1, 2], [3]]
+```
+
+[Спецификация массива](spec/ru/array/README.md)

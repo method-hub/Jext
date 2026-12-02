@@ -325,6 +325,7 @@ ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`; the steps: `.githu
   | Agent       | Trailer                                                      |
   | ----------- | ------------------------------------------------------------ |
   | Claude Code | `Co-authored-by: Claude <noreply@anthropic.com>` (Claude Code may put the model name after `Claude`) |
+  | Codex            | `Co-authored-by: Codex <199175422+chatgpt-codex-connector[bot]@users.noreply.github.com>` |
 
   An agent missing from the table still adds the line with its model name and the address of its vendor's GitHub
   account if it knows one for sure, and adds that address to this table in the same pull request; it never invents

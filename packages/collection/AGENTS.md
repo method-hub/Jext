@@ -29,9 +29,8 @@ WeakMap, WeakSet, Math) were removed and come back only after discussion.
 
 ## Rules
 
-- A method returns one of: a new instance of the same wrapper, `this` (only `tap` and the no-match branch of
-  conditionals), another wrapper, or a raw value. Keep the return table in `docs/` in sync.
-- Never mutate `this.value`; copy first. Exactly one layer copies: a function in `extensions/` that already builds a
+- A method returns one of: a new instance of the same wrapper, `this` (for `tap`, unmatched conditionals, and in-place Array writes), another wrapper, or a raw value. Keep the return table in `docs/` in sync.
+- Copy before writing by default. In Array mutable mode, use `ArrayPipeline.edit` to write to the current array. Exactly one layer copies: a function in `extensions/` that already builds a
   new value is not wrapped in another copy.
 - Conditions receive the raw value, steps (`when`, `unless`, `alt`, `cond`, `chain`) receive the wrapper. A step
   returns the same wrapper type; only `chain`, `up` and `<T>Root` conversions change the type.
@@ -41,6 +40,8 @@ WeakMap, WeakSet, Math) were removed and come back only after discussion.
 - `Map` has no `get` wrapper: it would clash with `Value.get()`.
 - Public API is every ladder class plus `index.ts`, `Value.ts` and `Pipeline.ts`: each needs JSDoc with `@example`
   (`eslint.config.cjs`).
+
+The [Array specification](spec/en/array/README.md) records Array methods and write modes.
 
 ## Adding a method to an existing type
 

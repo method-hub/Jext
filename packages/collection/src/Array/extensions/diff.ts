@@ -7,7 +7,7 @@
  * @param other - The values to leave out.
  * @returns A new array with the values of `array` that `other` does not contain.
  */
-export const diff = <T>(array: T[], other: T[]): T[] => {
+export const diff = <T>(array: readonly T[], other: readonly T[]): T[] => {
     const otherSet = new Set(other);
     return array.filter((item) => !otherSet.has(item));
 };

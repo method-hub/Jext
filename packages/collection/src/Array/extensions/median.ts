@@ -6,7 +6,7 @@
  * @param array - The numbers; the array is not changed.
  * @returns The median, or `0` for an empty array.
  */
-export const median = (array: number[]): number => {
+export const median = (array: readonly number[]): number => {
     if (array.length === 0) {
         return 0;
     }

@@ -1,9 +1,12 @@
 /**
- * @summary Finds the maximum value in an array of numbers.
- *
- * @description The function returns the largest number from the array. If the array is empty, it returns `-Infinity`.
- *
- * @param array - The numbers to compare.
- * @returns The largest number, or `-Infinity` for an empty array.
+ * @summary Computes the maximum value of an array.
+ * @param array - The input array.
+ * @returns The largest value, or negative infinity when empty.
  */
-export const max = (array: number[]): number => Math.max(...array);
+export const max = (array: readonly number[]): number => {
+    let result = -Infinity;
+    for (const value of array) {
+        result = Math.max(result, value);
+    }
+    return result;
+};

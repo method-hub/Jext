@@ -30,8 +30,7 @@ flowchart LR
 
 Source: `index.ts`, type guards in `src/types.ts`. Arrays, sets and maps are objects too, so they are checked
 before `isObject`. Any other value (boolean, `null`, bigint, Date…) returns `undefined` for now. The value is not
-copied when it is wrapped: `collection(array).get()` is the same array. Every method that changes something works
-on a copy.
+copied when it is wrapped: `collection(array).get()` is the same array. By default, writes use a shallow copy. An Array chain may opt into in-place writes.
 
 ```ts
 collection([1, 2]);                 // ArrayExtensions<number>
@@ -60,6 +59,8 @@ classDiagram
         #self()* W
     }
     class ArrayPipeline~T~ {
+        +mutable() ArrayExtensions
+        +immutable() ArrayExtensions
         +transform(callback) ArrayExtensions
         +up(calls) ArrayExtensions
         +chain(callback) ArrayExtensions
@@ -79,7 +80,8 @@ classDiagram
     class ArrayExtensions~T~ {
         +of(array)$ ArrayExtensions
         +after(afterItem, insert) ArrayExtensions
-        +extract(extracting) ArrayExtensions
+        +extract(items) ArrayExtensions
+        +groupBy(selector) Map
         #self() ArrayExtensions
         #wrap(array) ArrayExtensions
     }
@@ -371,15 +373,14 @@ public clamp(min: number, max: number): NumberExtensions {
 
 | Folder              | Functions                                                                                          |
 | ------------------- | -------------------------------------------------------------------------------------------------- |
-| `Array/extensions`  | `after`, `avg`, `before`, `chunk`, `compact`, `diff`, `dissimilar`, `distinctBy`, `empty`, `equal`, `except`, `extract`, `first`, `groupBy`, `keyBy`, `last`, `max`, `median`, `min`, `partition`, `pluck`, `random`, `repeat`, `repetitive`, `same`, `shuffle`, `sum`, `tally`, `unique`, `unzip`, `zip` |
+| `Array/extensions`  | `after`, `avg`, `avgBy`, `before`, `chunk`, `compact`, `diff`, `dissimilar`, `distinctBy`, `drop`, `dropLast`, `dropWhile`, `empty`, `equal`, `except`, `extract`, `filterDefined`, `findMap`, `first`, `groupBy`, `intersection`, `keyBy`, `last`, `max`, `maxBy`, `median`, `min`, `minBy`, `partition`, `pluck`, `random`, `repeat`, `repetitive`, `same`, `sampleSize`, `scan`, `shuffle`, `sortBy`, `splitAt`, `sum`, `sumBy`, `take`, `takeLast`, `takeWhile`, `tally`, `tallyBy`, `union`, `unique`, `unzip`, `windowed`, `zip`, `zipWith` |
 | `Number/extensions` | `clamp`, `inRange`                                                                                 |
 | `String/extensions` | `capitalize`, `palindrome`                                                                         |
 | `Object/extensions` | `pick`, `omit`                                                                                     |
 | `Set/extensions`    | `map`, `filter`                                                                                    |
 | `Map/extensions`    | `mapValues`, `filter`                                                                              |
 
-Only `after` and `extract` of the Array functions are wired into `ArrayExtensions` so far; the others are
-importable functions waiting for their methods.
+Array contracts and return types are defined by the [Array specification](../../spec/en/array/README.md).
 
 Who copies, so that nothing is copied twice:
 
@@ -389,9 +390,12 @@ Who copies, so that nothing is copied twice:
   wrapped as it is.
 - A native method that changes the value (`Set.prototype.add`, `Map.prototype.set`) runs on `new Set(this.value)` /
   `new Map(this.value)`.
-- `transform` and `up` give their callbacks a copy, because a callback may change what it receives. Conditions,
+- `up` gives each callback a copy. `transform` uses a copy by default and receives the current array in mutable mode. Conditions,
   `tap` and the steps of `when` get the value or the wrapper without a copy: they read, and wrapper methods copy.
 - Copies are shallow: nested objects are shared between the original and the result.
+
+`ArrayPipeline` stores the write mode. Calls to `wrap` carry the mode forward. Write methods use `edit` to
+select the current array or a shallow copy. Switching modes creates a wrapper over the same array.
 
 ## 9. Performance tests
 

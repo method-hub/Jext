@@ -1,12 +1,13 @@
+import type { ArrayInsert } from '../arrayTypes';
+import { flattenInsert } from '../insert';
+import { diff } from './diff';
+
 /**
- * @summary Creates a new array excluding specified values.
- *
- * @description The function returns a copy of the source array with all occurrences of the elements listed in
- * `extracting` removed.
- *
- * @param target - The array to filter.
- * @param extracting - One value or an array of values to remove.
- * @returns A new array without the given values.
+ * @summary Excludes the given values.
+ * @param array - The input array.
+ * @param items - The items or lists of items.
+ * @returns A copy excluding the listed values.
  */
-export const except = <A>(target: readonly A[], extracting: A | ReadonlyArray<A>): A[] =>
-    target.filter((item) => (Array.isArray(extracting) ? !extracting.includes(item) : item !== extracting));
+export const except = <T>(array: readonly T[], ...items: ArrayInsert<T>[]) => {
+    return diff(array, flattenInsert(items));
+};

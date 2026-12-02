@@ -1,17 +1,18 @@
-/**
- * @summary Zips together multiple arrays, grouping elements with the same index.
- *
- * @description Creates a new array of grouped elements, where the first element contains the first elements of each
- * given array, the second contains the second elements, and so on.
- *
- * @param arrays - The arrays to combine.
- * @returns A new array of groups, as long as the longest array; missing positions are `undefined`.
- */
-export const zip = <T>(...arrays: T[][]): T[][] => {
-    if (arrays.length === 0) {
-        return [];
-    }
-    const maxLength = Math.max(...arrays.map((arr) => arr.length));
+import type { ZipRow } from '../arrayTypes';
 
-    return Array.from({ length: maxLength }).map((_, i) => arrays.map((array) => array[i]));
+/**
+ * @summary Groups corresponding positions, padding missing elements with undefined.
+ * @param array - The input array.
+ * @param others - Additional input arrays.
+ * @returns The combined rows.
+ */
+export const zip = <T, const Lists extends readonly (readonly unknown[])[] = readonly (readonly T[])[]>(
+    array: readonly T[] = [],
+    ...others: Lists
+): ZipRow<T, Lists>[] => {
+    const count = others.reduce((longest, list) => Math.max(longest, list.length), array.length);
+    return Array.from(
+        { length: count },
+        (_, index) => [array[index], ...others.map((other) => other[index])] as unknown as ZipRow<T, Lists>
+    );
 };

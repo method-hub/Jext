@@ -7,7 +7,7 @@
  * @param array - The array to search.
  * @returns A new array with every value that occurs more than once, listed once.
  */
-export const repetitive = <A>(array: A[]): A[] => {
+export const repetitive = <A>(array: readonly A[]): A[] => {
     const seen = new Set<A>();
     const duplicates = new Set<A>();
 

@@ -1,3 +1,5 @@
+import type { ArrayCallback } from '../arrayTypes';
+
 /**
  * @summary Returns an array with unique elements, where uniqueness is determined by a key.
  *
@@ -8,10 +10,10 @@
  * @param keySelector - Returns the key that decides whether two elements are the same.
  * @returns A new array with the first element for every key.
  */
-export const distinctBy = <T, K>(array: T[], keySelector: (item: T) => K): T[] => {
+export const distinctBy = <T, K>(array: readonly T[], keySelector: ArrayCallback<T, K>): T[] => {
     const seen = new Set<K>();
-    return array.filter((item) => {
-        const key = keySelector(item);
+    return array.filter((item, index) => {
+        const key = keySelector(item, index, array);
         if (seen.has(key)) {
             return false;
         }

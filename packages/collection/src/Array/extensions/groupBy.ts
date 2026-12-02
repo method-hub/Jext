@@ -1,3 +1,5 @@
+import type { ArrayCallback } from '../arrayTypes';
+
 /**
  * @summary Groups the elements of an array according to a specified key selector function.
  *
@@ -8,9 +10,9 @@
  * @param keySelector - Returns the group key of an element.
  * @returns A `Map` from every key to the elements with that key, in their original order.
  */
-export const groupBy = <T, K>(array: T[], keySelector: (item: T) => K): Map<K, T[]> =>
-    array.reduce((map, item) => {
-        const key = keySelector(item);
+export const groupBy = <T, K>(array: readonly T[], keySelector: ArrayCallback<T, K>): Map<K, T[]> =>
+    array.reduce((map, item, index) => {
+        const key = keySelector(item, index, array);
         const collection = map.get(key) || [];
         collection.push(item);
         map.set(key, collection);

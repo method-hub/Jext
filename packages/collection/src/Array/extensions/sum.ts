@@ -7,4 +7,4 @@
  * @param array - The numbers to add.
  * @returns The sum, or `0` for an empty array.
  */
-export const sum = (array: number[]): number => array.reduce((acc, current) => acc + current, 0);
+export const sum = (array: readonly number[]): number => array.reduce((acc, current) => acc + current, 0);

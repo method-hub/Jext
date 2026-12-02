@@ -2,8 +2,7 @@
 
 [Русская версия](RUADME.md)
 
-`collection(value)` wraps an array, string, number, object, `Set` or `Map` into a typed, immutable, chainable
-object. Every method returns a new wrapper (or a plain value), the original value is never changed.
+`collection(value)` wraps an array, string, number, object, `Set` or `Map` into a typed chainable object. Array writes use copy-on-write by default.
 
 ```ts
 import collection from '@metapraxis/jext-collection';
@@ -43,12 +42,11 @@ collection(new Map([['a', 1]]))
 collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 ```
 
-The pure functions behind the methods can be imported on their own: `import { unique, chunk } from
-'@Collection/Array/extensions'`.
+The Array functions can be imported individually from the package, for example via `@metapraxis/jext-collection/array/chunk`.
 
 | Type     | Own methods (`<T>Extensions`, `<T>Prototype`) | Conversions (`<T>Root`)                                  |
 | -------- | --------------------------------------------- | -------------------------------------------------------- |
-| `Array`  | `after`, `extract`, `map`, `filter`           | `toString`, `toJson`, `toXML`, `toObject`, `toSet`       |
+| `Array`  | `push`, `map`, `filter`, `chunk`, `groupBy`           | `toString`, `toJson`, `toXML`, `toObject`, `toSet`       |
 | `Number` | `clamp`, `inRange`, `toFixed`, `toPrecision`  | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject` |
 | `String` | `capitalize`, `palindrome`, `trim`, `split`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `Object` | `pick`, `omit`, `keys`, `entries`             | `toString`, `toJson`, `toXML`, `toArray`, `toMap`        |
@@ -60,3 +58,15 @@ Every type also has `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` a
 - How it works and what each method returns: [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md)
 - Decisions: [adr/](adr/en/README.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
+
+Call `mutable()` to edit the current array in place and `immutable()` to restore copy-on-write for subsequent operations.
+
+```ts
+import { ArrayExtensions } from '@metapraxis/jext-collection/array';
+import { chunk } from '@metapraxis/jext-collection/array/chunk';
+
+ArrayExtensions.of([1, 2, 3]).push(4).get(); // [1, 2, 3, 4]
+chunk([1, 2, 3], 2);                       // [[1, 2], [3]]
+```
+
+[Array specification](spec/en/array/README.md)

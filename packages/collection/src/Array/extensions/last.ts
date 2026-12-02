@@ -6,4 +6,4 @@
  * @param array - The array to read.
  * @returns The last element, or `undefined` for an empty array.
  */
-export const last = <A>(array: A[]): A | undefined => array[array.length - 1];
+export const last = <A>(array: readonly A[]): A | undefined => array[array.length - 1];

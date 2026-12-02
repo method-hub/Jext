@@ -6,4 +6,4 @@
  * @param array - The array to deduplicate.
  * @returns A new array with the first occurrence of every value.
  */
-export const unique = <A>(array: A[]): A[] => [...new Set(array)];
+export const unique = <A>(array: readonly A[]): A[] => [...new Set(array)];

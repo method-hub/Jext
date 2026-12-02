@@ -1,16 +1,9 @@
 /**
- * @summary Performs the inverse operation of `zip`.
- *
- * @description Takes an array of grouped elements (an array of arrays) and regroups them.
- *
- * @param array - The groups produced by `zip`.
- * @returns A new array of regrouped elements; missing positions are `undefined`.
+ * @summary Transposes rows, padding missing positions with undefined.
+ * @param array - The input array.
+ * @returns The transposed rows.
  */
-export const unzip = <T>(array: T[][]): T[][] => {
-    if (array.length === 0) {
-        return [];
-    }
-    const maxLength = Math.max(...array.map((arr) => arr.length));
-
-    return Array.from({ length: maxLength }).map((_, i) => array.map((group) => group[i]));
+export const unzip = <T>(array: readonly (readonly T[])[]): (T | undefined)[][] => {
+    const count = array.reduce((longest, row) => Math.max(longest, row.length), 0);
+    return Array.from({ length: count }, (_, index) => Array.from(array, (row) => row?.[index]));
 };

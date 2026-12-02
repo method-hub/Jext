@@ -1,9 +1,12 @@
 /**
- * @summary Finds the minimum value in an array of numbers.
- *
- * @description The function returns the smallest number from the array. If the array is empty, it returns `Infinity`.
- *
- * @param array - The numbers to compare.
- * @returns The smallest number, or `Infinity` for an empty array.
+ * @summary Computes the minimum value of an array.
+ * @param array - The input array.
+ * @returns The smallest value, or infinity when empty.
  */
-export const min = (array: number[]): number => Math.min(...array);
+export const min = (array: readonly number[]): number => {
+    let result = Infinity;
+    for (const value of array) {
+        result = Math.min(result, value);
+    }
+    return result;
+};

@@ -6,4 +6,4 @@
  * @param array - The array to filter.
  * @returns A new array without falsy values.
  */
-export const compact = <T>(array: T[]): T[] => array.filter((item) => !!item);
+export const compact = <T>(array: readonly T[]): T[] => array.filter((item) => !!item);

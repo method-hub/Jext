@@ -1,0 +1,10 @@
+# Every text file is stored and checked out with LF line ends, on every platform: Prettier, ESLint and the docs scripts
+# expect LF, and a Windows checkout with CRLF would fail them. Fixtures that must keep their bytes opt out in their own
+# .gitattributes (packages/http/tests/Integration/__fixtures__).
+* text=auto eol=lf
+
+*.png binary
+*.jpeg binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

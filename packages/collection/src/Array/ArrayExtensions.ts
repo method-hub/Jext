@@ -1,8 +1,8 @@
 import type Value from '@Collection/Value';
 import * as extensions from '@Collection/Array/extensions';
 import ArrayPrototype from '@Collection/Array/ArrayPrototype';
-import { anchorIndex, flattenInsert } from '@Collection/Array/insert';
-import type { ArrayCallback, ArrayGuard, ArrayInsert, ArrayLeaf, ZipRow } from '@Collection/Array/arrayTypes';
+import { anchorIndex } from '@Collection/Array/insert';
+import type { ArrayCallback, ArrayGuard, ArrayLeaf, ZipRow } from '@Collection/Array/arrayTypes';
 
 /**
  * @summary The array wrapper that `collection()` returns.
@@ -30,37 +30,41 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
     }
 
     /**
-     * @summary Inserts items after the first anchor.
-     * @param anchor - The anchor.
-     * @param items - The values or arrays of values to insert.
-     * @returns ArrayExtensions<T>.
+     * @summary Inserts elements after the first element equal to `anchor` (SameValueZero).
+     *
+     * @param anchor - The element to insert after.
+     * @param items - The elements to insert; an array argument is one element.
+     * @returns The wrapper of the array with the elements inserted, or of the same elements when `anchor` is missing.
+     *
      * @example
-     * collection([1, 2]).after(1, [8, 9]);
+     * collection([1, 3]).after(1, 2).get(); // [1, 2, 3]
      */
-    public after(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public after(anchor: T, ...items: T[]): ArrayExtensions<T> {
         const index = anchorIndex(this.value, anchor);
 
         return this.edit((target) => {
             if (index !== -1) {
-                target.splice(index + 1, 0, ...flattenInsert(items));
+                target.splice(index + 1, 0, ...items);
             }
         });
     }
 
     /**
-     * @summary Inserts items before the first anchor.
-     * @param anchor - The anchor.
-     * @param items - The values or arrays of values to insert.
-     * @returns ArrayExtensions<T>.
+     * @summary Inserts elements before the first element equal to `anchor` (SameValueZero).
+     *
+     * @param anchor - The element to insert before.
+     * @param items - The elements to insert; an array argument is one element.
+     * @returns The wrapper of the array with the elements inserted, or of the same elements when `anchor` is missing.
+     *
      * @example
-     * collection([1, 2]).before(2, [8, 9]);
+     * collection([1, 3]).before(3, 2).get(); // [1, 2, 3]
      */
-    public before(anchor: T, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public before(anchor: T, ...items: T[]): ArrayExtensions<T> {
         const index = anchorIndex(this.value, anchor);
 
         return this.edit((target) => {
             if (index !== -1) {
-                target.splice(index, 0, ...flattenInsert(items));
+                target.splice(index, 0, ...items);
             }
         });
     }
@@ -288,12 +292,13 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
 
     /**
      * @summary Excludes the given values.
-     * @param items - The values or arrays of values to insert.
-     * @returns ArrayExtensions<T>.
+     * @param items - The values to drop; an array argument is one value.
+     * @returns The wrapper of the elements that are none of `items`.
+     *
      * @example
-     * collection([1, 1, 2]).except([2]);
+     * collection([1, 1, 2]).except(2).get(); // [1, 1]
      */
-    public except(...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public except(...items: T[]): ArrayExtensions<T> {
         return this.wrap(extensions.except(this.value, ...items));
     }
 

@@ -6,7 +6,7 @@ describe('ArrayExtensions.after should preserve the source when computing the re
         const source = [1, 2];
         const original = source.slice();
 
-        const result = ArrayExtensions.of(source).after(1, [8, 9]);
+        const result = ArrayExtensions.of(source).after(1, 8, 9);
 
         expect(result.get()).toEqual([1, 8, 9, 2]);
         expect(source).toStrictEqual(original);

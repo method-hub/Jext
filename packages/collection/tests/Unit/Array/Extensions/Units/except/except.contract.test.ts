@@ -6,7 +6,7 @@ describe('except should preserve the source when computing the result', () => {
         const source = [1, 1, 2];
         const original = source.slice();
 
-        const result = except(source, [2]);
+        const result = except(source, 2);
 
         expect(result).toEqual([1, 1]);
         expect(source).toStrictEqual(original);

@@ -2,8 +2,7 @@
 
 import ArrayRoot from '@Collection/Array/ArrayRoot';
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
-import { flattenInsert } from '@Collection/Array/insert';
-import type { ArrayInsert, ArrayCallback, ArrayReducer } from '@Collection/Array/arrayTypes';
+import type { ArrayCallback, ArrayReducer } from '@Collection/Array/arrayTypes';
 
 /**
  * @summary Array prototype operations exposed by the wrapper.
@@ -433,30 +432,35 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
     }
 
     /**
-     * @summary Appends elements to the array.
-     * @param items - The values or arrays of values to insert.
-     * @returns ArrayExtensions<T>.
+     * @summary Appends elements to the array, like `Array.prototype.push`.
+     *
+     * @description An array argument is one element, as in the native method: spread it (`push(...items)`) to add
+     * its elements.
+     *
+     * @param items - The elements to append.
+     * @returns The wrapper of the array with the elements appended.
+     *
      * @example
-     * collection([1, 2]).push(3, [4]);
+     * collection([1, 2]).push(3, 4).get(); // [1, 2, 3, 4]
      */
-    public push(...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public push(...items: T[]): ArrayExtensions<T> {
         return this.edit((target) => {
-            for (const item of flattenInsert(items)) {
-                target.push(item);
-            }
+            target.push(...items);
         });
     }
 
     /**
-     * @summary Prepends elements to the array.
-     * @param items - The values or arrays of values to insert.
-     * @returns ArrayExtensions<T>.
+     * @summary Prepends elements to the array, like `Array.prototype.unshift`.
+     *
+     * @param items - The elements to prepend; an array argument is one element.
+     * @returns The wrapper of the array with the elements prepended.
+     *
      * @example
-     * collection([1, 2]).unshift(0);
+     * collection([1, 2]).unshift(0).get(); // [0, 1, 2]
      */
-    public unshift(...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public unshift(...items: T[]): ArrayExtensions<T> {
         return this.edit((target) => {
-            target.unshift(...flattenInsert(items));
+            target.unshift(...items);
         });
     }
 
@@ -488,17 +492,18 @@ export default abstract class ArrayPrototype<T> extends ArrayRoot<T> {
      * @summary Replaces a range of elements.
      * @param start - The starting index.
      * @param deleteCount - The number of elements to remove.
-     * @param items - The values or arrays of values to insert.
-     * @returns ArrayExtensions<T>.
+     * @param items - The elements to insert; an array argument is one element.
+     * @returns The wrapper of the array after the change, not the removed elements.
+     *
      * @example
-     * collection([1, 2]).splice(0, 1, 3);
+     * collection([1, 2]).splice(0, 1, 3).get(); // [3, 2]
      */
-    public splice(start: number, deleteCount?: number, ...items: ArrayInsert<T>[]): ArrayExtensions<T> {
+    public splice(start: number, deleteCount?: number, ...items: T[]): ArrayExtensions<T> {
         return this.edit((target) => {
             if (arguments.length === 1) {
                 target.splice(start);
             } else {
-                target.splice(start, deleteCount ?? 0, ...flattenInsert(items));
+                target.splice(start, deleteCount ?? 0, ...items);
             }
         });
     }

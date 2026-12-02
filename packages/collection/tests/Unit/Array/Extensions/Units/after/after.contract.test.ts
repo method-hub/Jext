@@ -6,7 +6,7 @@ describe('after should preserve the source when computing the result', () => {
         const source = [1, 2];
         const original = source.slice();
 
-        const result = after(source, 1, [8, 9]);
+        const result = after(source, 1, 8, 9);
 
         expect(result).toEqual([1, 8, 9, 2]);
         expect(source).toStrictEqual(original);

@@ -8,9 +8,6 @@ export type ArrayGuard<T, S extends T> = (value: T, index: number, source: reado
 // eslint-disable-next-line max-params -- The native reduce callback receives four arguments.
 export type ArrayReducer<T, R> = (state: R, value: T, index: number, source: readonly T[]) => R;
 
-/** @summary An item or a one-level list of items to insert. */
-export type ArrayInsert<T> = Exclude<T, readonly unknown[]> | readonly T[];
-
 /** @summary A non-array element reached by flattening nested arrays. */
 export type ArrayLeaf<T> = T extends readonly (infer Item)[] ? ArrayLeaf<Item> : T;
 

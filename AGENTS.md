@@ -36,7 +36,7 @@ Human-facing docs are bilingual: `.github/docs/en/` and `.github/docs/ru/`. Star
 
 ## Commands
 
-Run everything from the repository root. Node >= 22, npm >= 10.
+Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 10.
 
 | Command                     | What it does                                                                |
 | --------------------------- | --------------------------------------------------------------------------- |

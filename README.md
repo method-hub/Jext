@@ -5,7 +5,7 @@
   <a href="https://github.com/method-hub/Jext/actions/workflows/main.yml"><img src="https://img.shields.io/github/actions/workflow/status/method-hub/Jext/main.yml?branch=main&label=ci&style=flat-square&labelColor=1f2430" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square&labelColor=1f2430" alt="License: MIT"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/typescript-5.5-3b82f6?logo=typescript&logoColor=white&style=flat-square&labelColor=1f2430" alt="TypeScript 5.5"></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-%E2%89%A522-10b981?logo=nodedotjs&logoColor=white&style=flat-square&labelColor=1f2430" alt="Node.js 22 or newer"></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/node-%E2%89%A524-10b981?logo=nodedotjs&logoColor=white&style=flat-square&labelColor=1f2430" alt="Node.js 24 or newer"></a>
   <a href="https://www.conventionalcommits.org/"><img src="https://img.shields.io/badge/commits-conventional-6366f1?style=flat-square&labelColor=1f2430" alt="Conventional Commits"></a>
   <a href="AGENTS.md"><img src="https://img.shields.io/badge/AI%20agents-AGENTS.md-6366f1?style=flat-square&labelColor=1f2430" alt="AI agents: AGENTS.md"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-10b981?style=flat-square&labelColor=1f2430" alt="PRs welcome"></a>

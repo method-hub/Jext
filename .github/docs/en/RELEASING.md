@@ -38,6 +38,23 @@ flowchart LR
 - `.github/workflows/release.yml`: only on `main` and only in `method-hub/Jext`. It runs
   [changesets/action](https://github.com/changesets/action), described below.
 
+### The jobs of CI
+
+`main.yml` runs five jobs in parallel, each with its own `npm ci` from the npm cache, so a failure in one does not
+hide the others. Each job is a required status check in the branch rules: a pull request cannot be merged while one
+is red.
+
+| Job | What it runs | Node |
+| --- | --- | --- |
+| `lint` | `npm run lint`, `npm run prettier` | 24 |
+| `typecheck` | `npm run typecheck` | 24 |
+| `tests (node 24)`, `tests (node 26)` | `npm run tests:guardian` (unit, integration, feature) | 24 and 26 |
+| `browser` | `npm run tests:browser` in Chromium, Firefox and WebKit (builds the packages first) | 24 |
+| `build` | `npm run pack:dry`: the package builds and the files npm would publish | 24 |
+
+Development needs Node 24 or newer: 24 is the oldest supported LTS line, 26 the newest. The packages themselves run
+in browsers and do not depend on the Node version.
+
 ## Releasing step by step
 
 1. **In a pull request**, for every change users notice, run `npm run changeset`. It asks which packages changed and

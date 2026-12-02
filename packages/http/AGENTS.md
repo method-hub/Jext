@@ -30,8 +30,10 @@ joined by `Inflight` (`src/Delivery/`, ADR 0010).
 `examples/` holds the lessons: one task with jext, `fetch`, `XMLHttpRequest`, axios, ky and ofetch against the lesson
 server `examples/server.ts` (ADR 0011). axios, ky and ofetch are devDependencies for the lessons only.
 
-Read `docs/en/ARCHITECTURE.md` before changing `src/`: class diagram, request flow, the order of the chain, the
-table of decoders and their return types, and the steps for adding a parser. Decisions: `adr/en/` and `adr/ru/`.
+Read `docs/en/README.md` before changing `src/` (class diagram, request flow, the list of chapters), then the chapter
+of what you change: `requests.md`, `formats.md` (the order of the chain, the table of decoders and their return
+types, the steps for adding a parser), `schema.md`, `client.md`, `reliability.md`, `progress.md`, `streams.md`,
+`hooks.md`, `errors.md`, `lessons.md`, `tests.md`. Decisions: `adr/en/` and `adr/ru/`.
 What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests; the plugin split,
 the NDJSON stream and the size goal are `planned` there).
 
@@ -47,7 +49,7 @@ The only runtime dependency is `fast-xml-parser` (XmlParser).
 - The package is on the documentation site: `README.md` and `RUADME.md` (Russian; keep both in step) are
   `/api/http/`, the JSDoc of `index.ts` is the API reference. A type that a public signature uses must be exported
   from `index.ts`, or `npm run docs:build` fails.
-- A new or reordered parser updates the table and diagrams in `docs/{en,ru}/ARCHITECTURE.md`; a changed return
+- A new or reordered parser updates the table and diagrams in `docs/{en,ru}/formats.md` and `README.md`; a changed return
   type also needs an ADR in `adr/en/` and `adr/ru/`. A parser that should be reachable through `.as()` also gets a key in
   `Formats` (`src/Contract/Format.ts`) and an entry in the `Picker` built by `Bootstrap`.
 - Call `fetch` and `XMLHttpRequest` only inside `src/Transport/` (and `fetch` in `Http.open()` for one connection of
@@ -71,6 +73,6 @@ The only runtime dependency is `fast-xml-parser` (XmlParser).
   and `API` from `../api` and declares its own types. Every variant handles a failure explicitly and alike: an error
   status becomes `Error('<status> <statusText>')` (axios, ky and ofetch catch their own error type in `run()`). The test starts `createLessonServer` on port 0, mocks
   `examples/api` with a getter and runs `it.each` over the six variants; form lessons give the XMLHttpRequest and
-  axios variants `jsdomBodies`. Steps: `docs/en/ARCHITECTURE.md` › Lessons › Adding a lesson.
+  axios variants `jsdomBodies`. Steps: `docs/en/lessons.md` › Adding a lesson.
 - Integration tests (`Http.<case>.test.ts`) start their own `node:http` server and serve `__fixtures__`. They never
   reach the internet.

@@ -1,0 +1,19 @@
+# Tests
+
+[Русская версия](../ru/tests.md)
+
+| Type | Files | What they check |
+| --- | --- | --- |
+| Unit | `tests/Unit/Parsers/<Name>Parser/<Name>Parser.<method>.<case>.test.ts`, `Unit/Root/Root.<method>.<case>.test.ts`, `Unit/Root/Picker/…`, `Unit/Http/Http.<method>.<case>.test.ts`, `Unit/Request/<Class>/…`, `Unit/Error/<Class>/…`, `Unit/Delivery/<Class>/…`, `Unit/Transport/<Class>/…` | one decoder, the chain, `Picker`, the facade, the request object (with a stub `Sender`), `Encoder`, `QueryString`, the errors; no `fetch` except a `vi.spyOn` in `Unit/Http` |
+| Feature | `tests/Feature/Bootstrap/Bootstrap.<case>.test.ts` | the real chain from `Bootstrap` with `fetch` mocked in `beforeEach` |
+| Feature | `tests/Feature/Examples/Examples.<subject>.<case>.test.ts` | each lesson in `examples/`: its six variants against the lesson server return the same value |
+| Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | real requests to a `node:http` server started by the file in `beforeAll` ([ADR 0003](../../adr/en/0003-local-test-server.md)); fixtures stay in `tests/Integration/__fixtures__` |
+
+Every file is one scenario. Negative cases sit next to the positive ones: a parser rejects a foreign type,
+`wrap` rejects a broken body (invalid JSON or NDJSON, a multipart boundary mismatch), an SSE stream fails in the
+middle, a parser in the chain throws, `fetch` rejects or is aborted, the server drops the connection, sends less
+than `Content-Length` or is not listening, the body is not in the format chosen by `.as()`, the data does not
+pass the schema or the schema throws, XHR fails or is aborted, a stream body is given to XHR, an attempt times out, retries run out, the caller aborts during the wait
+before a repeat, `http.sse()` gets an error status, a response that is not an event stream or data that is not
+JSON, a stream drops without reconnects or runs out of them, a hook throws, a caller of a shared request aborts.
+`EventStream` tests use a stub `Streamer`. `npm run tests:http` runs them all from the root.

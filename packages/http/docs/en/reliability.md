@@ -1,0 +1,193 @@
+# Timeouts and retries: `.timeout()`, `.retry()`
+
+[Русская версия](../ru/reliability.md)
+
+`fetch` has no timeout: a hung server keeps the request open forever. A 503 or a dropped connection is usually gone
+a moment later. `.timeout(ms)` ends an attempt that takes too long, `.retry()` repeats a failed one.
+
+```ts
+await http.get('/api/report').timeout(5000).retry(2);
+await http.get('/api/report', { timeout: 5000, retry: 2 }); // the same request
+await http.get('/api/report').retry({ limit: 3, statuses: [503], delay: 1000 }); // only 503, waits 1 s, 2 s, 4 s
+```
+
+## The files and what each one does
+
+| File | Kind | What it does | Who uses it |
+| --- | --- | --- | --- |
+| `src/Delivery/Delivery.ts` | class, static | `send(url, init, { timeout, retry })`: sends each attempt through a transport (`fetch` or XHR, see [Transports and progress](progress.md#transports-and-progress-onuploadprogress-ondownloadprogress)) with a timeout and repeats failed attempts while the policy allows. Resolves with the last `Response`, rejects with the last error. | `Http.send()` |
+| `src/Delivery/RetryPolicy.ts` | class | Built per request from `retry` and the method. `retries(attempt, response)` and `recovers(attempt, error)` say whether to repeat, `wait(attempt, response)` how long to wait. | `Delivery` |
+| `src/Contract/RetryOptions.ts` | interface, type | `RetryOptions { limit, methods?, statuses?, delay? }` and `Retry = number \| RetryOptions`. | `.retry()`, `ClientOptions` |
+| `src/Contract/DeliveryOptions.ts` | interface | `{ timeout?, retry? }`. | `SendOptions`, `ClientOptions` |
+| `src/Contract/SendOptions.ts` | interface | `Decoding & DeliveryOptions`: the third argument of `send()`, `{ format, schema, timeout, retry }`. | `Sender`, `Http`, `FluentRequest` |
+
+## Classes
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Http {
+        +send(url, init, options) Promise~Result~
+        -deliver(url, init, options) Promise~Response~
+        -unanswered(cause, timeout)$ string
+    }
+
+    class Delivery {
+        +send(url, init, options)$ Promise~Response~
+        -attempt(url, init, state)$ Promise~Response~
+        -signal(signal, timeout)$ AbortSignal
+        -sleep(ms, signal)$ Promise~void~
+        -reason(signal)$ Error
+    }
+
+    class RetryPolicy {
+        -number limit
+        -boolean allowed
+        -number[] statuses
+        -number delay
+        +retries(attempt, response) boolean
+        +recovers(attempt, error) boolean
+        +wait(attempt, response) number
+        +errorName(error)$ string
+        -allows(attempt) boolean
+        -after(header)$ number or null
+    }
+
+    class SendOptions {
+        <<interface>>
+        format: Format
+        schema: StandardSchema
+        timeout: number
+        retry: Retry
+    }
+
+    class RetryOptions {
+        <<interface>>
+        limit: number
+        methods: string[]
+        statuses: number[]
+        delay: number
+    }
+
+    Http ..> SendOptions
+    Http ..> Delivery
+    Delivery ..> RetryPolicy : one per request
+    RetryPolicy ..> RetryOptions
+```
+
+## The life of a repeated request
+
+```mermaid
+sequenceDiagram
+    participant H as Http
+    participant D as Delivery
+    participant P as RetryPolicy
+    participant F as fetch
+
+    H->>D: send(url, init, { timeout: 5000, retry: 2 })
+    D->>P: new RetryPolicy(2, 'GET')
+    D->>F: attempt 1, signal = any(caller, timeout(5000))
+    F-->>D: 503
+    D->>P: retries(1, response)
+    P-->>D: true
+    D->>D: response.body.cancel()
+    D->>P: wait(1, response)
+    P-->>D: 300 ms (or Retry-After)
+    D->>D: sleep(300), the caller's signal can stop it
+    D->>F: attempt 2, a new timeout(5000)
+    F-->>D: 200
+    D->>P: retries(2, response)
+    P-->>D: false
+    D-->>H: Response 200
+    Note over H: decoded as usual: Root or Picker, then the schema
+```
+
+## How `RetryPolicy` decides
+
+```mermaid
+flowchart TD
+    A["attempt N ended"] --> R{got a response?}
+    R -->|yes| S{"status in statuses?<br/>408 429 500 502 503 504"}
+    R -->|no| E{"error is TimeoutError<br/>or AbortError?"}
+    E -->|yes| X["reject: no repeat"]
+    E -->|"no: network error"| M
+    S -->|no| OK["resolve with this response"]
+    S -->|yes| M{"method in methods?<br/>GET HEAD PUT DELETE OPTIONS"}
+    M -->|no| L["give up: last response or error"]
+    M -->|yes| N{"N <= limit?"}
+    N -->|no| L
+    N -->|yes| W["wait: Retry-After or delay × 2^(N-1)"]
+    W --> A2["attempt N + 1"]
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `limit` | `0` (no retries) | how many times to repeat after the first attempt; `retry(2)` sends at most 3 requests |
+| `methods` | `GET`, `HEAD`, `PUT`, `DELETE`, `OPTIONS` | the methods that may be repeated, in any case; POST and PATCH are not idempotent |
+| `statuses` | `408`, `429`, `500`, `502`, `503`, `504` | the statuses that are repeated; a network error is always repeated, a timeout or an abort never |
+| `delay` | `300` | the wait before the first repeat in ms, doubled before each next one |
+
+## Waits: backoff and `Retry-After`
+
+| Attempt that failed | `delay: 300` | `delay: 1000` | `Retry-After: 2` | `Retry-After: <date 5 s ahead>` |
+| --- | --- | --- | --- | --- |
+| 1 | 300 ms | 1000 ms | 2000 ms | 5000 ms |
+| 2 | 600 ms | 2000 ms | 2000 ms | until that date |
+| 3 | 1200 ms | 4000 ms | 2000 ms | until that date |
+
+`Retry-After` is read from the response that is repeated, as a number of seconds or an HTTP date. A date in the
+past or a negative number means no wait; a value that is neither is ignored, and the delay is used. A network
+error has no response, so it always uses the delay.
+
+## Timeout: one per attempt
+
+```ts
+signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
+```
+
+- Each attempt gets a new `AbortSignal.timeout(ms)`, so `timeout(5000).retry(2)` can take up to 15 s plus the
+  waits. The waits are not part of the timeout.
+- A timed out attempt is not repeated: a server that hung once will most likely hang again.
+- The caller's `.signal()` still works: it stops the current attempt and the wait before the next one, and the
+  result is an `HttpError` with an `AbortError` in `cause`.
+- Without a timeout (`0` or none) `init` reaches `fetch` unchanged.
+
+## What the caller gets
+
+| What happened | `data` | `error.status` | `error.message` | `error.cause` |
+| --- | --- | --- | --- | --- |
+| a repeat succeeded | the data | no error | | |
+| every attempt got 503 | `null` | `503` | `503 Service Unavailable` | — (`error.data` is the body of the last 503) |
+| every attempt got a network error | `null` | `0` | `The request got no response` | the last `TypeError` |
+| an attempt timed out | `null` | `0` | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
+| the caller aborted, during an attempt or a wait | `null` | `0` | `The request got no response` | `DOMException` `AbortError` |
+| a POST got 503 | `null` | `503` | `503 Service Unavailable` | — (sent once) |
+
+The body of a response that is repeated is cancelled, so its connection is released. Only the last response is
+decoded.
+
+## Step by step
+
+`http.get<User>('/users/1').timeout(1000).retry(2)`, and the server answers 503, then nothing for 2 s.
+
+| Step | What happens |
+| --- | --- |
+| 1 | `FluentRequest` sends `{ timeout: 1000, retry: 2 }` to `Http.send()` |
+| 2 | `Delivery` builds `RetryPolicy(2, 'GET')`: `limit 2`, GET allowed |
+| 3 | attempt 1 with `AbortSignal.timeout(1000)`: 503 |
+| 4 | `retries(1, 503)` is true; the body is cancelled; `wait(1)` is 300 ms |
+| 5 | attempt 2 with a new `AbortSignal.timeout(1000)`: no answer, after 1 s `fetch` rejects with `TimeoutError` |
+| 6 | `recovers(2, TimeoutError)` is false: `Delivery` rejects |
+| 7 | `Http` returns `{ data: null, error: HttpError('The request timed out after 1000 ms', status 0) }` |
+
+## Where it is tested
+
+| What | Tests |
+| --- | --- |
+| `RetryPolicy` | `tests/Unit/Delivery/RetryPolicy/`: each retried status, other statuses, the limit, POST and PATCH, idempotent methods, custom methods and statuses, disabled (`0`, none, negative), network errors, timeout and abort, a POST network error, backoff, `Retry-After` in seconds, as a date, in the past, invalid, no response |
+| `Delivery` | `tests/Unit/Delivery/Delivery/`: one call without options, retried statuses, exhausted retries, network error, exhausted network errors, POST not repeated, the method of a `Request`, the 300 ms wait and `Retry-After` (fake timers), abort during the wait and before it, timeout, timeout not repeated, the caller's abort before the timeout, a new signal per attempt, the body of a repeated response released |
+| `Http.send` | `tests/Unit/Http/Http.send.timeout`, `Http.send.retry`, `Http.send.retry.exhausted` |
+| `FluentRequest` | `tests/Unit/Request/FluentRequest/FluentRequest.timeout.*`, `FluentRequest.retry`: what reaches `send()`, the original unchanged, options = chain, `body()` kept after them, the type of `retry()` |
+| the real chain | `tests/Feature/Bootstrap/Bootstrap.retry`, `Bootstrap.retry.post`, `Bootstrap.timeout` |
+| over the wire | `tests/Integration/Http/Http.get.timeout`, `Http.get.retry`, `Http.get.retry.retry-after` |

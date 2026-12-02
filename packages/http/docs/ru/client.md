@@ -1,0 +1,122 @@
+# Общие настройки: `extend()`
+
+[English version](../en/client.md)
+
+API вызывают с одним и тем же базовым URL и одним и тем же токеном. `http.extend(options)` возвращает **новый**
+клиент, каждый запрос которого несёт эти настройки, а клиент, на котором его вызвали, не меняется
+([ADR 0007](../../adr/ru/0007-extend-timeout-retry.md)).
+
+```ts
+const api = http.extend({
+    baseUrl: 'https://api.example.com/v2',
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: 10_000,
+    retry: 2,
+});
+
+await api.get<User[]>('/users'); // GET https://api.example.com/v2/users с токеном, 10 с на попытку, 2 повтора
+await api.delete('/orders/7');
+
+const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // сохраняет baseUrl, токен, timeout и retry
+```
+
+## Файлы и что делает каждый
+
+| Файл | Что это | Что делает | Кто использует |
+| --- | --- | --- | --- |
+| `src/Http.ts` | класс | `extend(options)` вливает опции в настройки этого клиента и возвращает `new Http(parsers, picker, settings)`. `send()` применяет настройки. | вызывающий код |
+| `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry? }`: что принимает `extend()`. | `extend()`, `Http` |
+| `src/Request/BaseUrl.ts` | класс, статический | `resolve(base, url)`: склеивает базу и относительный URL через один слеш, абсолютный URL оставляет как есть. | `Http.send()` |
+
+## Классы
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Http {
+        -Chain parsers
+        -Picker picker
+        -ClientOptions defaults
+        +extend(options) Http
+        +send(url, init, options) Promise~Result~
+        -deliver(url, init, options) Promise~Response~
+    }
+
+    class ClientOptions {
+        <<interface>>
+        baseUrl: string
+        headers: HeadersInit
+        timeout: number
+        retry: Retry
+    }
+
+    class BaseUrl {
+        +resolve(base, url)$ string
+    }
+
+    Http *-- ClientOptions : defaults
+    Http ..> Http : extend() returns a new one
+    Http ..> BaseUrl
+    Http ..> Delivery : sends through
+```
+
+## Как сливаются настройки
+
+| Настройка | `extend()` у клиента, где она уже есть | Запрос, который тоже её задаёт |
+| --- | --- | --- |
+| `baseUrl` | заменяется | — (абсолютный URL её пропускает) |
+| `headers` | сливаются; заданный ещё раз заголовок побеждает | сливаются; побеждает заголовок запроса |
+| `timeout` | заменяется | побеждает `.timeout(ms)`, `.timeout(0)` выключает |
+| `retry` | заменяется | побеждает `.retry(n)`, `.retry(0)` выключает |
+| `dedupe` | заменяется | побеждает `.dedupe()`, `.dedupe(false)` выключает |
+| `hooks` | добавляются в конец: сначала хуки клиента, потом новые | — (хуки задаются только у клиента) |
+
+```mermaid
+flowchart LR
+    H["http<br/>no settings"] -->|"extend({ baseUrl, headers: Authorization })"| A["api<br/>baseUrl, Authorization"]
+    A -->|"extend({ headers: X-Role })"| B["admin<br/>baseUrl, Authorization, X-Role"]
+    A -->|"extend({ baseUrl: v3 })"| C["v3<br/>baseUrl v3, Authorization"]
+```
+
+`http`, `api`, `admin` и `v3` это четыре клиента. У каждого свои настройки, и ни один не может изменить другой.
+Общие у них только декодеры (`Root` и `Picker`), а у них нет состояния. У каждого свой `Inflight`, поэтому
+`dedupe` никогда не объединяет запросы двух клиентов.
+
+## Где применяются настройки: `send()`
+
+Настройки применяются в `send()`, поэтому объект запроса и низкоуровневый `send()` ведут себя одинаково:
+
+1. `BaseUrl.resolve(baseUrl, url)` для строки или `URL`. Объект `Request` отправляется как есть, без `baseUrl` и
+   заголовков клиента (у него уже свои URL и заголовки); `timeout` и `retry` к нему всё равно применяются.
+2. Заголовки клиента копируются в новый `Headers`, а заголовки `init` ставятся поверх.
+3. Побеждают `timeout`, `retry` и `dedupe` из `options`; если их нет, берутся значения клиента.
+4. Результат получают хуки `beforeRequest`, запрос уходит (общий, если это позволяет `dedupe`), ответ получают хуки
+   `afterResponse`: см. [Хуки и dedupe](hooks.md#хуки-и-dedupe-hooks-dedupe).
+
+Если у клиента нет заголовков и хуков, `init` доходит до `fetch` без изменений. `http.sse()` проходит шаги 1, 2 и 4.
+
+## `BaseUrl`: как склеивается URL
+
+| `baseUrl` | URL запроса | Куда уйдёт |
+| --- | --- | --- |
+| `https://api.example.com/v2` | `/users` | `https://api.example.com/v2/users` |
+| `https://api.example.com/v2/` | `/users` | `https://api.example.com/v2/users` |
+| `https://api.example.com/v2/` | `users?page=2` | `https://api.example.com/v2/users?page=2` |
+| `/api` | `/users` | `/api/users` |
+| `https://api.example.com/v2` | `''` | `https://api.example.com/v2` |
+| `https://api.example.com/v2` | `https://cdn.example.com/a.png` | `https://cdn.example.com/a.png` (абсолютный) |
+| `https://api.example.com/v2` | `//cdn.example.com/a.png` | `//cdn.example.com/a.png` (абсолютный) |
+
+Между частями ставится ровно один слеш. `new URL('/users', 'https://api.example.com/v2')` дал бы
+`https://api.example.com/users` и потерял бы `/v2`; `BaseUrl` так не делает. Query запроса к моменту склейки уже
+стоит в URL.
+
+## Где это протестировано
+
+| Что | Тесты |
+| --- | --- |
+| `BaseUrl` | `tests/Unit/Request/BaseUrl/`: относительный (таблица выше), абсолютный, без базы, пустой URL |
+| `Http.extend` | `tests/Unit/Http/Http.extend.*`: базовый URL, абсолютный URL, заголовки вместе с заголовками запроса, вложенный клиент, замена базового URL, исходный клиент не меняется, timeout и `timeout(0)`, retry и `retry(0)`; `Http.send.extend` для низкоуровневого вызова |
+| настоящая цепочка | `tests/Feature/Bootstrap/Bootstrap.extend` |
+| по сети | `tests/Integration/Http/Http.extend.base-url` (сервер видит путь и токен) |

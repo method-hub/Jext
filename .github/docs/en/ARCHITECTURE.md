@@ -54,7 +54,7 @@ packages/<pkg>/
 ├── CHANGELOG.md
 ├── adr/{en,ru}/              # decisions that affect only this package (created with the first one)
 ├── spec/{en,ru}/             # what the package must do: a folder per area, a file per requirement
-├── docs/{en,ru}/ARCHITECTURE.md
+├── docs/{en,ru}/             # how it is built: README.md (overview, chapters) + a file per chapter
 ├── examples/                 # lessons: one task with jext, fetch, XHR, axios, ky, ofetch (see the package docs)
 ├── src/
 ├── tests/{Unit,Integration,Feature,Browser,Performance}/
@@ -307,7 +307,7 @@ Four kinds of documents, each answers its own question:
 
 | Document | Answers | Where |
 | --- | --- | --- |
-| `ARCHITECTURE.md` | how it is built now: layout, classes, flow, diagrams | `.github/docs/{en,ru}/` for the repository, `packages/<pkg>/docs/{en,ru}/` for a package |
+| `ARCHITECTURE.md` | how it is built now: layout, classes, flow, diagrams | `.github/docs/{en,ru}/` for the repository, `packages/<pkg>/docs/{en,ru}/` for a package (a `README.md` and a file per chapter) |
 | Specification | what the package must do: requirements `<PKG>-<AREA>-NN` with a level, a status and the tests that prove them | `.github/docs/spec/{en,ru}/` for every package, `packages/<pkg>/spec/{en,ru}/` for a package |
 | ADR | why it is built this way, what was rejected, who answers for it | `.github/docs/adr/{en,ru}/` for the repository, `packages/<pkg>/adr/{en,ru}/` for a package |
 | `CHANGELOG.md` | what changed for users of a package | `packages/<pkg>/CHANGELOG.md` |
@@ -330,8 +330,8 @@ with links to its tests, and a change that breaks a `done` requirement needs an 
 its id, so a requirement has its own page and link on the site. The rules for writing one: `AGENTS.md` ›
 Specifications.
 
-When a change touches an architectural concept, the matching `ARCHITECTURE.md` is updated in both languages in
-the same change.
+When a change touches an architectural concept, the matching architecture doc is updated in both languages in
+the same change: `ARCHITECTURE.md` of the repository, or the chapter of a package in `packages/<pkg>/docs/`.
 
 ## Documentation site
 
@@ -346,7 +346,7 @@ is a private npm workspace (`jext-website`) with the configs and scripts; it is 
 | `/ru/api/<pkg>/` | `packages/<pkg>/RUADME.md`, the Russian readme (the name is deliberate) |
 | `/api/<pkg>/guide/` (and `/ru/…`) | `packages/<pkg>/examples/`: `README.md` / `RUADME.md` as the index, each lesson's `en.md` / `ru.md` with its six variants as tabs |
 | `/api/<pkg>/reference/` | JSDoc of everything `packages/<pkg>/index.ts` exports, through TypeDoc; English only |
-| `/dev/<pkg>/` and `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`, Mermaid diagrams included |
+| `/dev/<pkg>/` and `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/`: `README.md` is the page itself, each chapter a page under it (in the order of its list), Mermaid diagrams included |
 | `/dev/<pkg>/spec/` and `/ru/dev/<pkg>/spec/` | `packages/<pkg>/spec/{en,ru}/` |
 | `/dev/<pkg>/adr/` and `/ru/dev/<pkg>/adr/` | `packages/<pkg>/adr/{en,ru}/` |
 | `/dev/repo/` and `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md`, `.github/docs/spec/{en,ru}/` and `.github/docs/adr/{en,ru}/` |
@@ -373,7 +373,7 @@ flowchart LR
 ```
 
 1. **check** fails when a package listed in `site.config.mjs` misses `index.ts`, `README.md`, `RUADME.md`,
-   `docs/{en,ru}/ARCHITECTURE.md`, `adr/{en,ru}/README.md` or `spec/{en,ru}/README.md`, when an `en/` file has no
+   `docs/{en,ru}/README.md`, `adr/{en,ru}/README.md` or `spec/{en,ru}/README.md`, when an `en/` file has no
    `ru/` pair (in `.github/docs`, its `adr/` and `spec/`, and every package's `docs/`, `adr/` and `spec/`, subfolders
    included), when an index of a specification does not match its files (a requirement missing from the area table,
    another title, level or status, wrong counts in the top table), or when a lesson

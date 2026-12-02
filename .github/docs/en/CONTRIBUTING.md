@@ -81,7 +81,7 @@ Run everything from the repository root:
 **4. Find Your Way Around**
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the monorepo, aliases, tests, builds and the docs site fit together.
-- `packages/<pkg>/docs/en/ARCHITECTURE.md`: how one package is built, with diagrams.
+- `packages/<pkg>/docs/en/`: how one package is built, with diagrams: `README.md` and a chapter per subject.
 - [AGENTS.md](../../../AGENTS.md): the full rule book. It is written for AI agents, but it is the most complete list
   of conventions for humans too.
 

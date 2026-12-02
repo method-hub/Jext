@@ -82,8 +82,8 @@ function required(pkg) {
         `${dir}/index.ts`,
         `${dir}/README.md`,
         `${dir}/RUADME.md`,
-        `${dir}/docs/en/ARCHITECTURE.md`,
-        `${dir}/docs/ru/ARCHITECTURE.md`,
+        `${dir}/docs/en/README.md`,
+        `${dir}/docs/ru/README.md`,
         `${dir}/adr/en/README.md`,
         `${dir}/adr/ru/README.md`,
         `${dir}/spec/en/README.md`,
@@ -346,8 +346,7 @@ function pages() {
         list.push(
             { source: `${dir}/README.md`, route: `api/${pkg}/index.md`, lang: 'en' },
             { source: `${dir}/RUADME.md`, route: `ru/api/${pkg}/index.md`, lang: 'ru' },
-            { source: `${dir}/docs/en/ARCHITECTURE.md`, route: `dev/${pkg}/index.md`, lang: 'en' },
-            { source: `${dir}/docs/ru/ARCHITECTURE.md`, route: `ru/dev/${pkg}/index.md`, lang: 'ru' },
+            ...adr(`${dir}/docs`, `dev/${pkg}`),
             ...adr(`${dir}/adr`, `dev/${pkg}/adr`),
             ...spec(`${dir}/spec`, `dev/${pkg}/spec`),
             ...guide(pkg)
@@ -376,8 +375,8 @@ function spec(dir, route) {
 }
 
 /**
- * @summary The pages of an ADR folder in both languages: `en/` under the route, `ru/` under `ru/` +
- * the route. Its `README.md` becomes the index, every other file keeps its name.
+ * @summary The pages of a flat folder in both languages (the ADRs, the chapters of a package architecture): `en/` under
+ * the route, `ru/` under `ru/` + the route. Its `README.md` becomes the index, every other file keeps its name.
  *
  * @param {string} dir - The folder relative to the repository root, the one that holds `en/` and `ru/`.
  * @param {string} route - The route of the English folder on the site.
@@ -546,7 +545,7 @@ function index(lang, section) {
         const source =
             section === 'api'
                 ? `packages/${pkg}/${lang === 'en' ? 'README' : 'RUADME'}.md`
-                : `packages/${pkg}/docs/${lang}/ARCHITECTURE.md`;
+                : `packages/${pkg}/docs/${lang}/README.md`;
         const name = JSON.parse(read(`packages/${pkg}/package.json`)).name;
 
         return `## [${name}](${prefix}/${section}/${pkg}/)\n\n${lead(read(source))}`;
@@ -574,6 +573,17 @@ function sidebars(list) {
                 .filter((page) => page.route.startsWith(`${lang === 'en' ? '' : 'ru/'}${route}/`))
                 .filter((page) => !page.route.endsWith('index.md'))
                 .map((page) => ({ text: page.title, link: link(page.route) }));
+        // A sidebar shows text, not markdown: `.as()` would keep its backticks
+        const plain = (/** @type {string | undefined} */ text) => (text ?? '').replace(/`/g, '');
+        // The chapters of a package architecture, in the order of the list in its docs/<lang>/README.md
+        const chapters = (/** @type {string} */ pkg) => {
+            const index = read(`packages/${pkg}/docs/${lang}/README.md`);
+
+            return [...index.matchAll(/^- \[[^\]]+\]\(([\w-]+)\.md\)$/gm)].flatMap(([, name]) => {
+                const page = list.find((item) => item.source === `packages/${pkg}/docs/${lang}/${name}.md`);
+                return page ? [{ text: plain(page.title), link: link(page.route) }] : [];
+            });
+        };
         // A specification: one collapsed group per area (its index) in the order of the top index, with the
         // requirements inside
         const areas = (/** @type {string} */ route) => {
@@ -587,12 +597,12 @@ function sidebars(list) {
                 .filter((page) => page.route.startsWith(base) && /^[^/]+\/index\.md$/.test(page.route.slice(base.length)))
                 .sort((a, b) => position(a) - position(b))
                 .map((area) => ({
-                    text: area.title,
+                    text: plain(area.title),
                     link: link(area.route),
                     collapsed: true,
                     items: list
                         .filter((page) => dirname(page.route) === dirname(area.route) && page !== area)
-                        .map((page) => ({ text: page.title, link: link(page.route) })),
+                        .map((page) => ({ text: plain(page.title), link: link(page.route) })),
                 }));
         };
 
@@ -605,7 +615,7 @@ function sidebars(list) {
                 { text: words.reference, link: `/api/${pkg}/reference/`, collapsed: false, items: reference },
             ];
             result[`${prefix}/dev/${pkg}/`] = [
-                { text: words.architecture, link: `${prefix}/dev/${pkg}/` },
+                { text: words.architecture, link: `${prefix}/dev/${pkg}/`, collapsed: false, items: chapters(pkg) },
                 { text: words.spec, link: `${prefix}/dev/${pkg}/spec/`, collapsed: true, items: areas(`dev/${pkg}/spec`) },
                 { text: words.adr, link: `${prefix}/dev/${pkg}/adr/`, collapsed: true, items: records(`dev/${pkg}/adr`) },
             ];

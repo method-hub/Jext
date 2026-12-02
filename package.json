@@ -27,7 +27,7 @@
     "tests:integration": "vitest run --project integration",
     "tests:feature": "vitest run --project feature",
     "tests:browser": "npm run packages:build && vitest run --config vitest.browser.config.ts",
-    "tests:performance": "vitest run --project performance",
+    "tests:performance": "vitest run --project performance --no-file-parallelism --silent=false",
     "tests:size": "vitest run --project size --reporter=verbose",
     "tests:size:http": "vitest run --project size --reporter=verbose packages/http/",
     "tests:http": "npm run tests:guardian -- packages/http/",

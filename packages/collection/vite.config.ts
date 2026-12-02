@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => {
               writeFileSync(resolve(types, 'index.d.cts'), declaration + 'export = collection;\n');
               writeFileSync(
                 resolve(arrayTypes, 'index.d.mts'),
-                "export { ArrayExtensions, ArrayExtensions as default, type ReadonlyArrayExtensions } from './index.js';\n"
+                "export { ArrayExtensions, ArrayExtensions as default } from './index.js';\n"
               );
             },
           },

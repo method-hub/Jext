@@ -1,5 +1,4 @@
 import type Value from '@Collection/Value';
-import type { ReadonlyArrayExtensions } from './ReadonlyArrayExtensions';
 import * as extensions from '@Collection/Array/extensions';
 import ArrayPrototype from '@Collection/Array/ArrayPrototype';
 import { anchorIndex, flattenInsert } from '@Collection/Array/insert';
@@ -20,29 +19,13 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
     /**
      * @summary Creates a new ArrayExtensions instance wrapping the given array.
      *
-     * @param array - The array to wrap; copy-on-write is the default.
+     * @param array - The array to wrap; it is not copied and never changed.
      * @returns A new wrapper.
      *
      * @example
      * ArrayExtensions.of([1, 2]).get(); // [1, 2]
      */
-    public static of<V>(array: V[]): ArrayExtensions<V>;
-    /**
-     * @summary Wraps a read-only source array.
-     * @param array - The read-only source.
-     * @returns A read-only view with copy-on-write operations.
-     * @example
-     * ArrayExtensions.of([1, 2] as const).slice(1).get();
-     */
-    public static of<V>(array: readonly V[]): ReadonlyArrayExtensions<V>;
-    /**
-     * @summary Wraps an array in immutable mode.
-     * @param array - The source array.
-     * @returns A wrapper over the source.
-     * @example
-     * ArrayExtensions.of([1, 2]).push(3);
-     */
-    public static of<V>(array: readonly V[]): ArrayExtensions<V> | ReadonlyArrayExtensions<V> {
+    public static of<V>(array: readonly V[] | V[]): ArrayExtensions<V> {
         return new ArrayExtensions<V>(array as V[]);
     }
 

@@ -1,5 +1,4 @@
 import ArrayExtensions from '@Collection/Array/ArrayExtensions';
-import type { ReadonlyArrayExtensions } from '@Collection/Array/ReadonlyArrayExtensions';
 import MapExtensions from '@Collection/Map/MapExtensions';
 import NumberExtensions from '@Collection/Number/NumberExtensions';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
@@ -30,21 +29,16 @@ export default function collection(value: number): NumberExtensions;
 /**
  * @summary Wraps an array.
  *
- * @param value - The source array, wrapped in immutable mode by default..
+ * @description The array is not copied and never changed: every write works on a copy, and `mutable()` copies it
+ * once before writing in place.
+ *
+ * @param value - The array to wrap.
  * @returns An array wrapper.
  *
  * @example
  * collection([1, 2]).map((item) => item * 2).get(); // [2, 4]
  */
-export default function collection<A>(value: A[]): ArrayExtensions<A>;
-/**
- * @summary Wraps a read-only array.
- * @param value - The read-only source array.
- * @returns A read-only view of the source with copy-on-write operations.
- * @example
- * collection([1, 2] as const).slice(1).get(); // [2]
- */
-export default function collection<A>(value: readonly A[]): ReadonlyArrayExtensions<A>;
+export default function collection<A>(value: readonly A[] | A[]): ArrayExtensions<A>;
 /**
  * @summary Wraps a set.
  *

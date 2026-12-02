@@ -1,16 +1,13 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import collection from '@metapraxis/jext-collection';
 
-describe('collection should keep a read-only array in copy-on-write mode', () => {
-    it('when a copied result enters mutable mode', () => {
-        const source: readonly number[] = [1, 2];
-        const wrapper = collection(source);
+describe('collection should accept a read-only array and never change it', () => {
+    it('when the wrapper writes in mutable mode', () => {
+        const source: readonly number[] = Object.freeze([1, 2]);
 
-        const result = wrapper.slice().mutable().push(3);
+        const result = collection(source).mutable().push(3).get();
 
-        expectTypeOf(wrapper).not.toHaveProperty('mutable');
-        expectTypeOf(wrapper.get()).toEqualTypeOf<readonly number[]>();
+        expect(result).toEqual([1, 2, 3]);
         expect(source).toEqual([1, 2]);
-        expect(result.get()).toEqual([1, 2, 3]);
     });
 });

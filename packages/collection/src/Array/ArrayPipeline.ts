@@ -21,20 +21,40 @@ export default abstract class ArrayPipeline<T> extends Pipeline<T[], ArrayExtens
     }
 
     /**
-     * @summary Enables writes to the current array for the resulting chain.
-     * @returns A wrapper in mutable mode.
+     * @summary Switches the chain to in-place writes on its own copy of the array.
+     *
+     * @description Copies the array once, so the array passed to `collection()` is never changed. After that, writes
+     * (`push`, `sort`, `splice`…) change this copy and return the same wrapper instead of copying on every call.
+     * Called on a wrapper that is already mutable, returns it as it is.
+     *
+     * @returns A wrapper in mutable mode over a copy of the array.
+     *
      * @example
-     * collection([1]).mutable().push(2);
+     * const source = [3, 1];
+     * collection(source).mutable().push(2).sort().get(); // [1, 2, 3]; source is still [3, 1]
+     *
+     * @see tests/Unit/Array/ArrayPipeline
      */
     public mutable(): ArrayExtensions<T> {
-        return this.wrap(this.value, true);
+        if (this.inPlace) {
+            return this.self();
+        }
+
+        return this.wrap(this.value.slice(), true);
     }
 
     /**
-     * @summary Enables copy-on-write for the resulting chain.
-     * @returns A wrapper in immutable mode.
+     * @summary Switches the chain back to copy-on-write.
+     *
+     * @description Does not copy: the new wrapper holds the array of the mutable chain, and its writes work on copies
+     * again. Keep writing through the wrapper it returns, not through the mutable one.
+     *
+     * @returns A wrapper in immutable mode over the same array.
+     *
      * @example
-     * collection([1]).mutable().immutable().push(2);
+     * collection([1]).mutable().push(2).immutable().push(3).get(); // [1, 2, 3]
+     *
+     * @see tests/Unit/Array/ArrayPipeline
      */
     public immutable(): ArrayExtensions<T> {
         return this.wrap(this.value, false);

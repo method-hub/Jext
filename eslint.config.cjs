@@ -2,6 +2,7 @@ const js = require('@eslint/js');
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
 const prettier = require('eslint-config-prettier/flat');
 const jsdoc = require('eslint-plugin-jsdoc');
+const stylistic = require('@stylistic/eslint-plugin');
 
 /**
  * ESLint 9 flat config. Replaces .eslintrc.cjs and every .eslintignore:
@@ -23,7 +24,18 @@ module.exports = [
         tsconfigRootDir: __dirname,
       },
     },
+    plugins: { '@stylistic': stylistic },
     rules: {
+      // Code style (AGENTS.md › Code style): a blank line around every block statement and before return, and after
+      // a group of declarations; `npm run lint:fix` inserts them. The first and last line of a block need none.
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: ['block-like', 'return'] },
+        { blankLine: 'always', prev: 'block-like', next: '*' },
+        { blankLine: 'always', prev: ['const', 'let'], next: '*' },
+        { blankLine: 'any', prev: ['const', 'let'], next: ['const', 'let'] },
+      ],
+
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/unbound-method': [
         'error',
@@ -148,6 +160,22 @@ module.exports = [
       'jsdoc/check-param-names': ['error', { checkDestructured: false }],
       'jsdoc/check-tag-names': ['error', { definedTags: ['summary'] }],
       'jsdoc/no-types': 'error',
+      // The order of tags (AGENTS.md › Code conventions): @example, then @see with the folder of the tests, close the block.
+      'jsdoc/sort-tags': [
+        'error',
+        {
+          alphabetizeExtras: false,
+          reportTagGroupSpacing: false,
+          reportIntraTagGroupSpacing: false,
+          tagSequence: [
+            { tags: ['summary', 'description', 'inheritDoc'] },
+            { tags: ['template', 'typeParam', 'param', 'returns', 'throws'] },
+            { tags: ['deprecated', 'since'] },
+            { tags: ['example'] },
+            { tags: ['see'] },
+          ],
+        },
+      ],
     },
   },
   {

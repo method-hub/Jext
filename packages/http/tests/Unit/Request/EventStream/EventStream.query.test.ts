@@ -26,6 +26,7 @@ describe('EventStream should append the query to the URL', () => {
         }
 
         const [[url]] = stream.mock.calls;
+
         expect(url).toBe('https://api.example.com/events?room=1&since=a');
     });
 });

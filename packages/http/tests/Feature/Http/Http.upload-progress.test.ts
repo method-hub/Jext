@@ -21,13 +21,16 @@ describe('http should report the upload and decode the answer through the chain'
 
             if (request.method === 'OPTIONS') {
                 response.writeHead(204, cors).end();
+
                 return;
             }
 
             let body = '';
+
             request.setEncoding('utf8').on('data', (chunk: string) => (body += chunk));
             request.on('end', () => {
                 const { name } = JSON.parse(body) as { name: string };
+
                 response
                     .writeHead(201, { ...cors, 'Content-Type': 'application/json' })
                     .end(JSON.stringify({ id: 9, name }));

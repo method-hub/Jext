@@ -69,6 +69,7 @@ export default class NdjsonParser<T> implements Decoder<T[]> {
 
             ({ done } = chunk);
             const lines = (buffer + decoder.decode(chunk.value, { stream: !done })).split('\n');
+
             // The last element is the unfinished line, or an empty string after a line break
             buffer = lines.pop() ?? '';
 
@@ -95,6 +96,7 @@ export default class NdjsonParser<T> implements Decoder<T[]> {
             return JSON.parse(line) as U;
         } catch (cause: unknown) {
             const failure = { status: response.status, response, data: null, cause };
+
             throw new HttpError('The NDJSON line could not be decoded', failure);
         }
     }

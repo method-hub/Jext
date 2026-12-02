@@ -36,6 +36,7 @@ describe('Http.sse should throw an HttpError after the events received', () => {
 
         const loop = async (): Promise<void> => {
             const events = http.sse('https://api.example.com/events');
+
             for await (const event of events) {
                 received.push(event.data);
             }

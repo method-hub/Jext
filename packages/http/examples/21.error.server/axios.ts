@@ -13,6 +13,7 @@ export default async function run(): Promise<Failure> {
         if (axios.isAxiosError<string>(error) && error.response) {
             return { status: error.response.status, body: error.response.data };
         }
+
         throw error;
     }
 

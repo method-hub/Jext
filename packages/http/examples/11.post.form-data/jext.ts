@@ -8,6 +8,7 @@ interface Feedback {
 
 export default async function run(): Promise<Feedback> {
     const form = new FormData();
+
     form.append('name', 'Eve Laurent');
     form.append('message', 'The lessons helped a lot!');
     const { data, error } = await http.post<Feedback>(`${API}/feedback`).body(form);

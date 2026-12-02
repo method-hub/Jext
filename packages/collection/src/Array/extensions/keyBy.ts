@@ -11,5 +11,6 @@
 export const keyBy = <T extends object, K extends keyof T>(array: T[], key: K): Map<T[K], T> =>
     array.reduce((map, item) => {
         map.set(item[key], item);
+
         return map;
     }, new Map<T[K], T>());

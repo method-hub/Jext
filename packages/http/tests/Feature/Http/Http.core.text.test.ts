@@ -10,6 +10,7 @@ describe('http should return the body as text', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             const type = new URL(request.url ?? '/', 'http://localhost').searchParams.get('type') ?? 'text/plain';
+
             response.writeHead(200, { 'Content-Type': type }).end('id,name\n1,Alice');
         });
 

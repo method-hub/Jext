@@ -16,6 +16,7 @@ describe('Http.get should apply the options object', () => {
         await http.get<string>('/api/users', { query: { page: 2 }, headers: { Accept: 'text/plain' } });
 
         const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+
         expect(url).toBe('/api/users?page=2');
         expect(new Headers(init.headers).get('Accept')).toBe('text/plain');
     });

@@ -19,6 +19,7 @@ describe('Http.extend should send its headers under the headers of the request',
 
         const [[, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
         const headers = new Headers(init.headers);
+
         expect(headers.get('Authorization')).toBe('Bearer t');
         expect(headers.get('X-Lang')).toBe('ru');
     });

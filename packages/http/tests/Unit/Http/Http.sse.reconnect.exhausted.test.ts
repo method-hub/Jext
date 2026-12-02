@@ -16,6 +16,7 @@ describe('Http.sse should throw an HttpError after the last reconnect', () => {
 
         const loop = async (): Promise<void> => {
             const stream = http.sse('https://api.example.com/events').reconnect({ retries: 2, delay: 0 });
+
             for await (const event of stream) {
                 void event;
             }

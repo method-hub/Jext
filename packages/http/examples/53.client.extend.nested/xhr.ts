@@ -9,9 +9,11 @@ function client(headers: Record<string, string>) {
     return <T>(path: string): Promise<T> =>
         new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
+
             xhr.open('GET', `${API}${path}`);
             Object.entries(headers).forEach(([name, value]) => xhr.setRequestHeader(name, value));
             xhr.responseType = 'json';
+
             xhr.onload = () => {
                 if (xhr.status >= 200 && xhr.status < 300) {
                     resolve(xhr.response as T);
@@ -19,6 +21,7 @@ function client(headers: Record<string, string>) {
                     reject(new Error(`${xhr.status} ${xhr.statusText}`));
                 }
             };
+
             xhr.onerror = () => reject(new Error('Network error'));
             xhr.send();
         });

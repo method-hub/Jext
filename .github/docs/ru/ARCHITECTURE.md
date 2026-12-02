@@ -104,7 +104,8 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 ## Тесты
 
 Видов тестов шесть ([ADR 0005](../adr/ru/0005-test-taxonomy.md), [ADR 0016](../adr/ru/0016-size-tests.md)), все на
-Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Пять из них — проекты корневого `vitest.config.ts`, они идут в Node;
+Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Перед тем как писать тест, прочитайте эталон его типа в
+[TESTING.md](TESTING.md). Пять из них — проекты корневого `vitest.config.ts`, они идут в Node;
 у браузерных тестов свой конфиг.
 
 | Вид         | Конфиг                                    | Где ищет                                      |
@@ -349,6 +350,28 @@ flowchart LR
 Типы в фигурных скобках не пишем (`@param {string} url`): в TypeScript они уже есть в сигнатуре, а скобки
 устаревают при переименовании типа. Публичный метод перед удалением получает `@deprecated <чем заменить>`, а после
 1.0.0 новый метод получает `@since <версия>`.
+
+Теги идут в одном порядке: `@summary`, `@description`, `@template`, `@param`, `@returns`, `@throws`, `@deprecated`,
+`@since`, `@example`, `@see`; его проверяет ESLint (`jsdoc/sort-tags`). Функция или метод со своими тестами закрывает
+блок тегом `@see` с папкой этих тестов, простым путём от корня пакета:
+
+```ts
+/**
+ * @summary Splits an array into chunks of `size` elements.
+ *
+ * @param array - The array to split.
+ * @param size - The length of every chunk but the last.
+ * @returns The chunks.
+ *
+ * @example
+ * chunk([1, 2, 3], 2); // [[1, 2], [3]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/chunk
+ */
+```
+
+Путь — простой текст, а не `{@link}`: редакторы плохо разрешают ссылки в JSDoc, а путь читается и в подсказке.
+`npm run docs:check` падает, если папки нет, поэтому перенесённые тесты не оставят мёртвый путь.
 
 ```ts
 /**

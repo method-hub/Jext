@@ -27,6 +27,7 @@ describe('Http.sse should throw the HttpError of the hook without reconnecting',
 
         const loop = async (): Promise<void> => {
             const events = http.sse('https://api.example.com/events').reconnect({ delay: 0 });
+
             for await (const event of events) {
                 void event;
             }

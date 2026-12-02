@@ -24,6 +24,7 @@ describe('EventStream should send a POST with a JSON body', () => {
         }
 
         const [[, init]] = stream.mock.calls;
+
         expect(init.method).toBe('POST');
         expect(init.body).toBe('{"prompt":"Hi"}');
         expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');

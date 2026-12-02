@@ -10,9 +10,11 @@ const RUNS = 20;
 
 const measure = (callback: () => void): number => {
     const start = performance.now();
+
     for (let run = 0; run < RUNS; run++) {
         callback();
     }
+
     return (performance.now() - start) / RUNS;
 };
 

@@ -27,6 +27,7 @@ describe('http should return an async iterable of events', () => {
 
         const { data: events } = await client.send<AsyncIterable<ServerEvent>>(`${origin}/events`);
         const received: ServerEvent[] = [];
+
         for await (const event of events ?? []) {
             received.push(event);
         }

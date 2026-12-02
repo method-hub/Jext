@@ -40,6 +40,7 @@ describe('Http.send should stream server events from a local server', () => {
         const received: ServerEvent[] = [];
 
         const { data: events } = await http.send<AsyncIterable<ServerEvent>>(url);
+
         for await (const event of events ?? []) {
             received.push(event);
         }

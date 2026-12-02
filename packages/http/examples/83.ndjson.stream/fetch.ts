@@ -18,6 +18,7 @@ async function* read(body: ReadableStream<Uint8Array> | null): AsyncGenerator<Lo
 
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         const lines = (rest + decoder.decode(chunk.value, { stream: true })).split('\n');
+
         rest = lines.pop() ?? '';
         yield* lines.filter((line) => line.trim() !== '').map((line) => JSON.parse(line) as Log);
     }
@@ -33,6 +34,7 @@ export default async function run(): Promise<string[]> {
     if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText}`);
     }
+
     const list: string[] = [];
 
     for await (const { level, message } of read(response.body)) {

@@ -11,6 +11,7 @@ describe('Reconnection.wait should resolve with true after the delay', () => {
         void reconnection.wait(null).then(listener);
         await vi.advanceTimersByTimeAsync(499);
         const early = listener.mock.calls.length;
+
         await vi.advanceTimersByTimeAsync(1);
 
         expect(early).toBe(0);

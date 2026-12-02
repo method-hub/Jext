@@ -38,6 +38,7 @@ async function* read(body: ReadableStream<Uint8Array> | null): AsyncGenerator<Se
 
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         const { events, rest: unfinished } = parse(rest + decoder.decode(chunk.value, { stream: true }));
+
         rest = unfinished;
         yield* events;
     }
@@ -52,6 +53,7 @@ async function connect(events: ServerEvent[]): Promise<boolean> {
     if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText}`);
     }
+
     const { body } = response;
 
     try {

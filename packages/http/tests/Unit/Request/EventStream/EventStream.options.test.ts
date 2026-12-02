@@ -36,11 +36,13 @@ describe('EventStream should send the same request from options as from the chai
         for await (const event of fromChain) {
             void event;
         }
+
         for await (const event of fromOptions) {
             void event;
         }
 
         const [[chainUrl, chainInit, chainSettings], [optionsUrl, optionsInit, optionsSettings]] = stream.mock.calls;
+
         expect(optionsUrl).toBe(chainUrl);
         expect(optionsInit.method).toBe(chainInit.method);
         expect(optionsInit.body).toBe(chainInit.body);

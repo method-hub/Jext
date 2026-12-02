@@ -21,6 +21,7 @@ describe('FluentRequest should pass the same timeout and retries from options as
         await new FluentRequest<unknown>(sender, { ...target, options: {} }).timeout(5000).retry(2);
 
         const [[, , fromOptions], [, , fromChain]] = send.mock.calls;
+
         expect(fromOptions).toEqual(expect.objectContaining({ timeout: 5000, retry: 2 }));
         expect(fromChain).toEqual(fromOptions);
     });

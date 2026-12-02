@@ -20,6 +20,7 @@ describe('Delivery.send should give every attempt its own signal', () => {
         );
 
         const [[, first], [, second]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(first.signal).toBeInstanceOf(AbortSignal);
         expect(second.signal).toBeInstanceOf(AbortSignal);
         expect(second.signal).not.toBe(first.signal);

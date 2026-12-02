@@ -8,6 +8,7 @@ describe('HookRunner.request should keep the request', () => {
             beforeRequest: [
                 (request) => {
                     seen(request.url);
+
                     // eslint-disable-next-line no-undefined -- a hook that returns nothing is what is tested
                     return undefined;
                 },

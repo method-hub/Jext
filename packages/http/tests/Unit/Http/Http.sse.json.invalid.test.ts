@@ -17,6 +17,7 @@ describe('Http.sse should throw an HttpError after the events that parsed', () =
 
         const loop = async (): Promise<void> => {
             const events = http.sse('https://api.example.com/chat').json().reconnect();
+
             for await (const event of events) {
                 received.push(event.data);
             }

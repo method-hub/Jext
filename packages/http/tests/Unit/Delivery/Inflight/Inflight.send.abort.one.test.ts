@@ -8,6 +8,7 @@ describe('Inflight.send should stop only the wait of the caller that aborted', (
         let shared = null as AbortSignal | null;
         const start = (signal: AbortSignal): Promise<Response> => {
             shared = signal;
+
             return new Promise<Response>((resolve) => (respond = resolve));
         };
         const controller = new AbortController();

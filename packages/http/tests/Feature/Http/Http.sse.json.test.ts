@@ -12,6 +12,7 @@ describe('http should parse the data of a POST stream as JSON', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             let body = '';
+
             request.setEncoding('utf8').on('data', (chunk: string) => (body += chunk));
             request.on('end', () => {
                 received = { method: request.method, authorization: request.headers.authorization, body };

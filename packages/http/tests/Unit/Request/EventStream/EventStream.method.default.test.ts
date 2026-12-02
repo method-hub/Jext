@@ -24,6 +24,7 @@ describe('EventStream should send a GET that accepts text/event-stream', () => {
         }
 
         const [[url, init]] = stream.mock.calls;
+
         expect(url).toBe('https://api.example.com/events');
         expect(init.method).toBe('GET');
         expect(init.body).toBeNull();

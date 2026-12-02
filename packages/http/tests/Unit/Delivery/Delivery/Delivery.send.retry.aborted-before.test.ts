@@ -13,6 +13,7 @@ describe('Delivery.send should not repeat the request', () => {
 
     it('when the signal is already aborted after the first attempt', async () => {
         const controller = new AbortController();
+
         controller.abort();
 
         const sending = Delivery.send(

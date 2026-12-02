@@ -50,6 +50,7 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      */
     public tap(logger: (value: T) => void = console.log): this {
         logger(this.value);
+
         return this;
     }
 
@@ -115,6 +116,7 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      */
     public cond(cases: ReadonlyArray<Case<T, W>>, otherwise: Step<W> = (self) => self): W {
         const match = cases.find(([condition]) => this.holds(condition));
+
         return match ? match[1](this.self()) : otherwise(this.self());
     }
 

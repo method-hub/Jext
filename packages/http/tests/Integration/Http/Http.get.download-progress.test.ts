@@ -30,6 +30,7 @@ describe('Http.get should report the download from a local server chunk by chunk
         const { data } = await request;
 
         const loaded = reports.map((report) => report.loaded);
+
         expect(data?.byteLength).toBe(size);
         expect(loaded).toEqual([...loaded].sort((a, b) => a - b));
         expect(reports[reports.length - 1]).toEqual({ loaded: size, total: size, percent: 100 });

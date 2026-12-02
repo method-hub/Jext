@@ -24,6 +24,7 @@ describe('EventStream should not ask the streamer to reconnect', () => {
         }
 
         const [[, , settings]] = stream.mock.calls;
+
         expect(settings.reconnect).toBeUndefined();
         expect(settings.json).toBeUndefined();
     });

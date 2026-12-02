@@ -59,6 +59,7 @@ export default class Meter {
 
                 if (done) {
                     controller.close();
+
                     return;
                 }
 

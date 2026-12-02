@@ -14,6 +14,7 @@ describe('Http.get should wait as long as Retry-After says before the repeat', (
 
             if (times.length === 1) {
                 response.writeHead(429, { 'Retry-After': '1' }).end();
+
                 return;
             }
 
@@ -35,6 +36,7 @@ describe('Http.get should wait as long as Retry-After says before the repeat', (
         const { data } = await request;
 
         const [first, second] = times;
+
         expect(data).toBe('ok');
         expect(second - first).toBeGreaterThanOrEqual(950);
     });

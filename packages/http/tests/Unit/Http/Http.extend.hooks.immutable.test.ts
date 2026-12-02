@@ -11,6 +11,7 @@ describe('Http.extend should leave the hooks of the parent client as they were',
     it('when a child client adds a hook', async () => {
         const child = vi.fn();
         const parent = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
+
         parent.extend({ hooks: { beforeRequest: [child] } });
 
         await parent.get<string>('https://api.example.com/users');

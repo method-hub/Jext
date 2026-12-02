@@ -28,6 +28,7 @@ describe('FluentRequest.schema should pass the schema to the sender', () => {
         await request.schema(schema);
 
         const [[, , decoding]] = send.mock.calls;
+
         expect(decoding.schema).toBe(schema);
     });
 });

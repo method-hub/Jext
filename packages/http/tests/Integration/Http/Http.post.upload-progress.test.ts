@@ -14,6 +14,7 @@ describe('Http.post should report the upload progress to a local server and deco
     beforeAll(async () => {
         server = createServer((request, response) => {
             let received = 0;
+
             request.on('data', (chunk: Buffer) => {
                 received += chunk.length;
             });

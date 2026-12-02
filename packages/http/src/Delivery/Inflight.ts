@@ -86,6 +86,7 @@ export default class Inflight implements Sharing {
         }
 
         const entry = this.entries.get(key) ?? this.open(key, start);
+
         entry.waiting += 1;
 
         return this.wait(key, entry, signal);

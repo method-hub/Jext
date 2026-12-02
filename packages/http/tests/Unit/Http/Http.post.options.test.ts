@@ -16,6 +16,7 @@ describe('Http.post should send the body from the options object', () => {
         await http.post<string>('/api/users', { body: { name: 'Alice' } });
 
         const [, init] = fetch.mock.calls[0] as [string, RequestInit];
+
         expect(init.body).toBe('{"name":"Alice"}');
         expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
     });

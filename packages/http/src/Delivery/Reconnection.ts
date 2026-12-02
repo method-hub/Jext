@@ -72,6 +72,7 @@ export default class Reconnection {
         return new Promise<boolean>((resolve) => {
             if (signal?.aborted) {
                 resolve(false);
+
                 return;
             }
 

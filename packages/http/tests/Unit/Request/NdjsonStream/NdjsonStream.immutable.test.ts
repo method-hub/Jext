@@ -13,6 +13,7 @@ describe('NdjsonStream should leave the stream it was called on as it was', () =
 
     it('when a chain method makes a new stream with headers, a body and a method', async () => {
         const base = new NdjsonStream({ read } as unknown as Feed, 'https://api.example.com/export');
+
         base.headers({ 'X-Trace': 'abc' }).body({ from: 1 }).method('POST');
 
         for await (const line of base) {
@@ -20,6 +21,7 @@ describe('NdjsonStream should leave the stream it was called on as it was', () =
         }
 
         const [[, init]] = read.mock.calls;
+
         expect(init.method).toBe('GET');
         expect(init.body).toBeNull();
         expect(new Headers(init.headers).has('X-Trace')).toBe(false);

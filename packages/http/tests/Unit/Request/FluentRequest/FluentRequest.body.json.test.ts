@@ -22,6 +22,7 @@ describe('FluentRequest.body should send an object as JSON', () => {
         await request.body({ name: 'Alice' });
 
         const [[, init]] = send.mock.calls;
+
         expect(init.body).toBe('{"name":"Alice"}');
         expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
     });

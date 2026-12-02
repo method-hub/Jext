@@ -15,6 +15,7 @@ describe('Http.send should return an HttpError with status 0', () => {
         const { data, error } = await http.send<string>('https://api.example.com/text', {
             signal: AbortSignal.abort(),
         });
+
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(0);

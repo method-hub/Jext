@@ -20,6 +20,7 @@ export default abstract class Hub<T> {
      */
     public add(parser: Decoder<T>): this {
         this.registry.set(parser.constructor, parser);
+
         return this;
     }
 
@@ -33,6 +34,7 @@ export default abstract class Hub<T> {
      */
     public remove(parser: Decoder<T>): this {
         this.registry.delete(parser.constructor);
+
         return this;
     }
 

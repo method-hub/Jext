@@ -17,6 +17,7 @@ export default class StreamInit {
      */
     public static headers(current: HeadersInit | undefined, added: HeadersInit): Headers {
         const merged = new Headers(current);
+
         new Headers(added).forEach((value, name) => merged.set(name, value));
 
         return merged;

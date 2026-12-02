@@ -20,11 +20,13 @@ describe('FluentRequest.body should leave Content-Type to fetch', () => {
 
     it('when the body is FormData', async () => {
         const form = new FormData();
+
         form.append('name', 'Alice');
 
         await request.body(form);
 
         const [[, init]] = send.mock.calls;
+
         expect(init.body).toBe(form);
         expect(new Headers(init.headers).has('Content-Type')).toBe(false);
     });

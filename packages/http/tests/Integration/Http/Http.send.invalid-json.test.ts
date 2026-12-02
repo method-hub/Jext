@@ -25,6 +25,7 @@ describe('Http.send should return an HttpError from a local server', () => {
         const http = new Bootstrap().init();
 
         const { data, error } = await http.send<unknown>(url);
+
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(200);

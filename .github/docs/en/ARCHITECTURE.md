@@ -106,7 +106,8 @@ expression before the other aliases, in `vitest.config.ts`, so tests and lessons
 ## Tests
 
 There are six test types ([ADR 0005](../adr/en/0005-test-taxonomy.md), [ADR 0016](../adr/en/0016-size-tests.md)), all on
-Vitest ([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Five are projects of the root `vitest.config.ts` and run in Node;
+Vitest ([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Before writing one, read the reference test of its type in
+[TESTING.md](TESTING.md). Five are projects of the root `vitest.config.ts` and run in Node;
 browser tests have their own config.
 
 | Type        | Config                                    | Looks in                                      |
@@ -351,6 +352,28 @@ carry them to JavaScript users together with the types. The API reference of the
 Types are never written in braces (`@param {string} url`): TypeScript already has them in the signature, and braces
 go stale when a type is renamed. A public method gets `@deprecated <replacement>` before it is removed and, after
 1.0.0, `@since <version>` when it is added.
+
+Tags go in one order: `@summary`, `@description`, `@template`, `@param`, `@returns`, `@throws`, `@deprecated`,
+`@since`, `@example`, `@see`; ESLint checks it (`jsdoc/sort-tags`). A function or method with its own tests closes the
+block with `@see` and the folder of those tests, a plain path from the package root:
+
+```ts
+/**
+ * @summary Splits an array into chunks of `size` elements.
+ *
+ * @param array - The array to split.
+ * @param size - The length of every chunk but the last.
+ * @returns The chunks.
+ *
+ * @example
+ * chunk([1, 2, 3], 2); // [[1, 2], [3]]
+ *
+ * @see tests/Unit/Array/Extensions/Units/chunk
+ */
+```
+
+The path is plain text, not `{@link}`: editors resolve links in JSDoc badly, and a path is still readable on hover.
+`npm run docs:check` fails when the folder does not exist, so a moved test folder cannot leave a dead path behind.
 
 ```ts
 /**

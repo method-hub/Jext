@@ -22,6 +22,7 @@ describe('FluentRequest should send no body', () => {
         await request;
 
         const [[, init]] = send.mock.calls;
+
         expect(init.body).toBeNull();
     });
 });

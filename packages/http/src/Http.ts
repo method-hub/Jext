@@ -52,6 +52,7 @@ export default class Http implements Sender, Kernel {
     /** @inheritDoc */
     public extend(options: ClientOptions & { use?: readonly Plugin[] }): Http {
         const headers = new Headers(this.defaults.headers);
+
         new Headers(options.headers).forEach((value, name) => headers.set(name, value));
         const hooks = this.hooks.concat(options.hooks);
         const kit = this.kit.with(options.use ?? []);
@@ -117,6 +118,7 @@ export default class Http implements Sender, Kernel {
             }
 
             const failure = { status: 0, response: null, data: null, cause };
+
             return { data: null, error: new HttpError<E>(Http.unanswered(cause, timeout), failure) };
         }
 
@@ -189,6 +191,7 @@ export default class Http implements Sender, Kernel {
         }
 
         const headers = new Headers(this.defaults.headers);
+
         new Headers(init.headers).forEach((value, name) => headers.set(name, value));
 
         return { url: target, init: { ...init, headers } };
@@ -262,6 +265,7 @@ export default class Http implements Sender, Kernel {
             }
 
             const failure = { status: response.status, response, data: null, cause };
+
             return { data: null, error: new HttpError<E>('The response body could not be decoded', failure) };
         }
 

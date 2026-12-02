@@ -32,6 +32,7 @@ export default class FetchTransport implements Transport {
 
         if (!response.body) {
             this.download(Meter.of(0, 0));
+
             return response;
         }
 

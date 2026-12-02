@@ -50,6 +50,7 @@ export default class PrivateNames {
 
         for (const name of safe) {
             let short = PrivateNames.short(index);
+
             index += 1;
 
             while (this.taken.has(short) || this.privates.has(short)) {

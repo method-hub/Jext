@@ -34,6 +34,7 @@ export default async function run(): Promise<Download> {
     if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText}`);
     }
+
     const total = Number(response.headers.get('Content-Length'));
 
     const size = await count(response.body, total, (value) => {

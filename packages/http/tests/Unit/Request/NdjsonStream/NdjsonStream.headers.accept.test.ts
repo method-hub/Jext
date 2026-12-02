@@ -21,6 +21,7 @@ describe('NdjsonStream should ask for NDJSON with a GET', () => {
         }
 
         const [[url, init]] = read.mock.calls;
+
         expect(url).toBe('https://api.example.com/logs?level=error');
         expect(init.method).toBe('GET');
         expect(new Headers(init.headers).get('Accept')).toBe('application/x-ndjson');

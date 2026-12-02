@@ -26,6 +26,7 @@ describe('Http.sse should abort the connection', () => {
         }
 
         const [[, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
+
         expect(received).toEqual(['a']);
         expect(init.signal?.aborted).toBe(true);
     });

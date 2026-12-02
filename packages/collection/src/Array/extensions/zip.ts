@@ -11,6 +11,7 @@ export const zip = <T>(...arrays: T[][]): T[][] => {
     if (arrays.length === 0) {
         return [];
     }
+
     const maxLength = Math.max(...arrays.map((arr) => arr.length));
 
     return Array.from({ length: maxLength }).map((_, i) => arrays.map((array) => array[i]));

@@ -70,6 +70,7 @@ describe('Http.all should be smaller than the clients with the same features, mi
 
         for (const name of plugins) {
             const entry = `export { http } from '${dist}/index.mjs'; export { ${name} } from '${dist}/plugins/${name}.mjs';`;
+
             sizes.set(`+ ${name}`, (await measure(entry, ['fast-xml-parser'])) - core);
         }
     }, 60_000);

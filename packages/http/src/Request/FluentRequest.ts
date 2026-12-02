@@ -48,6 +48,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     /** @inheritDoc */
     public headers(headers: HeadersInit): FluentRequest<T, E> {
         const merged = new Headers(this.target.options.headers);
+
         new Headers(headers).forEach((value, name) => merged.set(name, value));
 
         return this.with({ headers: merged });
@@ -149,6 +150,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
             return this.sender.send<T, E>(this.url(), this.init(), options);
         } catch (cause: unknown) {
             const failure = { status: 0, response: null, data: null, cause };
+
             return Promise.resolve({ data: null, error: new HttpError<E>('The request could not be built', failure) });
         }
     }

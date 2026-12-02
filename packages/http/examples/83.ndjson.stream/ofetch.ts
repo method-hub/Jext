@@ -19,6 +19,7 @@ async function* read(body: ReadableStream<Uint8Array> | null): AsyncGenerator<Lo
 
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         const lines = (rest + decoder.decode(chunk.value, { stream: true })).split('\n');
+
         rest = lines.pop() ?? '';
         yield* lines.filter((line) => line.trim() !== '').map((line) => JSON.parse(line) as Log);
     }

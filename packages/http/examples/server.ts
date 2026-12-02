@@ -91,6 +91,7 @@ function users(fixtures: string): User[] {
  */
 function body(request: IncomingMessage): Request {
     const headers = new Headers();
+
     Object.entries(request.headers).forEach(([name, value]) => headers.set(name, String(value)));
 
     return new Request('http://localhost/', {
@@ -109,6 +110,7 @@ function body(request: IncomingMessage): Request {
  */
 function fields(form: FormData): Record<string, unknown> {
     const result: Record<string, unknown> = {};
+
     form.forEach((value, name) => {
         result[name] = typeof value === 'string' ? value : { name: value.name, size: value.size, type: value.type };
     });
@@ -143,6 +145,7 @@ function user({ response, fixtures, request }: Exchange, id: number): void {
 function count({ url, counts }: Exchange): number {
     const key = `${url.pathname}?${url.searchParams.get('key') ?? ''}`;
     const value = (counts.get(key) ?? 0) + 1;
+
     counts.set(key, value);
 
     return value;
@@ -179,6 +182,7 @@ function lines(response: ServerResponse, list: unknown[]): void {
     const next = (): void => {
         if (rest.length === 0) {
             response.end();
+
             return;
         }
 
@@ -198,6 +202,7 @@ const routes: Route[] = [
             const role = url.searchParams.get('role');
             const limit = Number(url.searchParams.get('limit') ?? Infinity);
             const found = users(fixtures).filter((candidate) => !role || candidate.role === role);
+
             json(response, 200, found.slice(0, limit));
         },
     },
@@ -208,6 +213,7 @@ const routes: Route[] = [
         path: /^\/users$/u,
         handle: async ({ request, response, fixtures }) => {
             const created = (await body(request).json()) as Partial<User>;
+
             json(response, 201, { id: users(fixtures).length + 1, ...created });
         },
     },
@@ -221,6 +227,7 @@ const routes: Route[] = [
         path: /^\/users\/(?<id>\d+)$/u,
         handle: async ({ request, response, fixtures }, id) => {
             const found = users(fixtures).find((candidate) => candidate.id === id);
+
             json(response, 200, { ...found, ...(await body(request).json()), id });
         },
     },
@@ -248,6 +255,7 @@ const routes: Route[] = [
         handle: async ({ request, response }) => {
             const form = await body(request).formData();
             const valid = form.get('username') === 'alice' && form.get('password') === 'wonderland';
+
             json(response, valid ? 200 : 401, valid ? { token: TOKEN } : { message: 'Wrong username or password' });
         },
     },
@@ -281,6 +289,7 @@ const routes: Route[] = [
         path: /^\/slow$/u,
         handle: ({ response }) => {
             const timer = setTimeout(() => json(response, 200, { done: true }), 1000);
+
             response.on('close', () => clearTimeout(timer));
         },
     },
@@ -324,6 +333,24 @@ function formats(): Route[] {
 }
 
 /**
+ * @summary Answers 429 with `Retry-After: 1` to the first request and 200 to the next ones.
+ *
+ * @param exchange - The request and the response.
+ */
+function busy(exchange: Exchange): void {
+    const attempt = count(exchange);
+
+    if (attempt > 1) {
+        json(exchange.response, 200, { attempt });
+
+        return;
+    }
+
+    exchange.response.setHeader('Retry-After', '1');
+    json(exchange.response, 429, { message: 'Slow down' });
+}
+
+/**
  * @summary The routes of the reliability lessons (6x): failures that pass after a retry, a slow counter.
  *
  * @returns The routes.
@@ -335,29 +362,21 @@ function reliability(): Route[] {
             path: /^\/flaky$/u,
             handle: (exchange) => {
                 const attempt = count(exchange);
+
                 json(exchange.response, attempt < 3 ? 503 : 200, attempt < 3 ? { message: 'Try again' } : { attempt });
             },
         },
         {
             method: 'GET',
             path: /^\/busy$/u,
-            handle: (exchange) => {
-                const attempt = count(exchange);
-
-                if (attempt > 1) {
-                    json(exchange.response, 200, { attempt });
-                    return;
-                }
-
-                exchange.response.setHeader('Retry-After', '1');
-                json(exchange.response, 429, { message: 'Slow down' });
-            },
+            handle: busy,
         },
         {
             method: 'GET',
             path: /^\/counter$/u,
             handle: (exchange) => {
                 const hits = count(exchange);
+
                 setTimeout(() => json(exchange.response, 200, { hits }), 100);
             },
         },
@@ -376,6 +395,7 @@ function transfers(): Route[] {
             path: /^\/upload$/u,
             handle: async ({ request, response }) => {
                 const received = (await body(request).arrayBuffer()).byteLength;
+
                 json(response, 200, { received });
             },
         },
@@ -384,6 +404,7 @@ function transfers(): Route[] {
             path: /^\/download$/u,
             handle: ({ response }) => {
                 const bytes = Buffer.alloc(256 * 1024, 7);
+
                 response.writeHead(200, {
                     ...CORS,
                     'Content-Type': 'application/octet-stream',
@@ -393,6 +414,24 @@ function transfers(): Route[] {
             },
         },
     ];
+}
+
+/**
+ * @summary Sends event 1 and drops the stream; after a reconnect with `Last-Event-ID: 1` sends events 2 and 3.
+ *
+ * @param exchange - The request and the response.
+ */
+function ticker({ request, response }: Exchange): void {
+    if (request.headers['last-event-id'] === '1') {
+        events(response, [
+            { id: '2', data: 'two' },
+            { id: '3', data: 'three' },
+        ]);
+
+        return;
+    }
+
+    events(response, [{ id: '1', data: 'one' }], false);
 }
 
 /**
@@ -410,16 +449,7 @@ function streams(): Route[] {
         {
             method: 'GET',
             path: /^\/ticker$/u,
-            handle: ({ request, response }) => {
-                if (request.headers['last-event-id'] === '1') {
-                    events(response, [
-                        { id: '2', data: 'two' },
-                        { id: '3', data: 'three' },
-                    ]);
-                } else {
-                    events(response, [{ id: '1', data: 'one' }], false);
-                }
-            },
+            handle: ticker,
         },
         {
             method: 'POST',
@@ -427,6 +457,7 @@ function streams(): Route[] {
             handle: async ({ request, response }) => {
                 const { prompt } = (await body(request).json()) as { prompt: string };
                 const words = ['Hi', `, ${prompt.split(' ').pop() ?? 'there'}`, '!'];
+
                 events(
                     response,
                     words.map((text) => ({ data: JSON.stringify({ text }) }))
@@ -466,7 +497,9 @@ async function dispatch(exchange: Exchange): Promise<void> {
 
     if (request.method === 'OPTIONS') {
         const headers = request.headers['access-control-request-headers'] ?? '';
+
         response.writeHead(204, { ...CORS, 'Access-Control-Allow-Headers': headers }).end();
+
         return;
     }
 

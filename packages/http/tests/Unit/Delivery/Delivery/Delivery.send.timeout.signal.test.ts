@@ -8,8 +8,10 @@ describe('Delivery.send should reject with an AbortError', () => {
             (_url, init) =>
                 new Promise<Response>((_resolve, reject) => {
                     const signal = init?.signal as AbortSignal;
+
                     signal.addEventListener('abort', () => {
                         const { name } = signal.reason as DOMException;
+
                         reject(new DOMException('The attempt was stopped', name));
                     });
                 })

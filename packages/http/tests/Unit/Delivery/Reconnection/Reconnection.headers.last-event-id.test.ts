@@ -4,6 +4,7 @@ import Reconnection from '@Http/Delivery/Reconnection';
 describe('Reconnection.headers should add Last-Event-ID', () => {
     it('when an event with an id was seen', () => {
         const reconnection = new Reconnection(1);
+
         reconnection.seen({ event: 'message', data: 'a', id: '7', retry: null });
 
         const headers = reconnection.headers({ Authorization: 'Bearer t' });

@@ -65,6 +65,7 @@ export default class Delivery {
             }
 
             await Delivery.sleep(policy.wait(number, null), init.signal ?? null);
+
             return Delivery.attempt(url, init, { ...state, number: number + 1 });
         }
 
@@ -74,6 +75,7 @@ export default class Delivery {
 
         await response.body?.cancel();
         await Delivery.sleep(policy.wait(number, response), init.signal ?? null);
+
         return Delivery.attempt(url, init, { ...state, number: number + 1 });
     }
 
@@ -101,6 +103,7 @@ export default class Delivery {
         return new Promise<void>((resolve, reject) => {
             if (signal?.aborted) {
                 reject(Delivery.reason(signal));
+
                 return;
             }
 

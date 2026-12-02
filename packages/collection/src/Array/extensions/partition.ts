@@ -12,6 +12,7 @@ export const partition = <T>(array: T[], predicate: (item: T) => boolean): [T[],
     array.reduce<[T[], T[]]>(
         (acc, item) => {
             acc[predicate(item) ? 0 : 1].push(item);
+
             return acc;
         },
         [[], []]

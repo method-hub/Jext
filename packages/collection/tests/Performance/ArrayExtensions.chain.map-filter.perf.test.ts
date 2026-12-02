@@ -33,11 +33,13 @@ describe('ArrayExtensions chain of map and filter should be measured against FP 
             for (const [name, run] of Object.entries(variants)) {
                 bench.add(name, run);
             }
+
             await bench.run();
             console.info(title);
             console.table(bench.table());
 
             const results = Object.values(variants).map((run) => run());
+
             for (const result of results) {
                 expect(result).toEqual(results[0]);
             }

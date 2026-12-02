@@ -15,10 +15,13 @@ export const chunk = <T>(array: T[], size: number): T[][] => {
 
     return array.reduce((acc: T[][], item, index) => {
         const chunkIndex = Math.floor(index / size);
+
         if (!acc[chunkIndex]) {
             acc[chunkIndex] = [];
         }
+
         acc[chunkIndex].push(item);
+
         return acc;
     }, []);
 };

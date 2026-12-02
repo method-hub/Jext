@@ -12,11 +12,13 @@ describe('http.ndjson should send the method, query, headers and body of the str
     beforeAll(async () => {
         server = createServer((request, response) => {
             let body = '';
+
             request.on('data', (chunk: Buffer) => {
                 body += chunk.toString();
             });
             request.on('end', () => {
                 const { method = '', url = '', headers } = request;
+
                 received = { method, url, accept: headers.accept ?? '', trace: String(headers['x-trace']), body };
                 response.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
                 response.end('{"row":1}\n');

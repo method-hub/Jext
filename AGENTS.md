@@ -159,9 +159,8 @@ Types (ADR 0005, ADR 0014): **unit** checks one function or class with everythin
 checks a module against something outside the code: for http, real requests to a local `node:http` server started in
 the test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** runs a whole slice through the
 public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.mock` or fake globals): for http,
-`http` against a local `node:http` server started in the file; in the root, several packages together. The lesson
-tests of http still replace the lesson server address (`examples/api`) with `vi.mock`; every new feature test
-follows the rule. **Browser** checks what only a real browser
+`http` against a local `node:http` server started in the file (the lessons through `useApi()` of `examples/api`); in
+the root, several packages together. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
 **Performance** measures and logs timings and never gates CI.
 

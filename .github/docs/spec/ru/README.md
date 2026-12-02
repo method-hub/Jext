@@ -13,6 +13,6 @@
 | --- | --- | --- | --- |
 | [JEXT-GOAL](goal/README.md) | Цель | 4 | 2 |
 | [JEXT-CODE](code/README.md) | Код | 4 | 3 |
-| [JEXT-TEST](tests/README.md) | Тесты | 2 | 1 |
+| [JEXT-TEST](tests/README.md) | Тесты | 2 | 2 |
 | [JEXT-PLAT](platforms/README.md) | Платформы и сборки | 2 | 2 |
 | [JEXT-DOC](docs/README.md) | Документация | 1 | 1 |

@@ -72,8 +72,8 @@ The only runtime dependency is `fast-xml-parser` (XmlParser).
 - Lessons: the six variants return one value, the same for every tool; set a non-default option (`retry: 0`,
   `responseType`…) when a tool needs it for that and explain it in `en.md` / `ru.md`. A variant imports only its tool
   and `API` from `../api` and declares its own types. Every variant handles a failure explicitly and alike: an error
-  status becomes `Error('<status> <statusText>')` (axios, ky and ofetch catch their own error type in `run()`). The test starts `createLessonServer` on port 0, mocks
-  `examples/api` with a getter and runs `it.each` over the six variants; form lessons give the XMLHttpRequest and
+  status becomes `Error('<status> <statusText>')` (axios, ky and ofetch catch their own error type in `run()`). The test starts `createLessonServer` on port 0, points the
+  lessons at it with `useApi(origin)` from `examples/api` (no `vi.mock`) and runs `it.each` over the six variants; form lessons give the XMLHttpRequest and
   axios variants `jsdomBodies`. Steps: `docs/en/lessons.md` › Adding a lesson.
 - Integration tests (`Http.<case>.test.ts`) start their own `node:http` server and serve `__fixtures__`. They never
   reach the internet.

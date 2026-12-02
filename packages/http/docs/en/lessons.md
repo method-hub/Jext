@@ -12,7 +12,8 @@ site cannot quietly go wrong ([ADR 0011](../../adr/en/0011-lessons-compare-tools
 examples/
 ├── README.md, RUADME.md      # the list of lessons by group, in English and Russian; the site builds its menu from them
 ├── package.json              # { "type": "module" }, so Node runs serve.ts and server.ts as ES modules
-├── api.ts                    # API = 'http://localhost:4000', the address every variant builds its URLs from
+├── api.ts                    # API = 'http://localhost:4000', the address every variant builds its URLs from;
+│                             # useApi(origin) points the lessons at another server
 ├── server.ts                 # createLessonServer(fixtures): the node:http server of the lessons
 ├── serve.ts                  # npm run examples:serve -w @metapraxis/jext-http: starts that server on port 4000
 ├── __fixtures__/             # users.json, robots.txt, about.html, broken.json, report.csv, books.xml, events.ndjson,
@@ -72,7 +73,7 @@ sequenceDiagram
     participant S as createLessonServer
     participant V as jext.ts … ofetch.ts
     T->>S: listen(0) in beforeAll
-    T->>T: vi.mock('examples/api'): API → http://127.0.0.1:port
+    T->>T: useApi(origin): API → http://127.0.0.1:port
     loop it.each over six variants
         T->>V: run()
         V->>S: the request of the lesson
@@ -85,8 +86,9 @@ sequenceDiagram
 
 1. The test starts the server on a free port, so lesson tests run in parallel and never collide with a server
    started by hand on port 4000.
-2. `vi.mock` replaces `examples/api` with a getter that returns the address of that server. The variants read
-   `API` when they build a URL, after `beforeAll` has set it.
+2. `useApi(origin)` from `examples/api` sets `API` to the address of that server: no mocks, like every feature test
+   (ADR 0014 of the repository). `API` is an exported `let`, a live binding, so the variants read the new address when
+   they build a URL, after `beforeAll` has set it.
 3. `it.each` runs the six variants with one expected value written in the test. One failing tab fails the lesson.
 4. Lesson tests start with `// @vitest-environment jsdom-with-fetch`, so they run in jsdom
    (`tests/support/jsdom-with-fetch.ts`), where `XMLHttpRequest` exists and `fetch` is Node's.
@@ -101,8 +103,7 @@ sequenceDiagram
 7. A tool that cannot do the task at all returns `null`, and a comment in its file says why and what to use instead.
    The test marks it in a third column, `[label, run, supported]`, and expects `supported ? value : null`. Only lesson
    70 has such tabs: fetch, ky and ofetch report no upload.
-8. jsdom differs from a browser in three places the lessons meet. It logs a dropped or aborted `XMLHttpRequest` to
-   `console.error`, so the tests of 22, 62 and 81 silence it. It fires no event when a connection breaks in the
+8. jsdom differs from a browser in two places the lessons meet. It fires no event when a connection breaks in the
    middle of a response, so `/ticker` breaks its stream with a malformed chunk, which every client, a browser
    included, treats as a network error. And its upload events carry no size, so lesson 70 checks that the progress
    listener ran, not the percent. The environment also copies `TransformStream` from Node, which ky needs for its

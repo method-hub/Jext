@@ -1,17 +1,11 @@
 // @vitest-environment jsdom-with-fetch
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { createLessonServer } from '../../../examples/server';
-
-let mockApi = '';
-vi.mock('../../../examples/api', () => ({
-    get API(): string {
-        return mockApi;
-    },
-}));
+import { useApi } from '../../../examples/api';
 
 describe('Examples.client.base-url should give every client the users from relative paths', () => {
     let server: Server;
@@ -19,7 +13,7 @@ describe('Examples.client.base-url should give every client the users from relat
     beforeAll(async () => {
         server = createLessonServer(join(__dirname, '../../../examples/__fixtures__'));
         await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-        mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+        useApi(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
     });
 
     it.each([

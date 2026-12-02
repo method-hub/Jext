@@ -1,10 +1,11 @@
 // @vitest-environment jsdom-with-fetch
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { createLessonServer } from '../../../examples/server';
+import { useApi } from '../../../examples/api';
 import jext from '../../../examples/23.error.timeout/jext';
 import viaFetch from '../../../examples/23.error.timeout/fetch';
 import viaXhr from '../../../examples/23.error.timeout/xhr';
@@ -12,20 +13,13 @@ import viaAxios from '../../../examples/23.error.timeout/axios';
 import viaKy from '../../../examples/23.error.timeout/ky';
 import viaOfetch from '../../../examples/23.error.timeout/ofetch';
 
-let mockApi = '';
-vi.mock('../../../examples/api', () => ({
-    get API(): string {
-        return mockApi;
-    },
-}));
-
 describe('Examples.error.timeout should let every tool give up on a slow server', () => {
     let server: Server;
 
     beforeAll(async () => {
         server = createLessonServer(join(__dirname, '../../../examples/__fixtures__'));
         await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-        mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+        useApi(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
     });
 
     it.each([

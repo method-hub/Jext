@@ -77,5 +77,5 @@ await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 - How it works and what each content type returns: [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md)
   ([по-русски](docs/ru/ARCHITECTURE.md))
 - Lessons, each next to fetch, XMLHttpRequest, axios, ky and ofetch: [examples/](examples/README.md)
-- Decisions: [adr/](adr/README.md)
+- Decisions: [adr/](adr/en/README.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)

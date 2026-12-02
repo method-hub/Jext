@@ -6,7 +6,7 @@
 a **new instance of the same wrapper**, the **same instance** (`this`), a **wrapper of another type**, or a
 **raw value** that ends the chain. This document shows how the wrappers are built, how they create each other, what
 every method returns and how the package is measured against other libraries.
-Decision records: [ADR 0001](../../adr/0001-wrapper-ladder.md) (the ladder), [ADR 0002](../../adr/0002-pipeline-callbacks-receive-the-wrapper.md)
+Decision records: [ADR 0001](../../adr/en/0001-wrapper-ladder.md) (the ladder), [ADR 0002](../../adr/en/0002-pipeline-callbacks-receive-the-wrapper.md)
 (pipeline callbacks receive the wrapper).
 
 ## 1. Entry: `collection()` picks a wrapper by the value type

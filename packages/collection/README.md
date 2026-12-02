@@ -19,7 +19,7 @@ collection(['b', 'a', 'c'])
 ```
 
 Conditions (`when`, `unless`, `alt`, `cond`) receive the raw value, steps receive the wrapper, so a step can call
-any method of the type ([ADR 0002](adr/0002-pipeline-callbacks-receive-the-wrapper.md)):
+any method of the type ([ADR 0002](adr/en/0002-pipeline-callbacks-receive-the-wrapper.md)):
 
 ```ts
 collection(15)
@@ -58,5 +58,5 @@ The pure functions behind the methods can be imported on their own: `import { un
 Every type also has `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` and `cond`.
 
 - How it works and what each method returns: [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md)
-- Decisions: [adr/](adr/README.md)
+- Decisions: [adr/](adr/en/README.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)

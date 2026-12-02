@@ -65,7 +65,7 @@ We've prepared detailed documentation to help you get up to speed quickly and st
 *   [**Documentation in English**](.github/docs/en/README.md)
 *   [**Architecture and monorepo (RU)**](.github/docs/ru/ARCHITECTURE.md)
 *   [**Architecture and monorepo (EN)**](.github/docs/en/ARCHITECTURE.md)
-*   [**Architecture decision records**](.github/docs/adr/README.md)
+*   [**Architecture decision records**](.github/docs/adr/en/README.md)
 
 ## 🤝 Contributing
 

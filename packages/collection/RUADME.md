@@ -19,7 +19,7 @@ collection(['b', 'a', 'c'])
 ```
 
 Условия (`when`, `unless`, `alt`, `cond`) получают сырое значение, шаги получают обёртку, поэтому в шаге доступен
-любой метод типа ([ADR 0002](adr/0002-pipeline-callbacks-receive-the-wrapper.md)):
+любой метод типа ([ADR 0002](adr/ru/0002-pipeline-callbacks-receive-the-wrapper.md)):
 
 ```ts
 collection(15)
@@ -58,5 +58,5 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 У каждого типа также есть `transform`, `up`, `chain`, `tap`, `when`, `unless`, `alt` и `cond`.
 
 - Как это устроено и что возвращает каждый метод: [docs/ru/ARCHITECTURE.md](docs/ru/ARCHITECTURE.md)
-- Решения: [adr/](adr/README.md)
+- Решения: [adr/](adr/ru/README.md)
 - Изменения: [CHANGELOG.md](CHANGELOG.md)

@@ -63,7 +63,7 @@ const WORDS = {
         architecture: 'Архитектура',
         contributing: 'Участие в проекте',
         releasing: 'Релизы и CI/CD',
-        adr: 'Решения (ADR, EN)',
+        adr: 'Решения (ADR)',
     },
 };
 
@@ -82,7 +82,8 @@ function required(pkg) {
         `${dir}/RUADME.md`,
         `${dir}/docs/en/ARCHITECTURE.md`,
         `${dir}/docs/ru/ARCHITECTURE.md`,
-        `${dir}/adr/README.md`,
+        `${dir}/adr/en/README.md`,
+        `${dir}/adr/ru/README.md`,
     ];
 }
 
@@ -99,7 +100,8 @@ function markdown(dir) {
 }
 
 /**
- * @summary Checks that each package has its documents and that every `en/` folder has the same files as `ru/`.
+ * @summary Checks that each package has its documents and that every `en/` folder of the docs and the ADRs has the
+ * same files as its `ru/` folder.
  *
  * @returns {string[]} The problems found, empty when there are none.
  */
@@ -109,7 +111,11 @@ function check() {
             .filter((path) => !existsSync(join(ROOT, path)))
             .map((path) => `packages/${pkg}: ${path} is missing`)
     );
-    const pairs = ['.github/docs', ...packages.map((pkg) => `packages/${pkg}/docs`)];
+    const pairs = [
+        '.github/docs',
+        '.github/docs/adr',
+        ...packages.flatMap((pkg) => [`packages/${pkg}/docs`, `packages/${pkg}/adr`]),
+    ];
 
     for (const dir of pairs) {
         const en = markdown(`${dir}/en`);
@@ -253,18 +259,21 @@ function pages() {
 }
 
 /**
- * @summary The pages of an ADR folder: its `README.md` becomes the index, every record keeps its file name.
+ * @summary The pages of an ADR folder in both languages: `en/` under the route, `ru/` under `ru/` + the route. Its
+ * `README.md` becomes the index, every record keeps its file name.
  *
- * @param {string} dir - The ADR folder relative to the repository root.
- * @param {string} route - The route of the folder on the site.
- * @returns {Page[]} The pages, in English only.
+ * @param {string} dir - The ADR folder relative to the repository root, the one that holds `en/` and `ru/`.
+ * @param {string} route - The route of the English folder on the site.
+ * @returns {Page[]} The pages.
  */
 function adr(dir, route) {
-    return markdown(dir).map((name) => ({
-        source: `${dir}/${name}`,
-        route: `${route}/${name === 'README.md' ? 'index.md' : name}`,
-        lang: /** @type {const} */ ('en'),
-    }));
+    return /** @type {const} */ (['en', 'ru']).flatMap((lang) =>
+        markdown(`${dir}/${lang}`).map((name) => ({
+            source: `${dir}/${lang}/${name}`,
+            route: `${lang === 'en' ? '' : 'ru/'}${route}/${name === 'README.md' ? 'index.md' : name}`,
+            lang,
+        }))
+    );
 }
 
 /**
@@ -445,7 +454,8 @@ function sidebars(list) {
         const prefix = lang === 'en' ? '' : '/ru';
         const records = (/** @type {string} */ route) =>
             list
-                .filter((page) => page.route.startsWith(`${route}/`) && !page.route.endsWith('index.md'))
+                .filter((page) => page.route.startsWith(`${lang === 'en' ? '' : 'ru/'}${route}/`))
+                .filter((page) => !page.route.endsWith('index.md'))
                 .map((page) => ({ text: page.title, link: link(page.route) }));
 
         for (const pkg of packages) {
@@ -458,7 +468,7 @@ function sidebars(list) {
             ];
             result[`${prefix}/dev/${pkg}/`] = [
                 { text: words.architecture, link: `${prefix}/dev/${pkg}/` },
-                { text: words.adr, link: `/dev/${pkg}/adr/`, collapsed: true, items: records(`dev/${pkg}/adr`) },
+                { text: words.adr, link: `${prefix}/dev/${pkg}/adr/`, collapsed: true, items: records(`dev/${pkg}/adr`) },
             ];
         }
 
@@ -466,7 +476,7 @@ function sidebars(list) {
             { text: words.architecture, link: `${prefix}/dev/repo/` },
             { text: words.contributing, link: `${prefix}/dev/repo/contributing` },
             { text: words.releasing, link: `${prefix}/dev/repo/releasing` },
-            { text: words.adr, link: '/dev/repo/adr/', collapsed: true, items: records('dev/repo/adr') },
+            { text: words.adr, link: `${prefix}/dev/repo/adr/`, collapsed: true, items: records('dev/repo/adr') },
         ];
     }
 

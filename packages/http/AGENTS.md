@@ -31,7 +31,7 @@ joined by `Inflight` (`src/Delivery/`, ADR 0010).
 server `examples/server.ts` (ADR 0011). axios, ky and ofetch are devDependencies for the lessons only.
 
 Read `docs/en/ARCHITECTURE.md` before changing `src/`: class diagram, request flow, the order of the chain, the
-table of decoders and their return types, and the steps for adding a parser. Decisions: `adr/`.
+table of decoders and their return types, and the steps for adding a parser. Decisions: `adr/en/` and `adr/ru/`.
 
 The only runtime dependency is `fast-xml-parser` (XmlParser).
 
@@ -46,7 +46,7 @@ The only runtime dependency is `fast-xml-parser` (XmlParser).
   `/api/http/`, the JSDoc of `index.ts` is the API reference. A type that a public signature uses must be exported
   from `index.ts`, or `npm run docs:build` fails.
 - A new or reordered parser updates the table and diagrams in `docs/{en,ru}/ARCHITECTURE.md`; a changed return
-  type also needs an ADR in `adr/`. A parser that should be reachable through `.as()` also gets a key in
+  type also needs an ADR in `adr/en/` and `adr/ru/`. A parser that should be reachable through `.as()` also gets a key in
   `Formats` (`src/Contract/Format.ts`) and an entry in the `Picker` built by `Bootstrap`.
 - Call `fetch` and `XMLHttpRequest` only inside `src/Transport/` (and `fetch` in `Http.open()` for one connection of
   `http.sse()`), and never mutate the settings of an `Http`:

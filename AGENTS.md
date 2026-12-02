@@ -60,7 +60,7 @@ Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 
 | `npm run release:status`    | Lists pending changesets and the bumps they make                            |
 | `npm run release`           | Build + `changeset publish`: **CI only** (`release.yml`), never run it locally |
 | `npm run examples:serve -w @metapraxis/jext-http` | The lesson server of `packages/http/examples` on `localhost:4000`      |
-| `npm run docs:check`        | Checks every site package has README, RUADME, en/ru docs, ADR index         |
+| `npm run docs:check`        | Checks every site package has README, RUADME, en/ru docs and ADRs, ADR index |
 | `npm run docs:build`        | check + TypeDoc reference + collect + VitePress build into `website/.vitepress/dist` |
 | `npm run docs:dev`          | The same site with hot reload on `localhost:5173` for writing docs          |
 | `npm run docs:preview`      | Serves the last `docs:build` on `localhost:4173`, exactly as it will be published |
@@ -81,13 +81,13 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Shared test environment               | `tests/support` (jsdom with fetch, the browser test server; no test helpers) |
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
 | Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md`                      |
-| Package decisions (ADR)               | `packages/<pkg>/adr/NNNN-title.md`                                 |
+| Package decisions (ADR)               | `packages/<pkg>/adr/{en,ru}/NNNN-title.md` (same file name in both) |
 | Lessons (one task, six tools)         | `packages/<pkg>/examples/NN.<subject>.<case>/{jext,fetch,xhr,axios,ky,ofetch}.ts`, `en.md`, `ru.md` |
 | Lesson index, server, fixtures        | `packages/<pkg>/examples/{README.md,RUADME.md,server.ts}`, `examples/__fixtures__/` (not the test fixtures) |
 | Lesson tests                          | `packages/<pkg>/tests/Feature/Examples/Examples.<subject>.<case>.test.ts` |
 | Repository docs                       | `.github/docs/{en,ru}/`                                            |
 | Contributing preview (GitHub tab)     | `CONTRIBUTING.md` in the root; full guides in `.github/docs/{en,ru}/CONTRIBUTING.md` |
-| Repository decisions (ADR)            | `.github/docs/adr/NNNN-title.md`                                   |
+| Repository decisions (ADR)            | `.github/docs/adr/{en,ru}/NNNN-title.md` (same file name in both)  |
 | Changelog                             | `packages/<pkg>/CHANGELOG.md`, written by changesets on release    |
 | Release notes for the next release    | `.changeset/*.md` (`npm run changeset`)                            |
 | CI/CD workflows, release process      | `.github/workflows/`, `.github/docs/{en,ru}/RELEASING.md`          |
@@ -184,16 +184,18 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 ## Documentation
 
 - Human docs exist in English and Russian (`en/`, `ru/`) with the same sections in the same order; each file
-  links to the other language at the top. Change both in the same commit. Agent files (`AGENTS.md`,
-  `.cursor/rules/`, ADRs) are English only.
+  links to the other language at the top. Change both in the same commit. ADRs are bilingual too (see Decisions).
+  Agent files (`AGENTS.md`, `packages/<pkg>/AGENTS.md`, `.cursor/rules/`) are English only.
 - Diagrams are Mermaid code blocks with class and method names exactly as in code, identical in both languages.
 - The documentation site is built from these files, so the source is the only place to edit: `README.md` and
   generated JSDoc become `/api/<pkg>/`, `RUADME.md` becomes `/ru/api/<pkg>/`, `docs/{en,ru}/ARCHITECTURE.md` and
   `adr/` become `/dev/<pkg>/`, `.github/docs/` becomes the home page and `/dev/repo/`. Link between docs with
-  relative paths to files (`../adr/README.md`); the site turns them into routes and fails the build on a dead one.
-  The API reference and ADRs exist in English only. How it works: `.github/docs/en/ARCHITECTURE.md#documentation-site`.
+  relative paths to files (`../adr/en/README.md`; a Russian document links to `adr/ru/`); the site turns them into
+  routes and fails the build on a dead one.
+  The API reference exists in English only. How it works: `.github/docs/en/ARCHITECTURE.md#documentation-site`.
 - A package appears on the site when it is listed in `website/site.config.mjs` and has `index.ts`, `README.md`,
-  `RUADME.md`, `docs/{en,ru}/ARCHITECTURE.md` and `adr/README.md`. `packages/collection` is not on the site yet.
+  `RUADME.md`, `docs/{en,ru}/ARCHITECTURE.md` and `adr/{en,ru}/README.md`. `packages/collection` is not on the site
+  yet.
 - Lessons (`packages/<pkg>/examples/`) become `/api/<pkg>/guide/`: the line `<!-- @variants -->` of `en.md` /
   `ru.md` turns into six tabs. Every variant returns the same value, checked by the lesson's feature test; a claim
   about another tool in a lesson text must be checked against its documentation or source. How lessons work:
@@ -213,12 +215,25 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 - A decision that affects more than one package, the tooling or the process goes to `.github/docs/adr/`;
   anything else to `packages/<pkg>/adr/` (create the folder with its first ADR). Numbering starts at `0001` in
   each place.
-- Copy `.github/docs/adr/0000-template.md`, keep it to one page, add the ADR to the index (`README.md`) of its
-  folder. Accepted ADRs are not edited: a new ADR supersedes the old one, which gets `Superseded by …`.
+- Every ADR folder has `en/` and `ru/` with the same file names (ADR 0012). Write the record and its line in the
+  index (`README.md`) in both languages in the same commit, and when you look for a decision or change a status,
+  search and edit both folders. English is canonical: if the two disagree, fix the Russian text. A Russian document
+  links to `adr/ru/`, an English one to `adr/en/`. `npm run docs:check` fails on a record without its pair.
+- Copy `.github/docs/adr/en/0000-template.md` (and `ru/0000-template.md`), keep it to one page, add the ADR to the
+  index of its folder. Accepted ADRs are not edited: a new ADR supersedes the old one, which gets `Superseded by …`.
+  Only the status line, the `Owner` and `Agent` lines and the language link may change in an accepted record.
+- The header of every record has `Status`, `Date`, `Owner` and `Agent`:
+  - `Owner:` the GitHub nick and email of the person who took the decision and answers for it, in backticks:
+    `DenisLopatin <www.denis-lopatin@yandex.ru>`. It is the person who told you to go ahead; ask them if you do not
+    know their nick or email. Never put an agent or yourself there.
+  - `Agent:` the AI model that proposed and wrote the record, as exactly as you know it: the model name and version
+    and the tool in brackets, or only the product, e.g. `Claude (Claude Code)`, if your harness forbids writing your
+    model id; `none` when a person wrote it alone. Records written before ADR 0012 say `not recorded`.
+  - In the Russian file the labels are `Статус`, `Дата`, `Ответственный`, `Агент`.
 
 ## Branches and pull requests
 
-ADR: `.github/docs/adr/0011-develop-and-main-branches.md`; the steps: `.github/docs/en/RELEASING.md`.
+ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`; the steps: `.github/docs/en/RELEASING.md`.
 
 - `develop` is the default branch and collects all work. `main` holds only released code: it receives only the pull
   request `develop` → `main`, and pushing to it publishes to npm and deploys the site.
@@ -236,11 +251,23 @@ ADR: `.github/docs/adr/0011-develop-and-main-branches.md`; the steps: `.github/d
   (`commitlint.config.cjs`; meanings in `.github/docs/en/CONTRIBUTING.md`). Agent files and `skills/` go under `docs`.
 - Hooks (husky): `pre-commit` runs lint-staged (eslint --fix + prettier on staged `packages/**/*.ts`),
   `commit-msg` runs commitlint, `prepare-commit-msg` adds `Authored-by`, `pre-push` runs `tests:guardian`.
+- **Sign every commit you wrote any part of** (ADR 0012): end the message with a blank line and
+  `Co-authored-by: <Model> <email>`, one line per agent, so GitHub shows the agent's avatar next to the person.
+  The person stays the author (`git config user.name`/`user.email`); never set yourself as the author. The email
+  must belong to the vendor's GitHub account, or GitHub shows no avatar. Known addresses:
+
+  | Agent       | Trailer                                                      |
+  | ----------- | ------------------------------------------------------------ |
+  | Claude Code | `Co-authored-by: Claude <noreply@anthropic.com>` (Claude Code may put the model name after `Claude`) |
+
+  An agent missing from the table still adds the line with its model name and the address of its vendor's GitHub
+  account if it knows one for sure, and adds that address to this table in the same pull request; it never invents
+  an address. A squash merge keeps the `Co-authored-by` lines of the branch commits in the final commit.
 
 ## Versions and releases
 
-How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.github/docs/adr/0008-versioning-and-releases.md`,
-`.github/docs/adr/0011-develop-and-main-branches.md`.
+How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.github/docs/adr/en/0008-versioning-and-releases.md`,
+`.github/docs/adr/en/0011-develop-and-main-branches.md`.
 
 - Every user-visible change comes with a changeset in the same pull request: `npm run changeset`, or write
   `.changeset/<short-name>.md` by hand (front matter `'@metapraxis/jext-http': patch`, then one line for the
@@ -258,6 +285,7 @@ How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.gith
 1. `npm run prettier` and `npm run lint` show no new problems in the files you touched (JSDoc included).
 2. `npm run tests:guardian` passes; new behaviour has new tests, and old tests changed only where their API changed.
 3. `ARCHITECTURE.md` and diagrams are updated, a user-visible change has a changeset, human docs in both `en/` and `ru/`; an ADR exists if
-   the change is a decision (see above).
+   the change is a decision (see above), in `adr/en/` and `adr/ru/`, with its `Owner` and `Agent`.
+6. Every commit an agent wrote has its `Co-authored-by` line.
 4. `.aiignore`, `.cursorignore` and `.geminiignore` stay identical if you edit one of them.
 5. `npm run docs:build` passes when you touched a package on the site, its docs or `website/`.

@@ -3,7 +3,7 @@
 [English version](../en/ARCHITECTURE.md)
 
 Как устроен репозиторий и монорепозиторий, что и когда запускается и почему всё настроено именно так.
-Решения, стоящие за этим, записаны в [ADR](../adr/README.md). Инструкции для ИИ-агентов лежат в
+Решения, стоящие за этим, записаны в [ADR](../adr/ru/README.md). Инструкции для ИИ-агентов лежат в
 [`AGENTS.md`](../../../AGENTS.md).
 
 ## Структура репозитория
@@ -18,7 +18,7 @@
 ├── skills/                   # скиллы для агентов, которые используют библиотеки Jext (пока пусто)
 ├── .github/
 │   ├── docs/{en,ru}/         # документация для людей: README, CONTRIBUTING, ARCHITECTURE
-│   ├── docs/adr/             # решения, которые касаются всего репозитория
+│   ├── docs/adr/{en,ru}/     # решения, которые касаются всего репозитория, на английском и русском
 │   ├── docs/{en,ru}/RELEASING.md # как устроены CI/CD и релизы
 │   ├── ISSUE_TEMPLATE/       # формы bug и feature, пустые issue выключены
 │   └── workflows/            # main.yml (CI), docs.yml (сайт → Pages), release.yml (npm)
@@ -49,7 +49,7 @@ packages/<pkg>/
 ├── AGENTS.md, CLAUDE.md, GEMINI.md
 ├── README.md, RUADME.md      # readme на английском и на русском
 ├── CHANGELOG.md
-├── adr/                      # решения, которые касаются только этого пакета (появляется с первым)
+├── adr/{en,ru}/              # решения, которые касаются только этого пакета (появляется с первым)
 ├── docs/{en,ru}/ARCHITECTURE.md
 ├── examples/                 # уроки: одна задача через jext, fetch, XHR, axios, ky, ofetch (см. доки пакета)
 ├── src/
@@ -97,8 +97,8 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 
 ## Тесты
 
-Видов тестов пять ([ADR 0005](../adr/0005-test-taxonomy.md)), все на Vitest
-([ADR 0010](../adr/0010-all-tests-vitest.md)). Четыре из них — проекты корневого `vitest.config.ts`, они идут в Node;
+Видов тестов пять ([ADR 0005](../adr/ru/0005-test-taxonomy.md)), все на Vitest
+([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Четыре из них — проекты корневого `vitest.config.ts`, они идут в Node;
 у браузерных тестов свой конфиг.
 
 | Вид         | Конфиг                                    | Где ищет                                      |
@@ -117,7 +117,7 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
   целые пакеты (http получил данные, collection их обработала).
 - **Browser**: то, что видно только в настоящем браузере: прогресс загрузки через `XMLHttpRequest`, потоки, UMD-файл
   в теге `<script>`. Эти тесты работают на Vitest Browser Mode
-  ([ADR 0009](../adr/0009-browser-tests-vitest.md)): Vitest отдаёт каждый тестовый файл через Vite, а Playwright
+  ([ADR 0009](../adr/ru/0009-browser-tests-vitest.md)): Vitest отдаёт каждый тестовый файл через Vite, а Playwright
   открывает его в Chromium, Firefox и WebKit, так что проверяемый код выполняется в самом браузере, с его `fetch`,
   `XMLHttpRequest` и потоками.
 
@@ -227,7 +227,7 @@ UMD-проход сохраняет файлы первого (`emptyOutDir: fal
   `"type"`, а `umd` остаётся `index.umd.js` с глобальным именем (`JextHttp`, `JextCollection`, `Jext`).
 - `vite-plugin-dts` пишет `dist/types/index.d.ts`, заменяя алиасы `@Http/*` / `@Collection/*` относительными путями.
 - Зависимости времени выполнения остаются внешними в `index.mjs` и `index.cjs`: `fast-xml-parser` в http
-  ([ADR 0004](../adr/0004-no-runtime-dependencies.md)), оба пакета в jext; `index.umd.js` содержит их внутри.
+  ([ADR 0004](../adr/ru/0004-no-runtime-dependencies.md)), оба пакета в jext; `index.umd.js` содержит их внутри.
   tsconfig агрегатора очищает `paths`, так что его типы указывают на опубликованные пакеты, а не на их исходники;
   поэтому он собирается последним. Его UMD-проход, наоборот, ведёт имена пакетов и алиасы `@Http/*` / `@Collection/*`
   к исходникам.
@@ -252,7 +252,7 @@ flowchart LR
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, тесты, `pack:dry`) и `docs.yml` (сборка сайта)
   запускаются на push и pull request в `develop` и `main`. В `develop` `release.yml` открывает релизный pull request;
   в `main` он публикует в npm, а `docs.yml` выкладывает сайт на Pages. Ветки: работа идёт в `develop`, релизы в
-  `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). Подробности: [RELEASING.md](RELEASING.md).
+  `main` ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md)). Подробности: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 
@@ -298,7 +298,7 @@ API, перечисленных там же: ESLint не знает, что эк
 | Документ | Отвечает на вопрос | Где лежит |
 | --- | --- | --- |
 | `ARCHITECTURE.md` | как устроено сейчас: структура, классы, поток данных, диаграммы | `.github/docs/{en,ru}/` для репозитория, `packages/<pkg>/docs/{en,ru}/` для пакета |
-| ADR | почему устроено именно так и что отвергли | `.github/docs/adr/` для репозитория, `packages/<pkg>/adr/` для пакета |
+| ADR | почему устроено именно так, что отвергли и кто за это отвечает | `.github/docs/adr/{en,ru}/` для репозитория, `packages/<pkg>/adr/{en,ru}/` для пакета |
 | `CHANGELOG.md` | что изменилось для пользователей пакета | `packages/<pkg>/CHANGELOG.md` |
 
 ADR пишется только для решения, которое меняет архитектуру или способ использования проекта: структуру или
@@ -307,6 +307,12 @@ ADR пишется только для решения, которое меняе
 ADR не получают. Решение, которое касается больше одного пакета, инструментов или процесса, кладётся в
 `.github/docs/adr/`, остальное в `adr/` пакета. Нумерация в каждом месте своя, с `0001`. Принятые ADR не
 редактируются: их заменяет новый.
+
+В каждой папке ADR есть `en/` и `ru/` с одинаковыми именами файлов, как в `docs/{en,ru}/`. Английский текст
+главный: если тексты расходятся, исправляется русский. Кроме статуса и даты, в шапке записи указаны ответственный
+(`Owner`), то есть ник на GitHub и email человека, который принял решение и отвечает за него, и агент (`Agent`),
+то есть ИИ-модель, которая предложила и написала запись, или `none`. Ответственный всегда человек. В принятой записи
+можно менять только эти строки, статус и ссылку на другой язык ([ADR 0012](../adr/ru/0012-bilingual-adr-owner-and-agent.md)).
 
 Если изменение затрагивает архитектурный концепт, соответствующий `ARCHITECTURE.md` обновляется на обоих языках в
 том же изменении.
@@ -325,8 +331,8 @@ ADR не получают. Решение, которое касается бо�
 | `/api/<pkg>/guide/` (и `/ru/…`) | `packages/<pkg>/examples/`: `README.md` / `RUADME.md` как оглавление, `en.md` / `ru.md` каждого урока с шестью вариантами во вкладках |
 | `/api/<pkg>/reference/` | JSDoc всего, что экспортирует `packages/<pkg>/index.ts`, через TypeDoc; только на английском |
 | `/dev/<pkg>/` и `/ru/dev/<pkg>/` | `packages/<pkg>/docs/{en,ru}/ARCHITECTURE.md` вместе с диаграммами Mermaid |
-| `/dev/<pkg>/adr/` | `packages/<pkg>/adr/`; только на английском, русское меню ссылается туда |
-| `/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md` и `.github/docs/adr/` |
+| `/dev/<pkg>/adr/` и `/ru/dev/<pkg>/adr/` | `packages/<pkg>/adr/{en,ru}/` |
+| `/dev/repo/` и `/ru/dev/repo/` | `.github/docs/{en,ru}/ARCHITECTURE.md`, `CONTRIBUTING.md`, `RELEASING.md` и `.github/docs/adr/{en,ru}/` |
 
 ```text
 website/
@@ -350,7 +356,8 @@ flowchart LR
 ```
 
 1. **check** падает, если у пакета из `site.config.mjs` нет `index.ts`, `README.md`, `RUADME.md`,
-   `docs/{en,ru}/ARCHITECTURE.md` или `adr/README.md`, если у документа из `en/` нет пары в `ru/`, или если у урока
+   `docs/{en,ru}/ARCHITECTURE.md` или `adr/{en,ru}/README.md`, если у документа или ADR из `en/` нет пары в `ru/`
+   (в `.github/docs`, `.github/docs/adr` и в `docs/` и `adr/` каждого пакета), или если у урока
    нет варианта, текста, строки `<!-- @variants -->`, feature-теста или строчки в оглавлении уроков.
 2. **typedoc** пишет markdown-страницы справочника. Проверки строгие: тип, который использует публичный API, но
    не экспортирован из `index.ts`, битый `{@link}` или экспорт без комментария это ошибка, а не предупреждение.

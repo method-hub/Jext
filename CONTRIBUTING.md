@@ -55,5 +55,5 @@ Details: [Development with AI Agents](.github/docs/en/CONTRIBUTING.md#-developme
 
 - [Code of Conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md)
 - [Architecture](.github/docs/en/ARCHITECTURE.md) · [Архитектура](.github/docs/ru/ARCHITECTURE.md)
-- [Architecture decision records](.github/docs/adr/README.md)
+- [Architecture decision records](.github/docs/adr/en/README.md)
 - [MIT License](LICENSE)

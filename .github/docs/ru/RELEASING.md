@@ -3,7 +3,7 @@
 [English version](../en/RELEASING.md)
 
 Как изменение попадает из pull request в npm и на сайт документации. Решение, на котором это стоит:
-[ADR 0008](../adr/0008-versioning-and-releases.md).
+[ADR 0008](../adr/ru/0008-versioning-and-releases.md).
 
 ## Что публикуется
 
@@ -19,7 +19,7 @@
 
 ## Ветки
 
-Работа идёт в `develop`, релизы выходят из `main` ([ADR 0011](../adr/0011-develop-and-main-branches.md)). `develop`
+Работа идёт в `develop`, релизы выходят из `main` ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md)). `develop`
 это ветка по умолчанию: все pull request направляются в неё. В `main` попадает только pull request `develop` → `main`,
 поэтому `main`, npm и сайт всегда показывают одну и ту же выпущенную версию.
 

@@ -92,7 +92,7 @@ When you are ready to change something, go through these steps.
 1. **Start from an issue.** Describe the bug or the idea in an [Issue](https://github.com/method-hub/Jext/issues)
    first, or pick an existing one. For a large change, agree on the approach in the issue before writing code.
 2. **Create a new branch from `develop`.** Never work directly in `develop` or `main`: `develop` collects the work,
-   `main` holds only released code ([ADR 0011](../adr/0011-develop-and-main-branches.md)). Name the branch
+   `main` holds only released code ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). Name the branch
    `<type>/<scope>-<task>`, for example `feat/collection-shuffle` or `fix/http-timeout`, and keep it short-lived:
    one task, days rather than weeks.
 3. **Write code and tests.** Every change comes with tests in the same commit: new behaviour gets new test files,
@@ -169,6 +169,18 @@ A change inside one package uses the package name as its scope: `collection`, `h
 | `prepare-commit-msg` | adds an `Authored-by` line |
 | `pre-push` | `npm run tests:guardian` |
 
+### Commits written with an AI agent
+
+When an agent wrote any part of a commit, the message ends with a `Co-authored-by` line for it, so GitHub shows the
+agent next to you. You stay the author. Claude Code adds the line by itself; other agents follow the rule from
+`AGENTS.md` › Commits and changes, which lists the known addresses:
+
+```text
+feat(http): add jitter to retry delays
+
+Co-authored-by: Claude <noreply@anthropic.com>
+```
+
 ## 🎨 Code Style
 
 We use **Prettier** for automatic code formatting and **ESLint** for static code analysis. The configurations are
@@ -192,9 +204,13 @@ located in `.prettierrc.cjs` and `eslint.config.cjs` respectively: 4-space inden
   package boundaries, public API or return types, a new dependency, a choice between real alternatives. Not for bug
   fixes, renames, refactors, lint fixes, tests or doc edits.
 - A decision that affects more than one package, the tooling or the process goes to
-  [`.github/docs/adr/`](../adr/README.md); anything else goes to `packages/<pkg>/adr/`. Copy
-  [the template](../adr/0000-template.md), take the next number and add the ADR to the index of its folder. Accepted
+  [`.github/docs/adr/`](../adr/en/README.md); anything else goes to `packages/<pkg>/adr/`. Copy
+  [the template](../adr/en/0000-template.md), take the next number and add the ADR to the index of its folder. Accepted
   ADRs are not edited: a new ADR supersedes the old one.
+- Every ADR is written in English (`adr/en/`, canonical) and in Russian (`adr/ru/`), with the same file name, in the
+  same pull request. Its header names the `Owner`, the GitHub nick and email of the person who took the decision and
+  answers for it, and the `Agent`, the AI model that wrote it, or `none`
+  ([ADR 0012](../adr/en/0012-bilingual-adr-owner-and-agent.md)).
 
 ## 🤖 Development with AI Agents
 

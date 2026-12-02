@@ -3,7 +3,7 @@
 [English version](../en/ARCHITECTURE.md)
 
 Как `http.send()` превращает `Response` в значение, почему это устроено именно так и как это расширять. Решения:
-[`adr/`](../../adr/README.md).
+[`adr/`](../../adr/ru/README.md).
 
 ## Коротко
 
@@ -16,13 +16,13 @@ Content-Disposition, статус и тело, если Content-Type нет), е
 `.onUploadProgress()` и `.onDownloadProgress()` сообщают прогресс тел. `http.sse()` читает Server-Sent Events
 через `for await` и переподключается после обрыва. Хуки клиента вызываются вокруг каждого запроса, а `.dedupe()`
 позволяет одинаковым запросам в полёте получить один общий ответ. `send()` ничего не бросает, а возвращает
-`{ data, error }` ([ADR 0004](../../adr/0004-result-instead-of-exceptions.md)).
+`{ data, error }` ([ADR 0004](../../adr/ru/0004-result-instead-of-exceptions.md)).
 
 ## Паттерн: Chain of Responsibility
 
 Цепочка это [Chain of Responsibility](https://refactoring.guru/ru/design-patterns/chain-of-responsibility) в
 варианте со списком: `Root` хранит декодеры по порядку и опрашивает их по одному, а не каждый декодер держит ссылку
-на следующий. Почему выбран этот паттерн и что отвергли: [ADR 0001](../../adr/0001-parser-chain.md).
+на следующий. Почему выбран этот паттерн и что отвергли: [ADR 0001](../../adr/ru/0001-parser-chain.md).
 
 - **Обработчик** это `Decoder<T>`: `parse(data)` решает, `wrap(response)` декодирует.
 - **Цепочка** это `Chain<T>`, её реализует `Root`: он один раз собирает `Data` и останавливается на первом `true`.
@@ -267,7 +267,7 @@ sequenceDiagram
 
 `http.get()`, `http.post()` и остальные методы ничего не отправляют. Они возвращают **объект запроса**: описание
 запроса (метод, URL, опции), которое можно уточнять звено за звеном. Отправляется он, когда его дожидаются через
-`await` ([ADR 0005](../../adr/0005-request-object.md)).
+`await` ([ADR 0005](../../adr/ru/0005-request-object.md)).
 
 ```ts
 const { data, error } = await http
@@ -594,7 +594,7 @@ unit-тестах вместо отправителя можно передат�
 По умолчанию формат берётся из ответа. Серверы ошибаются с Content-Type достаточно часто: JSON приходит как
 `text/plain`, CSV как `application/octet-stream`, JSON-файл нужно сохранить именно файлом. `.as(format)` говорит
 клиенту, что лежит в теле, и тип `data` следует за форматом
-([ADR 0006](../../adr/0006-format-and-schema.md)).
+([ADR 0006](../../adr/ru/0006-format-and-schema.md)).
 
 ```ts
 const { data: rows } = await http.get('/report').as('csv'); // rows: string[][] | null, что бы ни говорил Content-Type
@@ -966,7 +966,7 @@ http.get<User>(url).schema(Admin); // HttpRequest<Admin['output']>: побежд
 
 API вызывают с одним и тем же базовым URL и одним и тем же токеном. `http.extend(options)` возвращает **новый**
 клиент, каждый запрос которого несёт эти настройки, а клиент, на котором его вызвали, не меняется
-([ADR 0007](../../adr/0007-extend-timeout-retry.md)).
+([ADR 0007](../../adr/ru/0007-extend-timeout-retry.md)).
 
 ```ts
 const api = http.extend({
@@ -1278,7 +1278,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 
 Для большой отправки или загрузки нужен индикатор прогресса. `.onDownloadProgress(listener)` считает тело ответа,
 пока оно приходит. `.onUploadProgress(listener)`, который есть только у `post`, `put` и `patch`, сообщает, сколько
-тела запроса уже отправлено ([ADR 0008](../../adr/0008-transport-and-progress.md)).
+тела запроса уже отправлено ([ADR 0008](../../adr/ru/0008-transport-and-progress.md)).
 
 ```ts
 const { data, error } = await http
@@ -1512,7 +1512,7 @@ sequenceDiagram
 
 `http.sse(url)` возвращает поток событий сервера (`text/event-stream`), который читают через `for await`. Запрос идёт
 через `fetch`, а не через `EventSource`, поэтому это может быть POST с телом и любыми заголовками, что нужно для
-LLM API ([ADR 0009](../../adr/0009-server-events.md)).
+LLM API ([ADR 0009](../../adr/ru/0009-server-events.md)).
 
 ```ts
 for await (const event of http.sse('/api/feed').reconnect()) {
@@ -1753,7 +1753,7 @@ controller.abort(); // откуда угодно: закрывает соеди�
 ## Хуки и dedupe: `hooks`, `.dedupe()`
 
 Клиент может вызывать функции вокруг каждого запроса и может позволить одинаковым запросам, отправленным в один
-момент, получить один общий ответ ([ADR 0010](../../adr/0010-hooks-and-dedupe.md)).
+момент, получить один общий ответ ([ADR 0010](../../adr/ru/0010-hooks-and-dedupe.md)).
 
 ```ts
 const api = http.extend({
@@ -2002,7 +2002,7 @@ render(data.name);
 ## Порядок цепочки
 
 Побеждает первое совпадение, поэтому порядок это часть поведения. Причины для каждой позиции:
-[ADR 0002](../../adr/0002-built-in-parsers.md).
+[ADR 0002](../../adr/ru/0002-built-in-parsers.md).
 
 ```mermaid
 flowchart TD
@@ -2080,7 +2080,7 @@ for await (const { event, data, id } of events) {
 
 Каждый урок решает одну задачу шесть раз: через jext, `fetch`, `XMLHttpRequest`, axios, ky и ofetch. Варианты
 обращаются к одному серверу уроков, а feature-тест проверяет, что все шесть вернули одно и то же значение, поэтому
-сравнение на сайте не может незаметно стать неправдой ([ADR 0011](../../adr/0011-lessons-compare-tools.md)).
+сравнение на сайте не может незаметно стать неправдой ([ADR 0011](../../adr/ru/0011-lessons-compare-tools.md)).
 
 ### Файлы и что делает каждый
 
@@ -2221,7 +2221,7 @@ sequenceDiagram
 | Unit | `tests/Unit/Parsers/<Name>Parser/<Name>Parser.<method>.<case>.test.ts`, `Unit/Root/Root.<method>.<case>.test.ts`, `Unit/Root/Picker/…`, `Unit/Http/Http.<method>.<case>.test.ts`, `Unit/Request/<Class>/…`, `Unit/Error/<Class>/…`, `Unit/Delivery/<Class>/…`, `Unit/Transport/<Class>/…` | один декодер, цепочку, `Picker`, фасад, объект запроса (с заглушкой `Sender`), `Encoder`, `QueryString`, ошибки; `fetch` только через `vi.spyOn` в `Unit/Http` |
 | Feature | `tests/Feature/Bootstrap/Bootstrap.<case>.test.ts` | настоящую цепочку из `Bootstrap`, `fetch` мокается в `beforeEach` |
 | Feature | `tests/Feature/Examples/Examples.<subject>.<case>.test.ts` | каждый урок из `examples/`: шесть вариантов против сервера уроков возвращают одно значение |
-| Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | настоящие запросы к серверу `node:http`, который файл поднимает в `beforeAll` ([ADR 0003](../../adr/0003-local-test-server.md)); фикстуры лежат в `tests/Integration/__fixtures__` |
+| Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | настоящие запросы к серверу `node:http`, который файл поднимает в `beforeAll` ([ADR 0003](../../adr/ru/0003-local-test-server.md)); фикстуры лежат в `tests/Integration/__fixtures__` |
 
 Один файл это один сценарий. Рядом с позитивными лежат негативные кейсы: парсер не принимает чужой тип, `wrap`
 отклоняет битое тело (невалидный JSON или NDJSON, чужой boundary в multipart), поток SSE падает посередине,

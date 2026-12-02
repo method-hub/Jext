@@ -8,8 +8,6 @@ describe('Http.send should return the HttpError of the hook with the response', 
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok', { status: 200 }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the afterResponse hook throws', async () => {
         const http = new Http(new Root<string>().add(new TextParser())).extend({
             hooks: {
@@ -26,4 +24,6 @@ describe('Http.send should return the HttpError of the hook with the response', 
         expect(data).toBeNull();
         expect(error).toMatchObject({ message: 'An afterResponse hook failed', status: 200 });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

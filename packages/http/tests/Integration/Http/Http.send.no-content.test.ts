@@ -16,16 +16,16 @@ describe('Http.send should return null from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users/1`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the status is 204 No Content', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<null>(url, { method: 'DELETE' });
 
         expect(data).toBeNull();
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

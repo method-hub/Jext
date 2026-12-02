@@ -17,8 +17,6 @@ describe('Delivery.send should not repeat the request', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the attempt timed out and retries are on', async () => {
         const sending = Delivery.send(
             'https://api.example.com/slow',
@@ -29,4 +27,6 @@ describe('Delivery.send should not repeat the request', () => {
         await expect(sending).rejects.toHaveProperty('name', 'TimeoutError');
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

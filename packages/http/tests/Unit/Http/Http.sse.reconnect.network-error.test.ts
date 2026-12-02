@@ -13,17 +13,18 @@ describe('Http.sse should connect again', () => {
             .mockResolvedValueOnce(new Response('data: a\n\n', { headers: { 'Content-Type': 'text/event-stream' } }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the first connection cannot be made', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: string[] = [];
+        const events = http.sse('https://api.example.com/events').reconnect({ delay: 0 });
 
-        for await (const event of http.sse('https://api.example.com/events').reconnect({ delay: 0 })) {
+        for await (const event of events) {
             received.push(event.data);
         }
 
         expect(received).toEqual(['a']);
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

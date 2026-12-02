@@ -22,14 +22,14 @@ describe('http should return parsed JSON', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when JSON is sent with Content-Disposition: attachment', async () => {
         const { data } = await http.send<{ id: number }>(`${origin}/export.json`);
 
         expect(data).toEqual({ id: 1 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

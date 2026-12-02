@@ -18,11 +18,6 @@ describe('Http.send should return an HttpError from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/text`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the body is shorter than Content-Length', async () => {
         const http = new Bootstrap().init();
 
@@ -31,5 +26,10 @@ describe('Http.send should return an HttpError from a local server', () => {
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(200);
         expect(error?.cause).toHaveProperty('name', 'TypeError');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

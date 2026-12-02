@@ -20,17 +20,19 @@ describe('http should decode CSV rows chosen with as', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends CSV as a binary stream', async () => {
-        const { data } = await http.get<unknown>(`${origin}/report`).as('csv');
+        const request = http.get<unknown>(`${origin}/report`).as('csv');
+
+        const { data } = await request;
 
         expect(data).toEqual([
             ['id', 'name'],
             ['1', 'Alice'],
         ]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -20,14 +20,14 @@ describe('http should return null', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the response has no body', async () => {
         const { data } = await http.send<null>(`${origin}/items/1`, { method: 'HEAD' });
 
         expect(data).toBeNull();
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

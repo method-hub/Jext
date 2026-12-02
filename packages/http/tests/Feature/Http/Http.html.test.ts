@@ -24,14 +24,14 @@ describe('http should return a Document', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/html', async () => {
         const { data } = await http.send<Document>(`${origin}/page`);
 
         expect(data?.querySelector('p')?.textContent).toBe('Hello');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

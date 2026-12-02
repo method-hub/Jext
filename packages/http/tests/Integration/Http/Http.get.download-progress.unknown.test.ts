@@ -19,18 +19,19 @@ describe('Http.get should report only the loaded bytes from a local server', () 
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends the body in chunks without Content-Length', async () => {
         const http = new Bootstrap().init();
         const reports: Progress[] = [];
+        const request = http.get<string>(`${origin}/stream`).onDownloadProgress((p) => reports.push(p));
 
-        const { data } = await http.get<string>(`${origin}/stream`).onDownloadProgress((p) => reports.push(p));
+        const { data } = await request;
 
         expect(data).toBe('hello world');
         expect(reports[reports.length - 1]).toEqual({ loaded: 11 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

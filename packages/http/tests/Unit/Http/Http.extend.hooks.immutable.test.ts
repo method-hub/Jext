@@ -8,8 +8,6 @@ describe('Http.extend should leave the hooks of the parent client as they were',
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a child client adds a hook', async () => {
         const child = vi.fn();
         const parent = new Http(new Root<string>().add(new TextParser()));
@@ -19,4 +17,6 @@ describe('Http.extend should leave the hooks of the parent client as they were',
 
         expect(child).not.toHaveBeenCalled();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

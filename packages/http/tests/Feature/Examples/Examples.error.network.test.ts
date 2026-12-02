@@ -33,13 +33,6 @@ describe('Examples.error.network should give every tool status 0 when the connec
         vi.spyOn(console, 'error').mockImplementation(() => null);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext],
         ['fetch', viaFetch],
@@ -53,5 +46,12 @@ describe('Examples.error.network should give every tool status 0 when the connec
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

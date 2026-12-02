@@ -22,14 +22,14 @@ describe('http should return an attachment as a Blob, not as rows', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a CSV is sent with Content-Disposition: attachment', async () => {
         const { data } = await http.send<Blob>(`${origin}/report.csv`);
 
         expect(data).toBeInstanceOf(Blob);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

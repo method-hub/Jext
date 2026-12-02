@@ -8,8 +8,6 @@ describe('Http.get should resolve with the Result', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('hello'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the request is awaited', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -17,4 +15,6 @@ describe('Http.get should resolve with the Result', () => {
 
         expect(result).toEqual({ data: 'hello', error: null });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

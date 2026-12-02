@@ -20,15 +20,15 @@ describe('http should return an HttpError with null data', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server answers 401 without a body', async () => {
         const { error } = await http.send<unknown>(`${origin}/me`);
 
         expect(error?.status).toBe(401);
         expect(error?.data).toBeNull();
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

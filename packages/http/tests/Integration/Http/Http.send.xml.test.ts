@@ -20,11 +20,6 @@ describe('Http.send should return parsed XML from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/xml`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/xml', async () => {
         const http = new Bootstrap().init();
 
@@ -38,5 +33,10 @@ describe('Http.send should return parsed XML from a local server', () => {
                 ],
             },
         });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -12,12 +12,12 @@ describe('Delivery.send should repeat the request until a response is not retrie
             .mockResolvedValueOnce(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers 503 and 502 before 200', async () => {
         const response = await Delivery.send('https://api.example.com/users', {}, { retry: { limit: 2, delay: 0 } });
 
         expect(response.status).toBe(200);
         expect(fetch).toHaveBeenCalledTimes(3);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

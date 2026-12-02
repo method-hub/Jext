@@ -23,19 +23,20 @@ describe('http should report the download and decode the JSON', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when onDownloadProgress is chained', async () => {
         const reports: Progress[] = [];
-
-        const { data } = await http
+        const request = http
             .get<Array<{ id: number }>>(`${origin}/users`)
             .onDownloadProgress((progress) => reports.push(progress));
 
+        const { data } = await request;
+
         expect(data).toEqual([{ id: 1 }, { id: 2 }]);
         expect(reports[reports.length - 1]).toEqual({ loaded: 19, total: 19, percent: 100 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -10,15 +10,16 @@ describe('Http.extend should not limit the request', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the request turns the timeout off with timeout(0)', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ timeout: 20 });
+        const request = api.get<string>('/report').timeout(0);
 
-        await api.get<string>('/report').timeout(0);
+        await request;
 
         const [[, init]] = fetch.mock.calls as Array<[string, RequestInit]>;
         expect(init.signal).toBeNull();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

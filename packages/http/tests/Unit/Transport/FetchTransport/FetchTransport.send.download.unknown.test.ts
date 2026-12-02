@@ -7,8 +7,6 @@ describe('FetchTransport.send should report only the loaded bytes', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('hello'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the response has no Content-Length', async () => {
         const reports: Progress[] = [];
 
@@ -17,4 +15,6 @@ describe('FetchTransport.send should report only the loaded bytes', () => {
 
         expect(reports).toEqual([{ loaded: 5 }]);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

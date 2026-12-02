@@ -21,11 +21,6 @@ describe('http should return an async iterable of events', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/event-stream', async () => {
         const { data: events } = await http.send<AsyncIterable<ServerEvent>>(`${origin}/events`);
         const received: ServerEvent[] = [];
@@ -34,5 +29,10 @@ describe('http should return an async iterable of events', () => {
         }
 
         expect(received).toEqual([{ event: 'message', data: 'tick', id: '', retry: null }]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

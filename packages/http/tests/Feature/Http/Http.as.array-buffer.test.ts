@@ -20,14 +20,16 @@ describe('http should return the bytes chosen with as', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
+    it('when the server sends text', async () => {
+        const request = http.get<unknown>(`${origin}/file`).as('arrayBuffer');
+
+        const { data } = await request;
+
+        expect([...new Uint8Array(data ?? new ArrayBuffer(0))]).toEqual([97, 98, 99]);
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when the server sends text', async () => {
-        const { data } = await http.get<unknown>(`${origin}/file`).as('arrayBuffer');
-
-        expect([...new Uint8Array(data ?? new ArrayBuffer(0))]).toEqual([97, 98, 99]);
     });
 });

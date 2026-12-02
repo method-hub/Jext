@@ -20,14 +20,14 @@ describe('http should return a PDF as a Blob', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/pdf', async () => {
         const { data } = await http.send<Blob>(`${origin}/document.pdf`);
 
         expect(data).toBeInstanceOf(Blob);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -20,14 +20,14 @@ describe('http should keep a number-like text body as a string', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/plain', async () => {
         const { data } = await http.send<string>(`${origin}/count`);
 
         expect(data).toBe('42');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

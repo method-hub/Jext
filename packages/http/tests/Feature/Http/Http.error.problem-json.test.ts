@@ -23,16 +23,16 @@ describe('http should decode the error body into error.data', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server answers 422 with application/problem+json', async () => {
         const { data, error } = await http.send<{ id: number }, { title: string; status: number }>(`${origin}/users`);
 
         expect(data).toBeNull();
         expect(error?.status).toBe(422);
         expect(error?.data).toEqual({ title: 'Invalid email', status: 422 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

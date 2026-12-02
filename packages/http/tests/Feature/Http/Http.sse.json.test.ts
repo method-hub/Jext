@@ -24,11 +24,6 @@ describe('http should parse the data of a POST stream as JSON', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a chat prompt is posted with a token', async () => {
         let text = '';
 
@@ -42,5 +37,10 @@ describe('http should parse the data of a POST stream as JSON', () => {
 
         expect(text).toBe('Hello');
         expect(received).toEqual({ method: 'POST', authorization: 'Bearer t', body: '{"prompt":"Hi"}' });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

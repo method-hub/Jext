@@ -20,14 +20,14 @@ describe('http should return SVG as an XML object, not as an image', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is image/svg+xml', async () => {
         const { data } = await http.send<{ svg: string }>(`${origin}/icon.svg`);
 
         expect(data).toEqual({ svg: '' });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -20,14 +20,14 @@ describe('http should return an ArrayBuffer', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when no parser knows the Content-Type', async () => {
         const { data } = await http.send<ArrayBuffer>(`${origin}/unknown`);
 
         expect(data).toBeInstanceOf(ArrayBuffer);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

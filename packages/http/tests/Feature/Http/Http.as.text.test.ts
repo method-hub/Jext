@@ -20,14 +20,16 @@ describe('http should return the raw text chosen with as', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
+    it('when the server sends application/json', async () => {
+        const request = http.get<unknown>(`${origin}/users/1`).as('text');
+
+        const { data } = await request;
+
+        expect(data).toBe('{"id":1}');
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when the server sends application/json', async () => {
-        const { data } = await http.get<unknown>(`${origin}/users/1`).as('text');
-
-        expect(data).toBe('{"id":1}');
     });
 });

@@ -60,11 +60,6 @@ describe('Delivery.send should send a Request object through fetch', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
-    });
-
     it('when an upload listener is given with a Request', async () => {
         FakeXhr.last = null;
         const request = new Request('https://api.example.com/upload', { method: 'POST', body: 'x' });
@@ -73,5 +68,10 @@ describe('Delivery.send should send a Request object through fetch', () => {
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(FakeXhr.last).toBeNull();
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

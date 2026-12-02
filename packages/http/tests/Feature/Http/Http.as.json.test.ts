@@ -20,14 +20,16 @@ describe('http should decode JSON chosen with as', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
+    it('when the server sends JSON as text/plain', async () => {
+        const request = http.get<{ id: number }>(`${origin}/users/1`).as('json');
+
+        const { data } = await request;
+
+        expect(data).toEqual({ id: 1 });
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when the server sends JSON as text/plain', async () => {
-        const { data } = await http.get<{ id: number }>(`${origin}/users/1`).as('json');
-
-        expect(data).toEqual({ id: 1 });
     });
 });

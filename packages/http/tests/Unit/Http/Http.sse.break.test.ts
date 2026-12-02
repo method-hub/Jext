@@ -14,13 +14,12 @@ describe('Http.sse should abort the connection', () => {
             );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the loop breaks after the first event', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: string[] = [];
+        const events = http.sse('https://api.example.com/events');
 
-        for await (const event of http.sse('https://api.example.com/events')) {
+        for await (const event of events) {
             received.push(event.data);
             break;
         }
@@ -29,4 +28,6 @@ describe('Http.sse should abort the connection', () => {
         expect(received).toEqual(['a']);
         expect(init.signal?.aborted).toBe(true);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

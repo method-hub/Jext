@@ -7,11 +7,12 @@ describe('Http.post should report the upload progress in a real browser and deco
         const http = new Bootstrap().init();
         const body = 'x'.repeat(1024 * 1024);
         const reports: Progress[] = [];
-
-        const { data } = await http
+        const request = http
             .post<{ received: number }>('/__test/echo')
             .body(body)
             .onUploadProgress((progress) => reports.push(progress));
+
+        const { data } = await request;
 
         expect(data).toMatchObject({ received: body.length });
         expect(reports.length).toBeGreaterThan(0);

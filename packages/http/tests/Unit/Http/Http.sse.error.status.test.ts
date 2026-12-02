@@ -16,13 +16,12 @@ describe('Http.sse should throw an HttpError with the decoded error body', () =>
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers 401, without reconnecting', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
         const loop = async (): Promise<void> => {
-            for await (const event of http.sse('https://api.example.com/events').reconnect({ delay: 0 })) {
+            const stream = http.sse('https://api.example.com/events').reconnect({ delay: 0 });
+            for await (const event of stream) {
                 void event;
             }
         };
@@ -35,4 +34,6 @@ describe('Http.sse should throw an HttpError with the decoded error body', () =>
         });
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

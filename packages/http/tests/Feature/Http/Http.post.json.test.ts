@@ -22,15 +22,17 @@ describe('http should send JSON and decode the JSON answer', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when an object is posted', async () => {
-        const { data } = await http.post<{ id: number; name: string }>(`${origin}/users`).body({ name: 'Alice' });
+        const request = http.post<{ id: number; name: string }>(`${origin}/users`).body({ name: 'Alice' });
+
+        const { data } = await request;
 
         expect(received).toEqual({ type: 'application/json', body: '{"name":"Alice"}' });
         expect(data).toEqual({ id: 7, name: 'Alice' });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

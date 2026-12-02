@@ -29,14 +29,16 @@ describe('http should validate the data decoded in the chosen format', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
+    it('when as and schema are chained', async () => {
+        const request = http.get<unknown>(`${origin}/ids`).as('csv').schema(Ids);
+
+        const { data } = await request;
+
+        expect(data).toEqual([1, 2]);
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when as and schema are chained', async () => {
-        const { data } = await http.get<unknown>(`${origin}/ids`).as('csv').schema(Ids);
-
-        expect(data).toEqual([1, 2]);
     });
 });

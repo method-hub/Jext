@@ -20,14 +20,14 @@ describe('http should return NDJSON as an array, not as the object itself', () =
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the body has a single line', async () => {
         const { data } = await http.send<Array<{ id: number }>>(`${origin}/events`);
 
         expect(data).toEqual([{ id: 1 }]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

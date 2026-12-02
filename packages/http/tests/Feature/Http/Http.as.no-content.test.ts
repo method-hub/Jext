@@ -20,14 +20,16 @@ describe('http should return null data and no error', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
+    it('when json is chosen and the server answers 204', async () => {
+        const request = http.delete<{ id: number }>(`${origin}/users/1`).as('json');
+
+        const result = await request;
+
+        expect(result).toEqual({ data: null, error: null });
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when json is chosen and the server answers 204', async () => {
-        const result = await http.delete<{ id: number }>(`${origin}/users/1`).as('json');
-
-        expect(result).toEqual({ data: null, error: null });
     });
 });

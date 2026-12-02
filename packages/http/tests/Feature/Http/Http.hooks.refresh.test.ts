@@ -22,11 +22,6 @@ describe('http should repeat a request with a fresh token from a hook', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the first answer is 401 and the afterResponse hook sends the request again', async () => {
         const client = http.extend({
             headers: { Authorization: 'Bearer old' },
@@ -49,5 +44,10 @@ describe('http should repeat a request with a fresh token from a hook', () => {
 
         expect(result).toEqual({ data: { id: 1 }, error: null });
         expect(requests).toBe(2);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

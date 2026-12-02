@@ -12,11 +12,6 @@ describe('Delivery.send should wait before the repeat', () => {
             .mockResolvedValueOnce(new Response('ok'));
     });
 
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
-
     it('when the default delay of 300 ms applies', async () => {
         const sending = Delivery.send('https://api.example.com/users', {}, { retry: 1 });
 
@@ -28,5 +23,10 @@ describe('Delivery.send should wait before the repeat', () => {
         expect(before).toBe(1);
         expect(fetch).toHaveBeenCalledTimes(2);
         expect(response.status).toBe(200);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 });

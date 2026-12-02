@@ -20,16 +20,16 @@ describe('Http.send should return an array of records from a local server', () =
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/x-ndjson', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<Array<{ id: number }>>(url);
 
         expect(data?.map(({ id }) => id)).toEqual([1, 2, 3]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

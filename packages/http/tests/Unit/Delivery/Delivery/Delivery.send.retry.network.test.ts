@@ -11,12 +11,12 @@ describe('Delivery.send should repeat the request', () => {
             .mockResolvedValueOnce(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the first attempt fails with a network error', async () => {
         const response = await Delivery.send('https://api.example.com/users', {}, { retry: { limit: 1, delay: 0 } });
 
         expect(await response.text()).toBe('ok');
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -20,14 +20,14 @@ describe('http should return parsed JSON', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is missing and the body is JSON', async () => {
         const { data } = await http.send<{ id: number }>(`${origin}/legacy`);
 
         expect(data).toEqual({ id: 1 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

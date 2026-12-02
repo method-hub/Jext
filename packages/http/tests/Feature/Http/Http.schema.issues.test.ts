@@ -36,16 +36,18 @@ describe('http should return a ValidationError', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the JSON does not match the schema', async () => {
-        const { data, error } = await http.get<unknown>(`${origin}/users/1`).schema(User);
+        const request = http.get<unknown>(`${origin}/users/1`).schema(User);
+
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(ValidationError);
         expect(error).toHaveProperty('value', { id: '1' });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

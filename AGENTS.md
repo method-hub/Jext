@@ -187,7 +187,14 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 - Every subject gets negative cases next to the positive ones: rejected input, thrown or rejected errors, a broken
   stream or connection, an empty value, a callback that must not run. Errors from another realm (fetch, jsdom) are
   checked by name: `rejects.toHaveProperty('name', 'SyntaxError')`, not `toThrow(SyntaxError)`.
-- Arrange-Act-Assert: setup, a blank line, the one call under test, a blank line, the expectations.
+- Inside `describe` the order is the order of execution: the declarations (`let server: Server;`), then
+  `beforeAll`, then `beforeEach`, then the `it`, then `afterEach`, then `afterAll`. Read from the top, the file
+  says what happens: given (the `describe` and its hooks), when (the `it`), then (the expectations).
+- Arrange-Act-Assert inside `it`: setup, a blank line, the one call under test, a blank line, the expectations.
+  The Act is one line. A request of http is lazy, so building it is setup and awaiting it is the Act:
+  `const request = http.get<User[]>(url).retry(1);`, a blank line, `const { data } = await request;`. The same for a
+  stream: `const events = http.sse(url).json();`, then the `for await (const event of events)` loop. A bare
+  `await http.get(url)` or `http.send(url)` is already one call and stays one line.
   `expect(actual).toEqual(expected)`, never the other way round.
 - Every test file is self-contained: no shared helpers or test modules. Build real objects (`new Response(...)`,
   `new FormData()`) in the file. Because a file holds one scenario, its setup may live in `beforeEach`: mock

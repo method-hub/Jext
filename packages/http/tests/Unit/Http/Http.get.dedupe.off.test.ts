@@ -12,8 +12,6 @@ describe('Http.get should send every request', () => {
             .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 5)));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when identical requests are in flight without dedupe', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -24,4 +22,6 @@ describe('Http.get should send every request', () => {
 
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -18,11 +18,6 @@ describe('http should send shared settings from extend and decode the answer', (
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a client is extended with a base URL and a token', async () => {
         const api = http.extend({ baseUrl: `${origin}/v2`, headers: { Authorization: 'Bearer t' } });
 
@@ -30,5 +25,10 @@ describe('http should send shared settings from extend and decode the answer', (
 
         expect(received).toEqual({ url: '/v2/orders/7', authorization: 'Bearer t' });
         expect(data).toEqual({ id: 7 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

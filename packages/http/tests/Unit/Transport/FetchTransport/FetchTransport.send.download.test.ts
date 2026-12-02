@@ -7,8 +7,6 @@ describe('FetchTransport.send should report the download progress', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('hello', { headers: { 'Content-Length': '5' } }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the body is read and Content-Length is known', async () => {
         const reports: Progress[] = [];
 
@@ -18,4 +16,6 @@ describe('FetchTransport.send should report the download progress', () => {
         expect(text).toBe('hello');
         expect(reports).toEqual([{ loaded: 5, total: 5, percent: 100 }]);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

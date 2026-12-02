@@ -29,14 +29,13 @@ describe('Http.sse should throw an HttpError after the events received', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the connection drops and reconnect is off', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: string[] = [];
 
         const loop = async (): Promise<void> => {
-            for await (const event of http.sse('https://api.example.com/events')) {
+            const events = http.sse('https://api.example.com/events');
+            for await (const event of events) {
                 received.push(event.data);
             }
         };
@@ -49,4 +48,6 @@ describe('Http.sse should throw an HttpError after the events received', () => {
         });
         expect(received).toEqual(['a']);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

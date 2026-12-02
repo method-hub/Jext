@@ -10,8 +10,6 @@ describe('Delivery.send should take the method from a Request object', () => {
             .mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a POST Request is given without init.method', async () => {
         const request = new Request('https://api.example.com/orders', { method: 'POST' });
 
@@ -19,4 +17,6 @@ describe('Delivery.send should take the method from a Request object', () => {
 
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

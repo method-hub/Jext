@@ -12,8 +12,6 @@ describe('Http.send should return a ValidationError with the issues', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the data does not pass the schema', async () => {
         const http = new Http(new Root<unknown>().add(new JsonParser()));
         const issues = [{ message: 'Expected number', path: ['id'] }];
@@ -25,4 +23,6 @@ describe('Http.send should return a ValidationError with the issues', () => {
         expect(error).toBeInstanceOf(ValidationError);
         expect(error).toMatchObject({ issues, value: { id: '1' }, status: 200, message: 'id: Expected number' });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

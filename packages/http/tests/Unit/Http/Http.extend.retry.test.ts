@@ -13,8 +13,6 @@ describe('Http.extend should apply its retries to every request', () => {
             .mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the first attempt is answered with 503', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ retry: { limit: 1, delay: 0 } });
@@ -24,4 +22,6 @@ describe('Http.extend should apply its retries to every request', () => {
         expect(result).toEqual({ data: 'ok', error: null });
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

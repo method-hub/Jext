@@ -22,14 +22,14 @@ describe('http should return binary data as an ArrayBuffer', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/octet-stream', async () => {
         const { data } = await http.send<ArrayBuffer>(`${origin}/file.bin`);
 
         expect([...new Uint8Array(data ?? new ArrayBuffer(0))]).toEqual([0, 1, 2]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

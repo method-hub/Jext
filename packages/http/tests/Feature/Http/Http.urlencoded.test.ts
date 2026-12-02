@@ -22,14 +22,14 @@ describe('http should return URLSearchParams', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/x-www-form-urlencoded', async () => {
         const { data } = await http.send<URLSearchParams>(`${origin}/encoded`);
 
         expect(data?.get('name')).toBe('Alice');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

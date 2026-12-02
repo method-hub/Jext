@@ -8,8 +8,6 @@ describe('Http.send should return the data and no error', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('hello'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the chain decodes the response', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -17,4 +15,6 @@ describe('Http.send should return the data and no error', () => {
 
         expect(result).toEqual({ data: 'hello', error: null });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

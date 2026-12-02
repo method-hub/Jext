@@ -60,11 +60,6 @@ describe('Delivery.send should send through XMLHttpRequest', () => {
         fetch = vi.spyOn(globalThis, 'fetch');
     });
 
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
-    });
-
     it('when an upload listener is given', async () => {
         FakeXhr.last = null;
 
@@ -72,5 +67,10 @@ describe('Delivery.send should send through XMLHttpRequest', () => {
 
         expect(FakeXhr.last).not.toBeNull();
         expect(fetch).not.toHaveBeenCalled();
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

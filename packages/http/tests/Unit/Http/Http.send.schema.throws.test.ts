@@ -12,8 +12,6 @@ describe('Http.send should return an HttpError with the thrown error as cause', 
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when validate throws', async () => {
         const http = new Http(new Root<unknown>().add(new JsonParser()));
         const cause = new RangeError('Broken schema');
@@ -34,4 +32,6 @@ describe('Http.send should return an HttpError with the thrown error as cause', 
         expect(error?.message).toBe('The schema could not validate the response');
         expect(error?.cause).toBe(cause);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

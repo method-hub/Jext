@@ -10,8 +10,6 @@ describe('Http.get should apply the options object', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when query and headers are passed as options', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -21,4 +19,6 @@ describe('Http.get should apply the options object', () => {
         expect(url).toBe('/api/users?page=2');
         expect(new Headers(init.headers).get('Accept')).toBe('text/plain');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

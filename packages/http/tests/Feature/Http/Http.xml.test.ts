@@ -20,14 +20,14 @@ describe('http should return XML as an object', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/xml', async () => {
         const { data } = await http.send<{ root: { id: number } }>(`${origin}/data.xml`);
 
         expect(data).toEqual({ root: { id: 1 } });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

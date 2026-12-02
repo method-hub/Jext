@@ -10,8 +10,6 @@ describe('Http.post should send the body from the options object', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when body is passed as an option', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -21,4 +19,6 @@ describe('Http.post should send the body from the options object', () => {
         expect(init.body).toBe('{"name":"Alice"}');
         expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

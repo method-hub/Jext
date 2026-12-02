@@ -8,8 +8,6 @@ describe('Http.send should decode the response returned by the afterResponse hoo
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('expired', { status: 401 }));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the hook replaces a 401 with another response', async () => {
         const http = new Http(new Root<string>().add(new TextParser())).extend({
             hooks: {
@@ -21,4 +19,6 @@ describe('Http.send should decode the response returned by the afterResponse hoo
 
         expect(result).toEqual({ data: 'fresh', error: null });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

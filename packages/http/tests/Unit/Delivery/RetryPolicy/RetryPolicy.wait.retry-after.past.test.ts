@@ -6,8 +6,6 @@ describe('RetryPolicy.wait should not wait', () => {
         vi.useFakeTimers({ now: new Date('2026-10-24T12:00:00Z') });
     });
 
-    afterEach(() => vi.useRealTimers());
-
     it.each(['Sat, 24 Oct 2026 11:00:00 GMT', '-5'])('when Retry-After %s is in the past', (header) => {
         const policy = new RetryPolicy(2, 'GET');
 
@@ -15,4 +13,6 @@ describe('RetryPolicy.wait should not wait', () => {
 
         expect(wait).toBe(0);
     });
+
+    afterEach(() => vi.useRealTimers());
 });

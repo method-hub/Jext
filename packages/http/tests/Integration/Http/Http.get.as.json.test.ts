@@ -20,16 +20,17 @@ describe('Http.get should decode JSON chosen with as from a local server', () =>
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users/1`;
     });
 
+    it('when the server sends JSON as text/plain', async () => {
+        const http = new Bootstrap().init();
+        const request = http.get<{ id: number; name: string; tags: string[] }>(url).as('json');
+
+        const { data } = await request;
+
+        expect(data).toEqual({ id: 1, name: 'Alice', tags: ['admin', 'editor'] });
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when the server sends JSON as text/plain', async () => {
-        const http = new Bootstrap().init();
-
-        const { data } = await http.get<{ id: number; name: string; tags: string[] }>(url).as('json');
-
-        expect(data).toEqual({ id: 1, name: 'Alice', tags: ['admin', 'editor'] });
     });
 });

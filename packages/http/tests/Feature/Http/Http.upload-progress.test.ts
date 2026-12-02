@@ -37,20 +37,21 @@ describe('http should report the upload and decode the answer through the chain'
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when onUploadProgress is chained on a POST', async () => {
         const reports: Progress[] = [];
-
-        const { data } = await http
+        const request = http
             .post<{ id: number; name: string }>(`${origin}/users`)
             .body({ name: 'Alice' })
             .onUploadProgress((progress) => reports.push(progress));
 
+        const { data } = await request;
+
         expect(data).toEqual({ id: 9, name: 'Alice' });
         expect(reports[reports.length - 1]).toEqual({ loaded: 16, total: 16, percent: 100 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

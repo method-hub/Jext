@@ -13,8 +13,6 @@ describe('Http.send should decode the error body into error.data', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the error response has a JSON body', async () => {
         const http = new Http(new Root<{ message: string }>().add(new JsonParser<{ message: string }>()));
 
@@ -22,4 +20,6 @@ describe('Http.send should decode the error body into error.data', () => {
 
         expect(error?.data).toEqual({ message: 'User not found' });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -23,15 +23,17 @@ describe('http should decode the answer of the repeated request', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the first answer is 503 and retry is on', async () => {
-        const result = await http.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
+        const request = http.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
+
+        const result = await request;
 
         expect(result).toEqual({ data: [{ id: 1 }], error: null });
         expect(requests).toBe(2);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

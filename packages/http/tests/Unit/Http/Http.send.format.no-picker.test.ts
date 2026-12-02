@@ -8,8 +8,6 @@ describe('Http.send should return an error that explains the missing decoders', 
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"id":1}'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a format is given to an Http built without a Picker', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -19,4 +17,6 @@ describe('Http.send should return an error that explains the missing decoders', 
         expect(error?.cause).toHaveProperty('name', 'TypeError');
         expect(error?.cause).toHaveProperty('message', expect.stringContaining(".as('json')"));
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

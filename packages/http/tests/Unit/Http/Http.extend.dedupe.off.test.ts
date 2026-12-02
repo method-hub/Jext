@@ -12,8 +12,6 @@ describe('Http.extend should let a request leave the dedupe of the client', () =
             .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 5)));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the request calls dedupe(false)', async () => {
         const api = new Http(new Root<string>().add(new TextParser())).extend({ dedupe: true });
 
@@ -24,4 +22,6 @@ describe('Http.extend should let a request leave the dedupe of the client', () =
 
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

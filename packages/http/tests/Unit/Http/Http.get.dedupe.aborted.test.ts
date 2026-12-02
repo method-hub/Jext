@@ -12,8 +12,6 @@ describe('Http.get should end only the aborted request with an HttpError', () =>
             .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 5)));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when one of two shared requests is aborted', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const controller = new AbortController();
@@ -29,4 +27,6 @@ describe('Http.get should end only the aborted request with an HttpError', () =>
         expect(answered).toEqual({ data: 'ok', error: null });
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

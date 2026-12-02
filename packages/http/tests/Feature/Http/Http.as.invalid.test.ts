@@ -20,16 +20,18 @@ describe('http should return an error for a body that is not in the chosen forma
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when json is chosen and the server sends HTML', async () => {
-        const { data, error } = await http.get<{ id: number }>(`${origin}/users/1`).as('json');
+        const request = http.get<{ id: number }>(`${origin}/users/1`).as('json');
+
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error?.message).toBe('The response body could not be decoded');
         expect(error?.cause).toHaveProperty('name', 'SyntaxError');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

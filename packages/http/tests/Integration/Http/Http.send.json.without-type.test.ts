@@ -20,16 +20,16 @@ describe('Http.send should detect JSON from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/json`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends no Content-Type', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<{ id: number; name: string; tags: string[] }>(url);
 
         expect(data).toEqual({ id: 1, name: 'Alice', tags: ['admin', 'editor'] });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

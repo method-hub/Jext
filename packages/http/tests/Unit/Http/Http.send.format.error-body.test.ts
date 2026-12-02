@@ -15,8 +15,6 @@ describe('Http.send should still detect the error body by Content-Type', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers an error status and text is chosen', async () => {
         const decoders = { json: new JsonParser(), text: new TextParser() } as unknown as Record<
             Format,
@@ -36,4 +34,6 @@ describe('Http.send should still detect the error body by Content-Type', () => {
         expect(error?.status).toBe(404);
         expect(error?.data).toEqual({ message: 'Not found' });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

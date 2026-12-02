@@ -41,15 +41,6 @@ describe('Examples.post.file should give every tool the name, size and type of t
         mockApi = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterEach(() => {
-        Object.assign(globalThis, node);
-    });
-
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it.each([
         ['jext', jext, node],
         ['fetch', viaFetch, node],
@@ -64,5 +55,14 @@ describe('Examples.post.file should give every tool the name, size and type of t
         const actual = await run();
 
         expect(actual).toEqual(expected);
+    });
+
+    afterEach(() => {
+        Object.assign(globalThis, node);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

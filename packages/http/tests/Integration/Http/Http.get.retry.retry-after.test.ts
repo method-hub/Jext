@@ -24,22 +24,23 @@ describe('Http.get should wait as long as Retry-After says before the repeat', (
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     beforeEach(() => {
         times = [];
     });
 
     it('when the server answers 429 with Retry-After: 1', async () => {
         const http = new Bootstrap().init();
+        const request = http.get<string>(`${origin}/limited`).retry({ limit: 1, delay: 0 });
 
-        const { data } = await http.get<string>(`${origin}/limited`).retry({ limit: 1, delay: 0 });
+        const { data } = await request;
 
         const [first, second] = times;
         expect(data).toBe('ok');
         expect(second - first).toBeGreaterThanOrEqual(950);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

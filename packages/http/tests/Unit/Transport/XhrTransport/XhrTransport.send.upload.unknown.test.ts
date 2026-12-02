@@ -56,14 +56,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should report only the sent bytes', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when neither the XHR nor the body tells the total', async () => {
@@ -75,5 +71,10 @@ describe('XhrTransport.send should report only the sent bytes', () => {
         });
 
         expect(reports).toEqual([{ loaded: 512 }]);
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

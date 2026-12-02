@@ -23,18 +23,19 @@ describe('http should stream server events through http.sse', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server answers with text/event-stream', async () => {
         const received: ServerEvent[] = [];
+        const events = http.sse(`${origin}/events`);
 
-        for await (const event of http.sse(`${origin}/events`)) {
+        for await (const event of events) {
             received.push(event);
         }
 
         expect(received).toEqual([{ event: 'tick', data: '1', id: '9', retry: 3000 }]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

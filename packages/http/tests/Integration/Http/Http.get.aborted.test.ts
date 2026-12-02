@@ -17,21 +17,22 @@ describe('Http.get should return an HttpError with status 0 from a local server'
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/slow`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the signal aborts a request the server does not answer', async () => {
         const http = new Bootstrap().init();
         const controller = new AbortController();
         setTimeout(() => controller.abort(), 50);
+        const request = http.get<string>(url).signal(controller.signal);
 
-        const { data, error } = await http.get<string>(url).signal(controller.signal);
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(0);
         expect(error?.cause).toHaveProperty('name', 'AbortError');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

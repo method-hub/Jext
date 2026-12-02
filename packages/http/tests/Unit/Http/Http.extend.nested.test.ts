@@ -10,8 +10,6 @@ describe('Http.extend should keep the settings of the client it extends', () => 
         fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a client is extended twice', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const api = http.extend({ baseUrl: 'https://api.example.com', headers: { Authorization: 'Bearer t' } });
@@ -25,4 +23,6 @@ describe('Http.extend should keep the settings of the client it extends', () => 
         expect(headers.get('Authorization')).toBe('Bearer t');
         expect(headers.get('X-Role')).toBe('admin');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -37,14 +37,16 @@ describe('http should return the data validated by the schema', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
+    it('when the JSON matches the schema', async () => {
+        const request = http.get<unknown>(`${origin}/users/1`).schema(User);
+
+        const { data } = await request;
+
+        expect(data).toEqual({ id: 1, name: 'Alice' });
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when the JSON matches the schema', async () => {
-        const { data } = await http.get<unknown>(`${origin}/users/1`).schema(User);
-
-        expect(data).toEqual({ id: 1, name: 'Alice' });
     });
 });

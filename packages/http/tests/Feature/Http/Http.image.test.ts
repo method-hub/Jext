@@ -20,15 +20,15 @@ describe('http should return an image as a Blob', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is image/png', async () => {
         const { data } = await http.send<Blob>(`${origin}/logo.png`);
 
         expect(data).toBeInstanceOf(Blob);
         expect(data?.type).toBe('image/png');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

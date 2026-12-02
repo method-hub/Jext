@@ -20,14 +20,14 @@ describe('http should return null data', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a DELETE request gets 204 No Content', async () => {
         const result = await http.delete<null>(`${origin}/users/7`);
 
         expect(result).toEqual({ data: null, error: null });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

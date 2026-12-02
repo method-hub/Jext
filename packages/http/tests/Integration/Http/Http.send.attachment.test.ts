@@ -25,11 +25,6 @@ describe('Http.send should return a Blob from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/download`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Disposition is attachment', async () => {
         const http = new Bootstrap().init();
 
@@ -37,5 +32,10 @@ describe('Http.send should return a Blob from a local server', () => {
 
         expect(data).toBeInstanceOf(Blob);
         expect(await data?.text()).toBe(body.toString());
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

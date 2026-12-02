@@ -52,14 +52,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should open the XHR with the method, URL, headers and body', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when a POST with a JSON body is sent', async () => {
@@ -72,5 +68,10 @@ describe('XhrTransport.send should open the XHR with the method, URL, headers an
         expect(FakeXhr.last?.body).toBe('{"a":1}');
         expect(FakeXhr.last?.responseType).toBe('arraybuffer');
         expect(FakeXhr.last?.withCredentials).toBe(false);
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

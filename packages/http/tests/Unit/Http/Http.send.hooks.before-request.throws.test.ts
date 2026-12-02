@@ -10,8 +10,6 @@ describe('Http.send should return the HttpError of the hook without sending', ()
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the beforeRequest hook rejects', async () => {
         const cause = new Error('no token');
         const http = new Http(new Root<string>().add(new TextParser())).extend({
@@ -24,4 +22,6 @@ describe('Http.send should return the HttpError of the hook without sending', ()
         expect(error).toMatchObject({ message: 'A beforeRequest hook failed', status: 0, cause });
         expect(fetch).not.toHaveBeenCalled();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

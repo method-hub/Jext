@@ -22,14 +22,14 @@ describe('http should return FormData', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is multipart/form-data', async () => {
         const { data } = await http.send<FormData>(`${origin}/multipart`);
 
         expect(data?.get('name')).toBe('Alice');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -22,11 +22,6 @@ describe('http should return TSV as rows', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/tab-separated-values', async () => {
         const { data } = await http.send<string[][]>(`${origin}/data.tsv`);
 
@@ -34,5 +29,10 @@ describe('http should return TSV as rows', () => {
             ['id', 'name'],
             ['1', 'Alice'],
         ]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

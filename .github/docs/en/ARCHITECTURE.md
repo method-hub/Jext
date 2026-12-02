@@ -180,6 +180,43 @@ Every test type uses the same layout: a folder per subject and a file per scenar
 `tests/<Type>/<Subject>/<Subject>.<method>.<case>.test.ts`. Each file holds one `describe` and one `it`, so its
 setup can sit in `beforeEach` (a `fetch` mock) or `beforeAll` (a local server) without hiding anything.
 
+A file reads in the order it runs: the `describe` with the subject and the expected result, the declarations, then
+`beforeAll`, `beforeEach`, the `it` with the condition, `afterEach`, `afterAll`. Inside the `it`: setup, a blank
+line, one line that acts, a blank line, the expectations. A request of http is lazy, so it is built in the setup and
+awaited in the act:
+
+```ts
+describe('http should decode the answer of the repeated request', () => {
+    let server: Server;
+    let origin: string;
+    let requests = 0;
+
+    beforeAll(async () => {
+        server = createServer((_request, response) => {
+            requests += 1;
+            const status = requests === 1 ? 503 : 200;
+            response.writeHead(status, { 'Content-Type': 'application/json' }).end(status === 200 ? '[{"id":1}]' : '{}');
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    it('when the first answer is 503 and retry is on', async () => {
+        const request = http.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
+
+        const result = await request;
+
+        expect(result).toEqual({ data: [{ id: 1 }], error: null });
+        expect(requests).toBe(2);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    });
+});
+```
+
 ```text
 packages/http/tests/
 ├── Unit/Parsers/JsonParser/

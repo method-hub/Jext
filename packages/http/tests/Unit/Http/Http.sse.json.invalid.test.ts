@@ -10,14 +10,13 @@ describe('Http.sse should throw an HttpError after the events that parsed', () =
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when data of an event is not JSON', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: unknown[] = [];
 
         const loop = async (): Promise<void> => {
-            for await (const event of http.sse('https://api.example.com/chat').json().reconnect()) {
+            const events = http.sse('https://api.example.com/chat').json().reconnect();
+            for await (const event of events) {
                 received.push(event.data);
             }
         };
@@ -29,4 +28,6 @@ describe('Http.sse should throw an HttpError after the events that parsed', () =
         });
         expect(received).toEqual([{ n: 1 }]);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

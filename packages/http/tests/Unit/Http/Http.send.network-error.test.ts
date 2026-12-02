@@ -9,8 +9,6 @@ describe('Http.send should return an HttpError with status 0', () => {
         vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when fetch fails because of the network', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -20,4 +18,6 @@ describe('Http.send should return an HttpError with status 0', () => {
         expect(error?.status).toBe(0);
         expect(error?.cause).toHaveProperty('name', 'TypeError');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

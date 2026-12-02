@@ -25,15 +25,15 @@ describe('http should decode the error body into error.data', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server answers 500 with an HTML page', async () => {
         const { error } = await http.send<unknown, Document>(`${origin}/users`);
 
         expect(error?.status).toBe(500);
         expect(error?.data?.querySelector('h1')?.textContent).toBe('Internal Server Error');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

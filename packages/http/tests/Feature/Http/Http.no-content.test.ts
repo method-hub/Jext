@@ -20,14 +20,14 @@ describe('http should return null', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the status is 204 even though Content-Type says JSON', async () => {
         const { data } = await http.send<null>(`${origin}/items/1`, { method: 'DELETE' });
 
         expect(data).toBeNull();
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

@@ -11,8 +11,6 @@ describe('Http.send should return an HttpError with the decoding error as cause'
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a 2xx body cannot be decoded', async () => {
         const http = new Http(new Root<{ id: number }>().add(new JsonParser<{ id: number }>()));
 
@@ -24,4 +22,6 @@ describe('Http.send should return an HttpError with the decoding error as cause'
         expect(error?.data).toBeNull();
         expect(error?.cause).toHaveProperty('name', 'SyntaxError');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

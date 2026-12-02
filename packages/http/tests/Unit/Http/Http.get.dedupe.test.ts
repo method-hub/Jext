@@ -12,8 +12,6 @@ describe('Http.get should send one request and give both callers the data', () =
             .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 5)));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when two identical requests with dedupe are in flight at once', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
 
@@ -28,4 +26,6 @@ describe('Http.get should send one request and give both callers the data', () =
         ]);
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

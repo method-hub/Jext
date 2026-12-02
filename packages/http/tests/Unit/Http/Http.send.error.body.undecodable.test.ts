@@ -11,8 +11,6 @@ describe('Http.send should return the HttpError with null data', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the error body cannot be decoded', async () => {
         const http = new Http(new Root<unknown>().add(new JsonParser<unknown>()));
 
@@ -22,4 +20,6 @@ describe('Http.send should return the HttpError with null data', () => {
         expect(error?.status).toBe(502);
         expect(error?.data).toBeNull();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

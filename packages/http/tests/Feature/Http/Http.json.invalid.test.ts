@@ -21,16 +21,16 @@ describe('http should return an HttpError', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/json and the body is not JSON', async () => {
         const { data, error } = await http.send<{ id: number }>(`${origin}/data`);
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(200);
         expect(error?.cause).toHaveProperty('name', 'SyntaxError');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

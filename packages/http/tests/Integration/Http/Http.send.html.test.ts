@@ -22,11 +22,6 @@ describe('Http.send should return a Document from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/page`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is text/html', async () => {
         const http = new Bootstrap().init();
 
@@ -34,5 +29,10 @@ describe('Http.send should return a Document from a local server', () => {
 
         expect(data?.querySelector('h1')?.textContent).toBe('Hello');
         expect(data?.querySelectorAll('li')).toHaveLength(2);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

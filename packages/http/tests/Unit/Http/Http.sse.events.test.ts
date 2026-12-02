@@ -15,13 +15,12 @@ describe('Http.sse should yield the events of the stream', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server sends two events and ends the stream', async () => {
         const http = new Http(new Root<string>().add(new TextParser()));
         const received: ServerEvent[] = [];
+        const events = http.sse('https://api.example.com/events');
 
-        for await (const event of http.sse('https://api.example.com/events')) {
+        for await (const event of events) {
             received.push(event);
         }
 
@@ -31,4 +30,6 @@ describe('Http.sse should yield the events of the stream', () => {
         ]);
         expect(fetch).toHaveBeenCalledTimes(1);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

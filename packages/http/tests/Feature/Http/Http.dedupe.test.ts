@@ -18,11 +18,6 @@ describe('http should give each shared request its own copy of the body', () => 
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when one caller decodes as text and another validates with a schema', async () => {
         const client = http.extend({ dedupe: true });
         const User: StandardSchema<unknown, { id: number }> = {
@@ -37,5 +32,10 @@ describe('http should give each shared request its own copy of the body', () => 
         expect(text).toEqual({ data: '{"id":1}', error: null });
         expect(user).toEqual({ data: { id: 1 }, error: null });
         expect(requests).toBe(1);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

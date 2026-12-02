@@ -59,14 +59,10 @@ class FakeXhr {
 
 describe('Delivery.send should report the upload of every attempt from the start', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when a PUT through XHR is repeated after a 503', async () => {
@@ -82,5 +78,10 @@ describe('Delivery.send should report the upload of every attempt from the start
             { loaded: 1, total: 1, percent: 100 },
             { loaded: 1, total: 1, percent: 100 },
         ]);
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

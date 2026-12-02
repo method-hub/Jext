@@ -18,15 +18,17 @@ describe('http should build the query and decode the answer', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when query parameters are chained', async () => {
-        const { data } = await http.get<Array<{ id: number }>>(`${origin}/users`).query({ tags: ['a', 'b'], page: 2 });
+        const request = http.get<Array<{ id: number }>>(`${origin}/users`).query({ tags: ['a', 'b'], page: 2 });
+
+        const { data } = await request;
 
         expect(path).toBe('/users?tags=a&tags=b&page=2');
         expect(data).toEqual([{ id: 1 }]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

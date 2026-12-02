@@ -23,18 +23,18 @@ describe('http should return the decoded error body', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when a PATCH request is rejected with 422', async () => {
-        const { data, error } = await http
-            .patch<{ id: number }, { field: string }>(`${origin}/users/7`)
-            .body({ email: 'x' });
+        const request = http.patch<{ id: number }, { field: string }>(`${origin}/users/7`).body({ email: 'x' });
+
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error?.status).toBe(422);
         expect(error?.data).toEqual({ field: 'email' });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

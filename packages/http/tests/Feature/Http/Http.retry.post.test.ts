@@ -20,19 +20,21 @@ describe('http should return the 503 of a POST without repeating it', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when retry is on for a POST', async () => {
-        const { error } = await http
+        const request = http
             .post<unknown, { message: string }>(`${origin}/orders`)
             .body({ sum: 100 })
             .retry({ limit: 2, delay: 0 });
 
+        const { error } = await request;
+
         expect(error?.status).toBe(503);
         expect(error?.data).toEqual({ message: 'busy' });
         expect(requests).toBe(1);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

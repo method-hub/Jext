@@ -15,16 +15,18 @@ describe('http should return a timeout error', () => {
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server does not answer within the timeout', async () => {
-        const { data, error } = await http.get<unknown>(`${origin}/slow`).timeout(50);
+        const request = http.get<unknown>(`${origin}/slow`).timeout(50);
+
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error?.status).toBe(0);
         expect(error?.message).toBe('The request timed out after 50 ms');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

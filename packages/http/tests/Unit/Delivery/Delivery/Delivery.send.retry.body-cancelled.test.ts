@@ -9,11 +9,11 @@ describe('Delivery.send should release the body of a response it repeats', () =>
         vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(failed).mockResolvedValueOnce(new Response('ok'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a 503 response is retried', async () => {
         await Delivery.send('https://api.example.com/users', {}, { retry: { limit: 1, delay: 0 } });
 
         expect(failed.bodyUsed).toBe(true);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

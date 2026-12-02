@@ -20,16 +20,16 @@ describe('Http.send should return SVG parsed as XML from a local server', () => 
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/icon.svg`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is image/svg+xml', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<{ svg: unknown }>(url);
 
         expect(data).toHaveProperty('svg');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

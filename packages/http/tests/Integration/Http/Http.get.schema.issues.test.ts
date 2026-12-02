@@ -33,19 +33,20 @@ describe('Http.get should return a ValidationError for data from a local server'
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users/1`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the decoded JSON does not match the schema', async () => {
         const http = new Bootstrap().init();
+        const request = http.get<unknown>(url).as('json').schema(Admin);
 
-        const { data, error } = await http.get<unknown>(url).as('json').schema(Admin);
+        const { data, error } = await request;
 
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(ValidationError);
         expect(error?.message).toBe('role: Expected "admin"');
         expect(error?.status).toBe(200);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

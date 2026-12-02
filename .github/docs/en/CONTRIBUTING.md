@@ -9,15 +9,18 @@ This document is our guide to making the contribution process simple and effecti
 
 ## 🏁 Principles
 
-Every Jext package exists to **beat the best-known libraries of its kind on developer experience and on speed**.
-So the code has to be both fast and elegant, and a change is judged by both:
+Every Jext package exists to **beat the best-known libraries of its kind on speed, on size and on developer
+experience**. So the code has to be fast, small and elegant at once, and a change is judged by all three:
 
 - **Speed is measured, not assumed.** A new or changed hot method gets a performance test against the competitors
   (`packages/<pkg>/tests/Performance`; for collection these are lodash, es-toolkit, remeda and ramda). It must be no
   slower than before and no slower than them.
+- **Size is checked on every pull request.** Size tests (`packages/<pkg>/tests/Size`, `npm run tests:size`) bundle
+  the package and its competitors for the browser, minified and gzipped, and CI fails when the package is not smaller
+  ([ADR 0016](../adr/en/0016-size-tests.md)). A feature that not every app needs becomes a plugin, not core code.
 - **DX is shown, not claimed.** The same task should take less code and read more clearly than with the
   alternatives. For http the lessons put jext next to fetch, XMLHttpRequest, axios, ky and ofetch.
-- **Neither is traded away silently.** Elegance that costs speed, or speed that costs a clear API, is a decision:
+- **Nothing is traded away silently.** Elegance that costs speed or size, or speed that costs a clear API, is a decision:
   it gets an ADR with the numbers.
 
 ## 🤝 Code of Conduct

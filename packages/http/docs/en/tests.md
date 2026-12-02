@@ -8,6 +8,7 @@
 | Feature | `tests/Feature/Http/Http.<case>.test.ts` | `http` end to end against a `node:http` server started by the file, without mocks ([ADR 0014](../../../../.github/docs/adr/en/0014-feature-tests-without-mocks.md)) |
 | Feature | `tests/Feature/Examples/Examples.<subject>.<case>.test.ts` | each lesson in `examples/`: its six variants against the lesson server return the same value |
 | Integration | `tests/Integration/Http/Http.<method>.<case>.test.ts` | real requests to a `node:http` server started by the file in `beforeAll` ([ADR 0003](../../adr/en/0003-local-test-server.md)); fixtures stay in `tests/Integration/__fixtures__` |
+| Size | `tests/Size/Http/Http.core.size.test.ts` | the core (`http` without `fast-xml-parser`), bundled with esbuild for the browser, minified and gzipped, is smaller than ky and axios; it logs ofetch and the size with `fast-xml-parser` too ([ADR 0016](../../../../.github/docs/adr/en/0016-size-tests.md), [HTTP-NFR-01](../../spec/en/quality/HTTP-NFR-01.md)) |
 
 Every file is one scenario. Negative cases sit next to the positive ones: a parser rejects a foreign type,
 `wrap` rejects a broken body (invalid JSON or NDJSON, a multipart boundary mismatch), an SSE stream fails in the
@@ -16,4 +17,5 @@ than `Content-Length` or is not listening, the body is not in the format chosen 
 pass the schema or the schema throws, XHR fails or is aborted, a stream body is given to XHR, an attempt times out, retries run out, the caller aborts during the wait
 before a repeat, `http.sse()` gets an error status, a response that is not an event stream or data that is not
 JSON, a stream drops without reconnects or runs out of them, a hook throws, a caller of a shared request aborts.
-`EventStream` tests use a stub `Streamer`. `npm run tests:http` runs them all from the root.
+`EventStream` tests use a stub `Streamer`. `npm run tests:http` runs them all from the root;
+`npm run tests:size:http` runs the size test and prints every size it measured.

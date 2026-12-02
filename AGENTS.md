@@ -20,16 +20,21 @@ Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `
 
 ## Goal
 
-Every package exists to beat the best-known libraries of its kind on developer experience and on speed. Write code
-that is fast and elegant at once, and prove both:
+Every package exists to beat the best-known libraries of its kind on speed, on size and on developer experience.
+Speed and size are measured by tests; developer experience is a principle. Write code that is fast, small and elegant
+at once, and prove it:
 
-- A new or changed hot method gets a performance test against the competitors in `packages/<pkg>/tests/Performance`
-  (collection: lodash, es-toolkit, remeda, ramda). It must be no slower than before and no slower than them; put the
-  numbers in the pull request.
-- The API must take less code and read more clearly than the alternatives for the same task. For http the lessons in
-  `examples/` show it next to fetch, XMLHttpRequest, axios, ky and ofetch; a new behaviour worth showing gets a lesson.
-- Do not trade one for the other silently: elegance that costs speed, or speed that costs a clear API, is a decision
-  and gets an ADR with the numbers.
+- **Speed** (Performance tests): a new or changed hot method gets a performance test against the competitors in
+  `packages/<pkg>/tests/Performance` (collection: lodash, es-toolkit, remeda, ramda; http: ky, ofetch, axios, fetch).
+  It must be no slower than before and no slower than them; put the numbers in the pull request.
+- **Size** (Size tests, ADR 0016): the package, bundled for the browser, minified and gzipped, must be smaller than
+  its competitors (http: ky, axios, ofetch). `packages/<pkg>/tests/Size` checks it and fails CI; put the numbers in
+  the pull request. A feature not every app needs goes into a plugin in a subpath export, not into the core.
+- **Developer experience** (a principle, not measured): the API must take less code and read more clearly than the
+  alternatives for the same task. For http the lessons in `examples/` show it next to fetch, XMLHttpRequest, axios,
+  ky and ofetch; a new behaviour worth showing gets a lesson.
+- Do not trade one for another silently: elegance that costs speed or size, or speed that costs a clear API, is a
+  decision and gets an ADR with the numbers.
 
 Human-facing docs are bilingual: `.github/docs/en/` and `.github/docs/ru/`. Start with
 `.github/docs/en/ARCHITECTURE.md` for how the monorepo, aliases, tests and builds fit together.
@@ -64,7 +69,8 @@ Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 
 | `npm run tests:feature`     | Feature tests from `tests/Feature` and `packages/*/tests/Feature`           |
 | `npm run tests:browser`     | Builds the packages, then Vitest in Chromium, Firefox, WebKit (`-- --project chromium` for one) |
 | `npm run tests:performance` | Timing tests from `packages/*/tests/Performance` (not part of `tests`)      |
-| `npm run tests`             | unit + integration + feature + browser in parallel                          |
+| `npm run tests:size`        | Size tests from `packages/*/tests/Size`: package vs competitors, min + gzip (`tests:size:http` for one) |
+| `npm run tests`             | unit + integration + feature + size + browser in parallel                   |
 | `npm run tests:guardian`    | unit + integration + feature (what the pre-push hook runs)                  |
 | `npm test -w @metapraxis/jext-<pkg>`   | One package's unit + integration + feature tests                            |
 | `npm run tests:http`        | The same for http from the root (`tests:collection` for collection)         |
@@ -95,6 +101,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Feature tests, system level           | `tests/Feature`: packages together (http response → collection)    |
 | Browser tests (Vitest + Playwright)   | `tests/Browser` and `packages/<pkg>/tests/Browser`                 |
 | Performance tests                     | `packages/<pkg>/tests/Performance/*.perf.test.ts`                  |
+| Size tests                            | `packages/<pkg>/tests/Size/<Subject>/*.size.test.ts`               |
 | Shared test environment               | `tests/support` (jsdom with fetch, the browser test server; no test helpers) |
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
 | Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/`: `README.md` (overview, list of chapters) + one file per chapter; collection still has one `ARCHITECTURE.md` |
@@ -155,14 +162,15 @@ area you change); `docs/en/README.md` and the chapter you change (how it is buil
 
 ## Tests
 
-Types (ADR 0005, ADR 0014): **unit** checks one function or class with everything else stubbed. **Integration**
+Types (ADR 0005, ADR 0014, ADR 0016): **unit** checks one function or class with everything else stubbed. **Integration**
 checks a module against something outside the code: for http, real requests to a local `node:http` server started in
 the test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** runs a whole slice through the
 public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.mock` or fake globals): for http,
 `http` against a local `node:http` server started in the file (the lessons through `useApi()` of `examples/api`); in
 the root, several packages together. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
-**Performance** measures and logs timings and never gates CI.
+**Performance** measures and logs timings and never gates CI. **Size** (ADR 0016) bundles the package and each
+competitor with esbuild for the browser (minified, gzip level 9) and fails, CI included, when the package is not smaller.
 
 - **Every change comes with tests in the same commit.** New behaviour gets new test files. An existing test is
   rewritten only when the API it covers changes or is modified; otherwise it stays as it is and new tests go next
@@ -179,7 +187,7 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
   part of its name. `Http.send.connection-dropped` is right: one case named with two words. A lesson test is named
   after its folder without the number: `examples/20.error.not-found` → `Examples.error.not-found.test.ts`, one
   `it.each` over the six variants. Vitest only picks up names that end with `.test.ts`; performance
-  tests end with `.perf.test.ts`.
+  tests end with `.perf.test.ts`, size tests with `.size.test.ts`.
 - Names read as a sentence: `describe('<Subject>.<method> should <result>')` and `it('when <condition>')`, so the
   report says "JsonParser.parse should accept the response › when Content-Type is application/json". The expected
   result goes into `describe`, the condition into `it`.
@@ -334,7 +342,8 @@ How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.gith
 ## Definition of done
 
 1. `npm run prettier` and `npm run lint` show no new problems in the files you touched (JSDoc included).
-2. `npm run tests:guardian` passes; new behaviour has new tests, and old tests changed only where their API changed.
+2. `npm run tests:guardian` and `npm run tests:size` pass; new behaviour has new tests, and old tests changed only
+   where their API changed.
 3. `ARCHITECTURE.md` and diagrams are updated, a user-visible change has a changeset, human docs in both `en/` and
    `ru/`; an ADR exists if the change is a decision (see above), in `adr/en/` and `adr/ru/`, with its `Owner` and
    `Agent`. The package specification (`spec/en/`, `spec/ru/`) lists new behaviour and links its tests.

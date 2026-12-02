@@ -126,6 +126,28 @@ jobs:
         env:
           SKIP: ${{ needs.changes.outputs.skip }}
 
+  # Bundles each package and its competitors for the browser (esbuild, minified, gzip) and fails when the package is
+  # bigger: unlike timings, sizes are exact on any runner (ADR 0016)
+  size:
+    name: size
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
+      - name: Size tests
+        run: |
+          args=()
+          for name in $SKIP; do args+=(--exclude "packages/$name/**"); done
+          npm run tests:size -- --passWithNoTests "${args[@]}"
+        env:
+          SKIP: ${{ needs.changes.outputs.skip }}
+
   build:
     name: build
     needs: changes
@@ -144,7 +166,7 @@ jobs:
   # The one required check: green when every check that ran passed, skipped ones included
   ci:
     name: ci
-    needs: [changes, lint, typecheck, tests, browser, build]
+    needs: [changes, lint, typecheck, tests, size, browser, build]
     if: always()
     runs-on: ubuntu-latest
     steps:

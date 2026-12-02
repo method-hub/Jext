@@ -105,6 +105,13 @@ const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [
 await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 ```
 
+## Size
+
+The core is 3.93 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (21.71); with every plugin it is
+7.23 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+
+## Read more
+
 - How it works, the plugins and what each content type returns: [docs/en/](docs/en/README.md)
   ([по-русски](docs/ru/README.md))
 - Lessons, each next to fetch, XMLHttpRequest, axios, ky and ofetch: [examples/](examples/README.md)

@@ -11,6 +11,37 @@ line (`404 Not Found`), and an error without a response (the network, a timeout)
 error in `error` and the tab throws it (in the stream lessons its `for await` throws `HttpError` itself); fetch and XMLHttpRequest check the status; axios, ky and ofetch catch their
 own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Errors group look at each failure closer.
 
+## Size
+
+Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-02: each package bundled for the browser with
+esbuild, minified and gzipped (level 9). CI fails when the core is not smaller than ofetch, ky and axios, or the core
+with every plugin is not smaller than ky and axios.
+
+| Package | min + gzip, KB |
+| --- | --- |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.93** |
+| ofetch | 3.95 |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **7.23** |
+| ky | 10.69 |
+| axios | 21.71 |
+
+What each plugin adds to the core:
+
+| Plugin | + KB |
+| --- | --- |
+| `sse` | 1.32 |
+| `progress` | 0.91 |
+| `dedupe` | 0.34 |
+| `csv` | 0.29 |
+| `binary` | 0.17 |
+| `xml` | 0.14, plus `fast-xml-parser` |
+| `ndjson` | 0.13 |
+| `form` | 0.09 |
+| `html` | 0.08 |
+
+`fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
+bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.
+
 ## Basics
 
 - [Get a list of users](01.get.json/en.md)

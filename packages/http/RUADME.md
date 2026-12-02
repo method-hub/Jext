@@ -105,6 +105,13 @@ const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [
 await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, два результата
 ```
 
+## Размер
+
+Ядро весит 3,93 КБ min + gzip, меньше ofetch (3,95), ky (10,69) и axios (21,71); со всеми плагинами 7,23 КБ.
+Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
+
+## Подробнее
+
 - Как это работает, плагины и что возвращает каждый тип содержимого: [docs/ru/](docs/ru/README.md)
   ([in English](docs/en/README.md))
 - Уроки, каждый рядом с fetch, XMLHttpRequest, axios, ky и ofetch: [examples/](examples/RUADME.md)

@@ -157,9 +157,10 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      * @returns The new request.
      */
     private with<U = T>(options: BodyRequestOptions): FluentRequest<U, E> {
-        const { method, url } = this.target;
-
-        return new FluentRequest<U, E>(this.sender, { method, url, options: { ...this.target.options, ...options } });
+        return new FluentRequest<U, E>(this.sender, {
+            ...this.target,
+            options: { ...this.target.options, ...options },
+        });
     }
 
     /**

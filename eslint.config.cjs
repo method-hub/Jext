@@ -9,7 +9,7 @@ const jsdoc = require('eslint-plugin-jsdoc');
  */
 module.exports = [
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/*config*', '**/*.md', 'tests/**', 'skills/**', 'packages/*/examples/*.mjs'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/*config*', '**/*.md', 'tests/**', 'skills/**'],
   },
   js.configs.recommended,
   ...tsPlugin.configs['flat/strict'],
@@ -186,6 +186,18 @@ module.exports = [
     files: ['packages/*/tests/**/*.ts'],
     rules: {
       'max-lines-per-function': 'off',
+    },
+  },
+  // packages/ holds TypeScript only: any JavaScript file there is an error (configs outside packages/ may stay JS)
+  {
+    files: ['packages/**/*.{js,mjs,cjs,jsx}'],
+    ...tsPlugin.configs['flat/disable-type-checked'],
+    rules: {
+      ...tsPlugin.configs['flat/disable-type-checked'].rules,
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Program', message: 'packages/ holds TypeScript only: rename this file to .ts' },
+      ],
     },
   },
 ];

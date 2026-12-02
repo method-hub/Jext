@@ -2091,10 +2091,10 @@ site cannot quietly go wrong ([ADR 0011](../../adr/0011-lessons-compare-tools.md
 ```text
 examples/
 ├── README.md, RUADME.md      # the list of lessons by group, in English and Russian; the site builds its menu from them
-├── package.json              # { "type": "module" }, so Node runs serve.mjs and server.ts as ES modules
+├── package.json              # { "type": "module" }, so Node runs serve.ts and server.ts as ES modules
 ├── api.ts                    # API = 'http://localhost:4000', the address every variant builds its URLs from
 ├── server.ts                 # createLessonServer(fixtures): the node:http server of the lessons
-├── serve.mjs                 # npm run examples:serve -w @metapraxis/jext-http: starts that server on port 4000
+├── serve.ts                  # npm run examples:serve -w @metapraxis/jext-http: starts that server on port 4000
 ├── __fixtures__/             # users.json, robots.txt, about.html, broken.json, report.csv, books.xml, events.ndjson,
 │                             # logo.png, settings.json
 └── NN.<subject>.<case>/      # one lesson

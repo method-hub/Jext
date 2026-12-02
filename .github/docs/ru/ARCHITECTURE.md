@@ -80,6 +80,15 @@ packages/<pkg>/
 Если алиаса нет в одном из них, ломается именно этот шаг: типы сходятся, а тесты падают, или тесты проходят, а
 сборка падает.
 
+Пути в `compilerOptions.paths` начинаются с `./` и отсчитываются от корневого `tsconfig.json`. `baseUrl` нет:
+TypeScript 6 объявил его устаревшим, а TypeScript 7 его убирает.
+
+Ещё корневой `tsconfig.json` задаёт `"types": ["node"]`, потому что TypeScript 6 больше не подключает все пакеты
+`@types/*` сам: без этого у `node:http`, `Buffer` и `__dirname` в тестах и уроках нет типов, и правила ESLint,
+которые смотрят на типы, ругаются на каждое их использование. `allowJs` выключен: в `packages/` только TypeScript, и
+ESLint сообщает об ошибке на любой файл `.js`, `.mjs` или `.cjs` там. Конфиги и скрипты вне `packages/` могут
+оставаться на JavaScript.
+
 Ещё два соответствия не являются алиасами исходников: `@metapraxis/jext-http` → `packages/http/index.ts` и
 `@metapraxis/jext-collection` → `packages/collection/index.ts`. Они ведут имя пакета к его входному файлу, поэтому код, который
 импортирует пакет по имени, как его пользователи, работает без сборки: уроки в `packages/http/examples` и агрегатор
@@ -142,7 +151,9 @@ Vitest сам компилирует TypeScript и ES-модули (ky, ofetch) 
 
 Окружение с именем `jsdom-with-fetch` Vitest ищет как модуль `vitest-environment-jsdom-with-fetch`, а алиас с этим
 именем в `vitest.config.ts` ведёт его к `tests/support/jsdom-with-fetch.ts`. Окружение запускает jsdom и возвращает
-поверх него Fetch API из Node: в jsdom его нет, а http нужно и то и другое. Собственные `FormData`, `Blob` и
+поверх него Fetch API из Node: в jsdom его нет, а http нужно и то и другое. `File` тоже берётся из Node: `FormData`
+из Node превращает поле с файлом в `File` через глобальный класс, а с `File` из jsdom fetch отправляет тело короче,
+чем его `Content-Length` (Node 24 такое отклоняет). Собственные `FormData`, `Blob` и
 `URLSearchParams` jsdom оно сохраняет в `jsdomBodies`, потому что `XMLHttpRequest` из jsdom принимает только их; ими
 пользуются уроки http с формами. jsdom включается явно, потому что он дорогой: весь прогон в jsdom шёл около четырёх
 минут, а в Node с jsdom только для 51 файла, которым он нужен, — около 80 секунд.
@@ -236,6 +247,8 @@ flowchart LR
 - `lint-staged` проверяет только застейдженные файлы `packages/**/*.ts`.
 - `commitlint` требует Conventional Commits со списками типов и скоупов из `commitlint.config.cjs`.
 - `tests:guardian` — это unit + integration + feature: достаточно быстро для каждого push.
+- Хуки работают только локально: каждый workflow задаёт `HUSKY: '0'`, поэтому `git push` внутри CI (релизная ветка
+  changesets) не запускает тесты второй раз.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, тесты, `pack:dry`) и `docs.yml` (сборка сайта)
   запускаются на push и pull request в `develop` и `main`. В `develop` `release.yml` открывает релизный pull request;
   в `main` он публикует в npm, а `docs.yml` выкладывает сайт на Pages. Ветки: работа идёт в `develop`, релизы в

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { all as httpAll } from '@metapraxis/jext-http/all';
+import { binary as httpBinary } from '@metapraxis/jext-http/binary';
+import { csv as httpCsv } from '@metapraxis/jext-http/csv';
+import { dedupe as httpDedupe } from '@metapraxis/jext-http/dedupe';
+import { form as httpForm } from '@metapraxis/jext-http/form';
+import { html as httpHtml } from '@metapraxis/jext-http/html';
+import { ndjson as httpNdjson } from '@metapraxis/jext-http/ndjson';
+import { progress as httpProgress } from '@metapraxis/jext-http/progress';
+import { sse as httpSse } from '@metapraxis/jext-http/sse';
+import { xml as httpXml } from '@metapraxis/jext-http/xml';
+import { all } from '../../../packages/jext/plugins/all';
+import { binary } from '../../../packages/jext/plugins/binary';
+import { csv } from '../../../packages/jext/plugins/csv';
+import { dedupe } from '../../../packages/jext/plugins/dedupe';
+import { form } from '../../../packages/jext/plugins/form';
+import { html } from '../../../packages/jext/plugins/html';
+import { ndjson } from '../../../packages/jext/plugins/ndjson';
+import { progress } from '../../../packages/jext/plugins/progress';
+import { sse } from '../../../packages/jext/plugins/sse';
+import { xml } from '../../../packages/jext/plugins/xml';
+
+describe('Jext.plugins should be the same objects as the plugins of http', () => {
+    it.each([
+        ['sse', sse, httpSse],
+        ['progress', progress, httpProgress],
+        ['dedupe', dedupe, httpDedupe],
+        ['xml', xml, httpXml],
+        ['csv', csv, httpCsv],
+        ['ndjson', ndjson, httpNdjson],
+        ['html', html, httpHtml],
+        ['form', form, httpForm],
+        ['binary', binary, httpBinary],
+        ['all', all, httpAll],
+    ])('when @metapraxis/jext/%s is imported', (_name, plugin: unknown, original: unknown) => {
+        const same = Object.is(plugin, original);
+
+        expect(same).toBe(true);
+    });
+});

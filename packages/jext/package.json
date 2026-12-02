@@ -35,6 +35,56 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
     },
+    "./sse": {
+      "types": "./dist/types/plugins/sse.d.ts",
+      "import": "./dist/plugins/sse.mjs",
+      "require": "./dist/plugins/sse.cjs"
+    },
+    "./progress": {
+      "types": "./dist/types/plugins/progress.d.ts",
+      "import": "./dist/plugins/progress.mjs",
+      "require": "./dist/plugins/progress.cjs"
+    },
+    "./dedupe": {
+      "types": "./dist/types/plugins/dedupe.d.ts",
+      "import": "./dist/plugins/dedupe.mjs",
+      "require": "./dist/plugins/dedupe.cjs"
+    },
+    "./xml": {
+      "types": "./dist/types/plugins/xml.d.ts",
+      "import": "./dist/plugins/xml.mjs",
+      "require": "./dist/plugins/xml.cjs"
+    },
+    "./csv": {
+      "types": "./dist/types/plugins/csv.d.ts",
+      "import": "./dist/plugins/csv.mjs",
+      "require": "./dist/plugins/csv.cjs"
+    },
+    "./ndjson": {
+      "types": "./dist/types/plugins/ndjson.d.ts",
+      "import": "./dist/plugins/ndjson.mjs",
+      "require": "./dist/plugins/ndjson.cjs"
+    },
+    "./html": {
+      "types": "./dist/types/plugins/html.d.ts",
+      "import": "./dist/plugins/html.mjs",
+      "require": "./dist/plugins/html.cjs"
+    },
+    "./form": {
+      "types": "./dist/types/plugins/form.d.ts",
+      "import": "./dist/plugins/form.mjs",
+      "require": "./dist/plugins/form.cjs"
+    },
+    "./binary": {
+      "types": "./dist/types/plugins/binary.d.ts",
+      "import": "./dist/plugins/binary.mjs",
+      "require": "./dist/plugins/binary.cjs"
+    },
+    "./all": {
+      "types": "./dist/types/plugins/all.d.ts",
+      "import": "./dist/plugins/all.mjs",
+      "require": "./dist/plugins/all.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -51,5 +101,13 @@
   "dependencies": {
     "@metapraxis/jext-collection": "0.0.1",
     "@metapraxis/jext-http": "0.0.1"
+  },
+  "peerDependencies": {
+    "fast-xml-parser": "^5.11.2"
+  },
+  "peerDependenciesMeta": {
+    "fast-xml-parser": {
+      "optional": true
+    }
   }
 }

@@ -30,7 +30,7 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 ├── packages/                 # npm workspaces
 │   ├── collection/           # @metapraxis/jext-collection (active)
 │   ├── http/                 # @metapraxis/jext-http (active)
-│   └── jext/                 # @metapraxis/jext, aggregator: index.ts re-exports the packages
+│   └── jext/                 # @metapraxis/jext, aggregator: index.ts re-exports the packages, plugins/ the http plugins
 ├── website/                  # documentation site built from the packages (see below)
 ├── tests/                    # cross-package tests only
 │   ├── Feature/              # packages working together
@@ -279,7 +279,8 @@ flowchart LR
 - A browser without a bundler loads `index.umd.js` from unpkg or jsdelivr with a `<script>` tag. Nothing is
   installed there, and UMD has no way to load a dependency on its own, so this file bundles everything: http carries
   `fast-xml-parser`, and the aggregator carries both packages built from their source. `<script>` with
-  `@metapraxis/jext/dist/index.umd.js` alone gives the global `Jext` (`Jext.collection(...)`, `Jext.http.get(...)`).
+  `@metapraxis/jext/dist/index.umd.js` alone gives the global `Jext` (`Jext.collection(...)`, `Jext.http.get(...)`,
+  and every http plugin: `Jext.http.extend({ use: Jext.all })`).
 
 The UMD pass keeps the files of the first one (`emptyOutDir: false`) and writes no types.
 
@@ -301,8 +302,12 @@ The package builds are what npm publishes ([RELEASING.md](RELEASING.md)). Each p
   dependency of its xml plugin)
   ([ADR 0004](../adr/en/0004-no-runtime-dependencies.md)), both packages in jext; `index.umd.js` bundles them. The
   aggregator's tsconfig clears `paths`, so its types point at the published packages, not at their sources; that is
-  why it builds last. Its UMD pass maps the package names and the `@Http/*` / `@Collection/*` aliases to the sources
-  instead.
+  why it builds last. Its UMD pass maps the package names, the plugin subpaths and the `@Http/*` / `@Collection/*`
+  aliases to the sources instead.
+- The aggregator re-exports the http plugins under its own name: `plugins/<name>.ts` is one line,
+  `export { csv } from '@metapraxis/jext-http/csv'`, built into `dist/plugins/<name>.mjs`/`.cjs` and exported as
+  `@metapraxis/jext/<name>`. The plugin stays external, so an app that imports `@metapraxis/jext/csv` and
+  `@metapraxis/jext-http/csv` gets the same object once. `umd.ts` is the entry of its UMD file, like in http.
 
 ## What runs automatically
 

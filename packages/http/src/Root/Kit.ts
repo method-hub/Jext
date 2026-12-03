@@ -24,14 +24,18 @@ import Root from '@Http/Root/Root';
  * is an `HttpError` that names it.
  */
 export default class Kit {
+    private readonly globalTransport: Transport = { send: (url, init) => fetch(url, init) };
+    private readonly pluginFetch?: Fetch;
     private readonly placed: readonly Placed[];
     private readonly extensions: readonly Extension[];
     private readonly chain = new Root<unknown>();
     private readonly picker: Picker;
+    private readonly lastUntyped?: Placed['decoder'];
 
     constructor(placed: readonly Placed[], extensions: readonly Extension[] = []) {
         this.placed = placed;
         this.extensions = extensions;
+        this.pluginFetch = extensions.find((extension) => extension.fetch)?.fetch;
 
         const all = [...placed, ...extensions.flatMap((extension) => extension.parsers ?? [])];
         const formats: Partial<Record<string, Placed['decoder']>> = {};
@@ -40,6 +44,7 @@ export default class Kit {
             .sort((a, b) => (a.rank as number) - (b.rank as number))
             .forEach((entry) => this.chain.add(entry.decoder));
         all.forEach((entry) => entry.formats?.forEach((format) => (formats[format] = entry.decoder)));
+        this.lastUntyped = [...this.chain.parsers.values()].reverse().find((decoder) => !decoder.requiresContentType);
         this.picker = new Picker(new EmptyParser(), formats);
     }
 
@@ -65,7 +70,7 @@ export default class Kit {
      * @see tests/Unit/Root/Kit
      */
     public decode(response: Response): Promise<unknown> {
-        return this.chain.decode(response);
+        return this.chain.decode(response, this.lastUntyped);
     }
 
     /**
@@ -102,14 +107,14 @@ export default class Kit {
      * @see tests/Unit/Root/Kit
      */
     public transport(url: string | Request, options: ProgressOptions, send?: Fetch): Transport {
-        const sender = this.fetch(send);
+        const sender = this.pluginFetch ?? send;
 
         if (!options.onUploadProgress && !options.onDownloadProgress) {
             // Called as a plain function: the global fetch throws "Illegal invocation" when called as a method
-            return { send: (target, init) => sender(target, init) };
+            return sender ? { send: (target, init) => sender(target, init) } : this.globalTransport;
         }
 
-        return this.part('transport', 'progress')(url, options, sender);
+        return this.part('transport', 'progress')(url, options, sender ?? fetch);
     }
 
     /**
@@ -122,7 +127,7 @@ export default class Kit {
      */
     public fetch(send?: Fetch): Fetch {
         // The mock wins over the fetch of the client: a test with a mock never reaches the network
-        return this.extensions.find((extension) => extension.fetch)?.fetch ?? send ?? fetch;
+        return this.pluginFetch ?? send ?? fetch;
     }
 
     /**

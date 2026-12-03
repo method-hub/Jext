@@ -72,10 +72,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
 
     /** @inheritDoc */
     public signal(signal: AbortSignal): FluentRequest<T, E> {
-        const own = this.target.options.signal;
-
-        // A signal set earlier still aborts: a group (http.all) adds its signal to the one of the request
-        return this.with({ signal: own ? AbortSignal.any([own, signal]) : signal });
+        return this.with({ signal: this.join(signal) });
     }
 
     /** @inheritDoc */
@@ -168,19 +165,39 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     /**
      * @summary Builds the URL and `RequestInit` and hands them to the sender with the decoding and delivery options.
      *
+     * @param group - The signal of a group starting its own execution of this request.
      * @returns The result of the sender, or an `HttpError` with status `0` when the request cannot be built.
      */
-    private dispatch(): Promise<Result<T, E>> {
+    public dispatch(group?: AbortSignal): Promise<Result<T, E>> {
         try {
             // The settings that went into the URL and RequestInit go along too: the sender reads only its own
-            const { as: format, ...options } = this.target.options;
+            const { options } = this.target;
 
-            return this.sender.send<T, E>(this.url(), this.build(), { ...options, format });
+            const init = this.build(group);
+
+            if ('as' in options) {
+                const { as: format, ...rest } = options;
+
+                return this.sender.send<T, E>(this.url(), init, { ...rest, format });
+            }
+
+            return this.sender.send<T, E>(this.url(), init, options);
         } catch (cause: unknown) {
             const failure = { status: 0, response: null, data: null, cause };
 
             return Promise.resolve({ data: null, error: new HttpError<E>('The request could not be built', failure) });
         }
+    }
+
+    /**
+     * @summary Combines cancellation of this execution with the signal already on the request.
+     * @param signal - The additional signal.
+     * @returns The signal to pass to fetch.
+     */
+    private join(signal: AbortSignal): AbortSignal {
+        const own = this.target.options.signal;
+
+        return own ? AbortSignal.any([own, signal]) : signal;
     }
 
     /**
@@ -224,16 +241,17 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      * @summary Builds the `RequestInit`: the options of `fetch` from `.init()`, then the method, headers, the encoded
      * body with its Content-Type, signal and keepalive; `duplex: 'half'` for a streamed body.
      *
+     * @param group - The signal of the current group, when present.
      * @returns The settings for `fetch`.
      */
-    private build(): RequestInit {
+    private build(group?: AbortSignal): RequestInit {
         const { method, options } = this.target;
         const { body, contentType } = Encoder.encode(options.body ?? null);
         const init: RequestInit = {
             ...options.init,
             method,
             body,
-            signal: options.signal ?? null,
+            signal: group ? this.join(group) : (options.signal ?? null),
             keepalive: options.keepalive ?? false,
         };
 

@@ -10,6 +10,8 @@ import type { Data } from '@Http/Contract/Data';
  * @template T - The type of the parsed JSON.
  */
 export default class JsonParser<T> implements Decoder<T> {
+    private readonly utf8 = new TextDecoder();
+
     /** The bodies read on trial by `parse()`, kept for `wrap()` so a body is never parsed twice. */
     private readonly sniffed = new WeakMap<Response, unknown>();
 
@@ -33,6 +35,25 @@ export default class JsonParser<T> implements Decoder<T> {
         const undeclared = contentType === '';
 
         return undeclared && this.sniff(response);
+    }
+
+    /**
+     * @summary Reads the bytes once when JSON is the last candidate.
+     * @param response - An untyped response.
+     * @returns Parsed JSON, the original bytes on a syntax error, or null for an empty body.
+     */
+    public async readUntyped(response: Response): Promise<unknown> {
+        const bytes = await response.arrayBuffer();
+
+        if (!bytes.byteLength) {
+            return null;
+        }
+
+        try {
+            return JSON.parse(this.utf8.decode(bytes));
+        } catch {
+            return bytes;
+        }
     }
 
     /**

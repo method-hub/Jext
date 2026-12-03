@@ -8,7 +8,6 @@ import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { Plugin } from '@Http/Contract/Plugin';
 import type { Run, Sharing } from '@Http/Contract/Sharing';
-import type { Transport } from '@Http/Contract/Transport';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Page, Pagination } from '@Http/Contract/Pagination';
@@ -40,6 +39,7 @@ import Delivery from '@Http/Delivery/Delivery';
 export default class Http implements Sender, Kernel {
     private readonly kit: Kit;
     private readonly defaults: Readonly<ClientOptions>;
+    private readonly deliveryDefaults?: SendOptions;
     private readonly hooks: readonly Hooks[];
     private readonly sharing: Sharing | null;
 
@@ -50,13 +50,21 @@ export default class Http implements Sender, Kernel {
     ) {
         this.kit = kit;
         this.defaults = defaults;
+
+        if (defaults.timeout || defaults.retry || defaults.cache || defaults.dedupe || defaults.queue) {
+            this.deliveryDefaults = defaults;
+        }
+
         this.hooks = hooks;
         this.sharing = kit.share();
     }
 
     /** @inheritDoc */
     public extend(options: ClientOptions & { use?: readonly Plugin[] }): Http {
-        const headers = HeaderFields.apply(HeaderFields.apply(new Headers(), this.defaults.headers), options.headers);
+        const headers =
+            this.defaults.headers || options.headers
+                ? HeaderFields.apply(HeaderFields.apply(new Headers(), this.defaults.headers), options.headers)
+                : void 0;
         const hooks = options.hooks ? [...this.hooks, options.hooks] : this.hooks;
         const kit = this.kit.with(options.use ?? []);
 
@@ -117,7 +125,7 @@ export default class Http implements Sender, Kernel {
         options: SendOptions = {}
     ): Promise<Result<T, E>> {
         // The options of the request go over those of the client: the cache plugin reads its own from here too
-        const settings: SendOptions = { ...this.defaults, ...options };
+        const settings = this.deliveryDefaults ? { ...this.deliveryDefaults, ...options } : options;
         let response: Response;
 
         try {
@@ -222,9 +230,12 @@ export default class Http implements Sender, Kernel {
      */
     private signed(outgoing: Outgoing, send: (request: Outgoing) => Promise<Response>): Promise<Response> {
         const { auth } = this.defaults;
-        const through = (request: Outgoing): Promise<Response> => this.hooked(request, send);
 
-        return auth ? this.kit.part('authorize', 'auth')(auth, outgoing, through) : through(outgoing);
+        if (auth) {
+            return this.kit.part('authorize', 'auth')(auth, outgoing, (request) => this.hooked(request, send));
+        }
+
+        return this.hooked(outgoing, send);
     }
 
     /**
@@ -253,17 +264,18 @@ export default class Http implements Sender, Kernel {
         const { baseUrl, sameOrigin } = this.defaults;
         // The options of fetch of the client go under those of the request
         const init = { ...this.defaults.init, ...request };
-        const target = url instanceof Request ? url.url : BaseUrl.resolve(baseUrl, String(url));
+        const isRequest = typeof url !== 'string' && url instanceof Request;
+        const target = isRequest ? url.url : BaseUrl.resolve(baseUrl, String(url));
 
         if (sameOrigin) {
             this.kit.guard(baseUrl, target);
         }
 
-        if (url instanceof Request) {
+        if (isRequest) {
             return { url, init };
         }
 
-        if (!this.defaults.headers) {
+        if (!this.defaults.headers && !init.headers && !removed) {
             return { url: target, init };
         }
 
@@ -274,7 +286,9 @@ export default class Http implements Sender, Kernel {
             removed
         );
 
-        return { url: target, init: { ...init, headers } };
+        init.headers = headers;
+
+        return { url: target, init };
     }
 
     /**
@@ -297,14 +311,13 @@ export default class Http implements Sender, Kernel {
                 throw Kit.missing(left);
             }
 
-            // Each attempt gets the timeout; the retry plugin repeats the failed ones
-            const timed: Transport = {
-                send: (url, settings) => Delivery.send({ url, init: settings }, options.timeout, transport),
-            };
+            if (!options.retry) {
+                return Delivery.send({ url: request.url, init }, options.timeout, transport);
+            }
 
-            return options.retry
-                ? this.kit.retry({ url: request.url, init }, options.retry, timed)
-                : timed.send(request.url, init);
+            return this.kit.retry({ url: request.url, init }, options.retry, {
+                send: (url, settings) => Delivery.send({ url, init: settings }, options.timeout, transport),
+            });
         };
 
         return this.sharing ? this.sharing.share(request, options, run) : run(request.init, options);

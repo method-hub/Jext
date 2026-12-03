@@ -1,3 +1,4 @@
+import type { Decoder } from '@Http/Contract/Decoder';
 import Hub from '@Http/Root/Hub';
 import type { Chain } from '@Http/Contract/Chain';
 
@@ -13,16 +14,21 @@ export default class Root<T> extends Hub<T> implements Chain<T> {
      * @summary Selects the appropriate parser and returns the processed response.
      *
      * @param response - The response to decode.
+     * @param lastUntyped - The last decoder in this chain that can accept an undeclared type.
      * @returns The decoded body; an `ArrayBuffer` when no parser accepts the response, `null` when its body is empty.
      * @see tests/Unit/Root
      */
-    public async decode(response: Response): Promise<T> {
+    public async decode(response: Response, lastUntyped?: Decoder<T>): Promise<T> {
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
         const disposition = (response.headers.get('content-disposition') || '').toLowerCase();
 
         const data = { response, contentType, disposition };
 
         for (const parser of this.parsers.values()) {
+            if (!contentType && parser === lastUntyped && parser.readUntyped) {
+                return parser.readUntyped(response) as Promise<T>;
+            }
+
             const accepted = parser.parse(data);
 
             // A decoder that answers at once is not awaited: each await is one more turn of the microtask queue

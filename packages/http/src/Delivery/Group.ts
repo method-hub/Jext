@@ -1,6 +1,7 @@
 import type { Result } from '@Http/Contract/Result';
-import type { GroupMode, GroupOptions, Requests } from '@Http/Contract/Group';
+import type { GroupMode, GroupOptions, Grouped, Requests } from '@Http/Contract/Group';
 import HttpError from '@Http/Error/HttpError';
+import FluentRequest from '@Http/Request/FluentRequest';
 import Queue from '@Http/Delivery/Queue';
 
 /**
@@ -14,7 +15,9 @@ import Queue from '@Http/Delivery/Queue';
  */
 export default class Group {
     private readonly mode: GroupMode;
-    private readonly requests: Requests;
+    private readonly requests: Grouped[];
+    private readonly keys?: string[];
+    private next = 0;
     private readonly options: GroupOptions;
     private readonly results: Array<Result<unknown>> = [];
     private readonly total: number;
@@ -31,9 +34,10 @@ export default class Group {
      */
     constructor(mode: GroupMode, requests: Requests, options: GroupOptions = {}) {
         this.mode = mode;
-        this.requests = requests;
+        this.requests = Object.values(requests);
+        this.keys = Array.isArray(requests) ? void 0 : Object.keys(requests);
         this.options = options;
-        this.total = Object.keys(requests).length;
+        this.total = this.requests.length;
     }
 
     /**
@@ -51,34 +55,64 @@ export default class Group {
     }
 
     /**
-     * @summary Hands every request to the queue of the group with the signal of the group.
+     * @summary Starts up to the configured number of workers with the shared signal and rate limit.
      *
      * @returns The result of the group.
      */
     private start(): Promise<unknown> {
-        const { signal, timeout, onProgress: _progress, ...limits } = this.options;
+        const { signal, timeout, rate, limit } = this.options;
         const signals = [this.controller.signal, signal, timeout ? AbortSignal.timeout(timeout) : null];
         const own = signals.filter((item) => item instanceof AbortSignal);
         // The signal of the group alone needs no AbortSignal.any
         const group = own.length > 1 ? AbortSignal.any(own) : this.controller.signal;
-        const limited = limits.limit || limits.rate;
-        const queue = new Queue();
-        const requests = Object.values(this.requests);
+        const queue = rate ? new Queue() : null;
 
         return new Promise((resolve) => {
             this.resolve = resolve;
 
-            if (requests.length === 0) {
+            if (this.total === 0) {
                 this.last();
             }
 
-            requests.forEach((request, index) => {
-                // Without limit and rate a request starts at once, not through the queue of the group
-                const sent = limited ? queue.hold(limits, null, () => request.signal(group)) : request.signal(group);
+            const count = Math.min(limit || this.total, this.total);
 
-                void Promise.resolve(sent).then((result) => this.settle(index, result));
-            });
+            for (let index = 0; index < count; index++) {
+                void this.work(queue, group);
+            }
         });
+    }
+
+    /**
+     * @summary Takes the next request after the previous one settles, until the group has its result.
+     * @param queue - The rate limiter, when configured.
+     * @param group - The signal shared by the group.
+     * @returns When this worker has finished.
+     */
+    private async work(queue: Queue | null, group: AbortSignal): Promise<void> {
+        while (this.next < this.total && this.done < this.total) {
+            const index = this.next;
+
+            this.next += 1;
+            let result: Result<unknown>;
+
+            try {
+                const request = this.requests[index];
+                const send = () => (request instanceof FluentRequest ? request.dispatch(group) : request.signal(group));
+
+                result = await (queue ? queue.hold(this.options, group, send) : send());
+            } catch (cause: unknown) {
+                const error = new HttpError('The grouped request failed', {
+                    status: 0,
+                    response: null,
+                    data: null,
+                    cause,
+                });
+
+                result = { data: null, error };
+            }
+
+            this.settle(index, result);
+        }
     }
 
     /**
@@ -151,10 +185,6 @@ export default class Group {
      * @returns The values in that shape.
      */
     private shape(values: unknown[]): unknown {
-        const keys = Object.keys(this.requests);
-
-        return Array.isArray(this.requests)
-            ? values
-            : Object.fromEntries(keys.map((key, index) => [key, values[index]]));
+        return this.keys ? Object.fromEntries(this.keys.map((key, index) => [key, values[index]])) : values;
     }
 }

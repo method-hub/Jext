@@ -9,6 +9,8 @@ import type { Data } from '@Http/Contract/Data';
  * decoder comes earlier in the chain and wins once it is installed.
  */
 export default class TextParser implements Decoder<string> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `text/*`, JavaScript, SQL, XML, NDJSON and url-encoded forms.
      *

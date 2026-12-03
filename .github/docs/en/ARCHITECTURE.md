@@ -332,9 +332,10 @@ flowchart LR
   pushes and pull requests to `develop` and `main`. `scope.yml` runs `npm run scope:check` on every pull request and
   again when its title or description changes: the changed files must belong to the scope of the title in
   `scopes.yaml`, a shared file needs a `Scope-exception: <path> <why>` line in the description
-  ([ADR 0015](../adr/en/0015-work-scopes.md)). On `develop`, `release.yml` opens the release pull request; on
-  `main`, it publishes to npm and `docs.yml` deploys the site to Pages. Branches: work goes to `develop`, releases to
-  `main` ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). Details: [RELEASING.md](RELEASING.md).
+  ([ADR 0015](../adr/en/0015-work-scopes.md)). `release.yml` runs only on `main`: it opens the release pull request
+  into `main`, publishes to npm once it is merged and opens the pull request `main` → `develop`; `docs.yml` deploys the
+  site to Pages. Branches: work goes to `develop`, releases to `main`
+  ([ADR 0011](../adr/en/0011-develop-and-main-branches.md), [ADR 0017](../adr/en/0017-release-from-main.md)). Details: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

@@ -330,9 +330,10 @@ flowchart LR
   запускаются на push и pull request в `develop` и `main`. `scope.yml` запускает `npm run scope:check` на каждом pull
   request и снова, когда меняются его заголовок или описание: изменённые файлы должны принадлежать зоне из заголовка
   в `scopes.yaml`, общему файлу нужна строка `Scope-exception: <путь> <зачем>` в описании
-  ([ADR 0015](../adr/ru/0015-work-scopes.md)). В `develop` `release.yml` открывает релизный pull request;
-  в `main` он публикует в npm, а `docs.yml` выкладывает сайт на Pages. Ветки: работа идёт в `develop`, релизы в
-  `main` ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md)). Подробности: [RELEASING.md](RELEASING.md).
+  ([ADR 0015](../adr/ru/0015-work-scopes.md)). `release.yml` работает только в `main`: открывает релизный pull
+  request в `main`, после его слияния публикует в npm и открывает pull request `main` → `develop`; `docs.yml` выкладывает
+  сайт на Pages. Ветки: работа идёт в `develop`, релизы в `main`
+  ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md), [ADR 0017](../adr/ru/0017-release-from-main.md)). Подробности: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

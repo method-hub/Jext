@@ -1,15 +1,16 @@
-# Releases the packages with Changesets (ADR 0008) along the branch flow of ADR 0011:
-# - push to develop with pending files in .changeset/ → opens or updates the pull request
-#   "chore(main): release packages" into develop, which bumps the versions and writes the CHANGELOGs;
-# - push to main (the pull request develop → main was merged) → publishes to npm every package whose version is not
-#   there yet, with provenance, and creates a git tag and a GitHub release for it. Pending changesets on main stop the
-#   job: merge the release pull request into develop first.
+# Releases the packages with Changesets (ADR 0008) only from main (ADR 0017); develop never starts a release:
+# - push to main with pending files in .changeset/ (the pull request develop → main was merged) → opens or updates the
+#   pull request "chore(main): release packages" into main, which bumps the versions and writes the CHANGELOGs, and
+#   runs CI on it;
+# - push to main without pending changesets (that pull request was merged) → publishes to npm every package whose
+#   version is not there yet, with provenance, and creates a git tag and a GitHub release for it;
+# - main differs from develop after that → opens the pull request main → develop, so develop gets the new versions.
 # Step by step: .github/docs/en/RELEASING.md
 name: Release
 
 on:
   push:
-    branches: [develop, main]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -21,49 +22,15 @@ env:
   HUSKY: '0'
 
 jobs:
-  version:
-    # Runs only in the main repository, on develop: collects pending changesets into the release pull request
-    if: github.repository == 'method-hub/Jext' && github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
-      pull-requests: write
-
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version-file: 'package.json'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      # No publish input: with no pending changesets the action does nothing on develop
-      - name: Release pull request into develop
-        uses: changesets/action@v1
-        with:
-          version: npm run release:version
-          title: 'chore(main): release packages'
-          commit: 'chore(main): release packages'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  publish:
-    # Runs only in the main repository, on main: forks and copies never publish
+  release:
+    # Runs only in the main repository, on main: forks and copies never version or publish
     if: github.repository == 'method-hub/Jext' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     permissions:
       contents: write
       pull-requests: write
+      actions: write
       id-token: write
 
     env:
@@ -72,6 +39,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -82,16 +51,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Versions are bumped on develop; changesets that reached main unreleased mean a step was skipped
-      - name: Check that the release pull request was merged into develop
-        run: |
-          pending=$(find .changeset -name '*.md' ! -name 'README.md' | wc -l)
-          if [ "$pending" -gt 0 ]; then
-            echo "::error::$pending pending changesets on main: merge the pull request 'chore(main): release packages' into develop, then develop into main"
-            exit 1
-          fi
-
-      # Without the NPM_TOKEN secret nothing is published
+      # Without the NPM_TOKEN secret the release pull request still works and nothing is published
       - name: Check the npm token
         id: npm
         env:
@@ -103,13 +63,49 @@ jobs:
             echo "::warning::The NPM_TOKEN secret is not set: nothing is published to npm"
           fi
 
-      - name: Publish
-        if: steps.npm.outputs.publish != ''
+      # Pending changesets: the release pull request into main. None: publish what npm does not have yet
+      - name: Release pull request or publish
+        id: changesets
         uses: changesets/action@v1
         with:
+          version: npm run release:version
           publish: ${{ steps.npm.outputs.publish }}
+          title: 'chore(main): release packages'
+          commit: 'chore(main): release packages'
           createGithubReleases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
+
+      # A pull request opened with GITHUB_TOKEN starts no workflow, so the required checks ci and docs are started by
+      # hand on its branch: a manual run is the one event GITHUB_TOKEN may start
+      - name: Run the checks on the release pull request
+        if: steps.changesets.outputs.hasChangesets == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run main.yml --ref changeset-release/main
+          gh workflow run docs.yml --ref changeset-release/main
+
+      # The release changed main (versions, CHANGELOGs, deleted changesets): develop gets it through a pull request.
+      # A merge of develop into main changes nothing develop lacks, so it opens none
+      - name: Pull request main → develop
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch origin develop
+          base=$(git merge-base origin/develop HEAD)
+
+          if git diff --quiet "$base" HEAD; then
+            echo "main has nothing that develop lacks"
+            exit 0
+          fi
+
+          open=$(gh pr list --base develop --head main --state open --json number --jq 'length')
+
+          if [ "$open" = "0" ]; then
+            gh pr create --base develop --head main --title 'chore(main): bring the release into develop' \
+              --body 'The versions and CHANGELOGs of the release, from main into develop. Opened by release.yml.'
+          fi

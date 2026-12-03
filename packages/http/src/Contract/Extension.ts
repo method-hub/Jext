@@ -10,6 +10,8 @@ import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Result } from '@Http/Contract/Result';
 import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
 import type { Retry } from '@Http/Contract/RetryOptions';
+import type { Auth } from '@Http/Contract/Auth';
+import type { Page, Pagination } from '@Http/Contract/Pagination';
 
 /**
  * @summary A decoder a plugin adds, with its place in the chain and the formats of `.as()` it reads.
@@ -52,6 +54,19 @@ export interface Extension {
         request: Outgoing,
         send: (request: Outgoing) => Promise<Response>
     ) => Promise<Response>;
+    /**
+     * Signs a request with the token of `auth` and sends it again with a renewed token after a `401`; `send` sends it
+     * through the hooks and the rest of the client.
+     */
+    readonly authorize?: (
+        auth: Auth,
+        request: Outgoing,
+        send: (request: Outgoing) => Promise<Response>
+    ) => Promise<Response>;
+    /** Walks the pages of a request: `page()` opens the first one, `page(url)` the next. */
+    readonly paginate?: <T, E>(page: Page<T, E>, options: Pagination<T>) => AsyncIterable<Result<T, E>>;
+    /** The `fetch` that answers every request of the client instead of the network: the mock plugin. */
+    readonly fetch?: Fetch;
     /** Validates the decoded data of a 2xx response with a Standard Schema. */
     readonly check?: (data: unknown, schema: StandardSchema, response: Response) => Promise<Result<unknown, unknown>>;
 }

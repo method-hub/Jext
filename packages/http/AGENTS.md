@@ -7,12 +7,12 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 `index.ts` exports a ready client `http` (the core: JSON and text), `HttpError`, `ValidationError` and the `Result`, `ServerEvent`, `Format`,
 `Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `Caching`, `ClientOptions`, `Retry`, `RetryOptions`,
 `Progress`, `ProgressListener`, `Cache`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
-`Outgoing`, `BeforeRequest`, `AfterResponse`, `FetchInit`, `Fetch`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
+`Outgoing`, `BeforeRequest`, `AfterResponse`, `Auth`, `Token`, `QueueOptions`, `Rate`, `Pagination`, `NextPage`, `Page`, `Routes`, `MockRequest`, `MockAnswer`, `MockHandler`, `FetchInit`, `Fetch`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
-request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `hooks`, `xml`, `csv`, `ndjson`, `html`,
-`form`, `binary`, `all`) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
+request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `hooks`, `auth`, `queue`, `paginate`, `xml`, `csv`, `ndjson`, `html`,
+`form`, `binary`, `all`), `mock` (a factory: `mock(routes)` answers from routes instead of the network, `Mocker` in `src/Transport/`, ADR 0027) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
 `CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`
 calls `fetch` and hands the `Response` to `Root`, a Chain of Responsibility over the decoders in `src/Parsers`: the first decoder
@@ -34,7 +34,9 @@ from the loop (ADR 0009). `http.ndjson()` (ndjson plugin) returns an `NdjsonStre
 that `Feed` (`src/Delivery/Feed.ts`) reads line by line with `NdjsonParser.values()`, without reconnects (ADR 0014);
 both stream objects build their request with `StreamInit`. The hooks of a client run in `HookRunner` (hooks plugin, ADR 0025) and identical GET/HEAD requests in flight are
 joined by `Inflight` (`src/Delivery/`, dedupe plugin, ADR 0010); `Store` (cache plugin) keeps GET responses in memory
-(ADR 0018). `Kit.share()` chains the `Sharing` of each plugin (`share(next)`), and a sharing passes a request on with its
+(ADR 0018). The auth plugin signs requests and renews a token once after a 401 (`Authorizer`), the queue plugin holds
+back requests (`Queue`, a sharing that wraps `run`), the paginate plugin walks pages (`Pager`, `.paginate()`), ADR 0027;
+`Http` reaches their parts through `Kit.part()`. `Kit.share()` chains the `Sharing` of each plugin (`share(next)`), and a sharing passes a request on with its
 own option off, so `run` of `Http.transmit()` fails an option still on with `Kit.missing()`.
 
 `examples/` holds the lessons: one task with jext, `fetch`, `XMLHttpRequest`, axios, ky and ofetch against the lesson
@@ -43,7 +45,7 @@ server `examples/server.ts` (ADR 0011). axios, ky and ofetch are devDependencies
 Read `docs/en/README.md` before changing `src/` (class diagram, request flow, the list of chapters), then the chapter
 of what you change: `requests.md`, `plugins.md` (what each plugin adds, `Kit`, the types, adding a plugin), `formats.md` (the order of the chain, the table of decoders and their return
 types, the steps for adding a parser), `schema.md`, `client.md`, `reliability.md`, `progress.md`, `streams.md`,
-`hooks.md`, `errors.md`, `lessons.md`, `tests.md`. Decisions: `adr/en/` and `adr/ru/`.
+`hooks.md`, `auth-queue-pages.md`, `errors.md`, `lessons.md`, `tests.md`. Decisions: `adr/en/` and `adr/ru/`.
 What the package must do: `spec/en/README.md` (requirements `HTTP-<AREA>-NN` with their tests). Performance tests:
 `tests/Performance/Http/Http.<method>.<case>.perf.test.ts`, every client gets the same in-memory `fetch` and every
 variant returns the same value.

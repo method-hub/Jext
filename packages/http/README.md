@@ -2,7 +2,7 @@
 
 [Русская версия](RUADME.md)
 
-HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.1 KB min + gzip,
+HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.2 KB min + gzip,
 with a budget of 4 KB) reads JSON and text and has timeouts; retries, hooks, XML, HTML, forms, CSV,
 NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
 as a microkernel: a small core and plugins that fit a fixed set of extension points
@@ -64,6 +64,10 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `cache` | `.cache()` and `cache: { ttl, stale }`: GET responses kept in memory, revalidated with `ETag`, dropped after a POST to their path |
 | `hooks` | the `hooks` option: `beforeRequest` and `afterResponse` around every request (a token, logs, a retry after 401) |
 | `retry` | `.retry()` and the `retry` option: a 503, a 429 or a dropped connection repeated with backoff and `Retry-After` |
+| `auth` | `auth: { token, refresh }`: every request signed with a token, a 401 renews it once (one renewal for parallel 401s) and repeats the request |
+| `queue` | `queue: { limit, rate }`: no more than `limit` requests in flight and `rate.count` started in `rate.per` ms |
+| `paginate` | `.paginate()`: `for await` over the pages, by the `Link` header or a cursor of your API |
+| `mock` | `mock({ 'GET /users/:id': … })`: answers from routes instead of the network, for tests and prototypes |
 | `same-origin` | `sameOrigin: true`: an absolute URL to another origin than `baseUrl` fails, so the client's token never leaves it |
 | `decoder` | `decoder({ name, accepts, read })`: a format of your app (YAML, TOML…) in the same chain, by Content-Type and in `.as(name)` |
 
@@ -155,7 +159,7 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 ## Size and speed
 
-The core is 3.12 KB min + gzip (3194 bytes) of a 4 KB budget; with every plugin it is 9.04 KB of 10 KB. That is less
+The core is 3.24 KB min + gzip (3321 bytes) of a 4 KB budget; with every plugin it is 9.98 KB of 10 KB. That is less
 than ofetch 1.5 (3.95), ky (10.69) and axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
 alpha): they leave out a fluent request, a chain of decoders or plugins. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 

@@ -11,6 +11,7 @@ import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import type { FetchInit } from '@Http/Contract/FetchInit';
 import type { Cache } from '@Http/Contract/Cache';
+import type { Pagination } from '@Http/Contract/Pagination';
 import HttpError from '@Http/Error/HttpError';
 import Encoder from '@Http/Request/Encoder';
 import QueryString from '@Http/Request/QueryString';
@@ -144,6 +145,11 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
         return this.pending.then(onFulfilled, onRejected);
     }
 
+    /** @inheritDoc */
+    public paginate(options: Pagination<T> = {}): AsyncIterable<Result<T, E>> {
+        return this.sender.paginate<T, E>((url) => (url ? this.at(url) : this), options);
+    }
+
     /**
      * @summary Builds the URL and `RequestInit` and hands them to the sender with the decoding and delivery options.
      *
@@ -173,6 +179,19 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
             ...this.target,
             options: { ...this.target.options, ...options },
         });
+    }
+
+    /**
+     * @summary Copies this request to another URL, a page of `.paginate()`: the URL of a next page already holds its
+     * query, so the parameters of `.query()` are left out.
+     *
+     * @param url - The URL of the page.
+     * @returns The new request.
+     */
+    private at(url: string): FluentRequest<T, E> {
+        const { query: _query, ...options } = this.target.options;
+
+        return new FluentRequest<T, E>(this.sender, { ...this.target, url, options });
     }
 
     /**

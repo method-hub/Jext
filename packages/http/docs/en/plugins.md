@@ -32,12 +32,15 @@ part of the first installed plugin that has it, or `Kit.missing(feature)`. Every
 | --- | --- | --- | --- |
 | `parsers` | decoders for the chain and for `.as()` | xml, csv, html, form, binary, ndjson, sse, `decoder()` | `Kit` builds `Root` and `Picker` |
 | `transport` | sends a request with progress listeners | progress | `Kit.transport()` |
-| `share` | stands between the client and the network | dedupe, cache | `Kit.share()`, a chain |
+| `share` | stands between the client and the network | dedupe, cache, queue | `Kit.share()`, a chain |
 | `open`, `feed` | open a stream of events or of NDJSON lines | sse, ndjson | `Kit.open()`, `Kit.feed()` |
 | `check` | validates the decoded data | schema | `Kit.check()` |
 | `guard` | refuses a URL before it is sent | same-origin | `Kit.guard()` |
 | `retry` | repeats failed attempts, each through the transport with its timeout | retry | `Kit.retry()` |
 | `hook` | runs the hooks of a client around a request | hooks | `Kit.hook()` |
+| `authorize` | signs a request with a token and renews it once after a 401 | auth | `Kit.part('authorize', 'auth')` |
+| `paginate` | walks the pages of a request | paginate | `Kit.part('paginate', 'paginate')` |
+| `fetch` | answers every request instead of the network | `mock()` | `Kit.fetch()` |
 
 An option (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `retry: 2`, `hooks`, `.schema()`) only turns on a part a
 plugin brought; its type is `never` without the plugin. The set of parts is fixed by the package: an application writes
@@ -47,7 +50,7 @@ internal, so a new part is a change of the package and an ADR, not a plugin of a
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-03). The core is 3.12 KB (3194 bytes, budget 4096), the core with every plugin 9.04 KB.
+(measured on 2026-12-03). The core is 3.24 KB (3321 bytes, budget 4096), the core with every plugin 9.98 KB.
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
@@ -59,14 +62,18 @@ Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Si
 | `sameOrigin` | `@metapraxis/jext-http/same-origin` | the `sameOrigin` option: an absolute URL to another origin than `baseUrl` fails unsent, [Clients](client.md#an-absolute-url-and-the-headers-of-the-client-the-same-origin-plugin) | — (a guard) | 0.18 |
 | `retry` | `@metapraxis/jext-http/retry` | `.retry()` and the `retry` option: failed attempts repeated with backoff and `Retry-After`, [Timeouts and retries](reliability.md) | — (a retry) | 0.69 |
 | `hooks` | `@metapraxis/jext-http/hooks` | the `hooks` option: `beforeRequest` and `afterResponse` around every request, [Hooks and dedupe](hooks.md) | — (a hook) | 0.25 |
+| `auth` | `@metapraxis/jext-http/auth` | the `auth` option: a token on every request, one renewal on a 401, [Auth, queue, pages and mocks](auth-queue-pages.md#auth) | — (an authorize) | 0.33 |
+| `queue` | `@metapraxis/jext-http/queue` | the `queue` option: `limit` requests in flight, `rate` starts in a window, [Auth, queue, pages and mocks](auth-queue-pages.md#queue) | — (a sharing) | 0.37 |
+| `paginate` | `@metapraxis/jext-http/paginate` | `.paginate()`: `for await` over the pages, [Auth, queue, pages and mocks](auth-queue-pages.md#paginate) | — (a paginate) | 0.23 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.83 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
-| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 5.92 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 6.73 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | a format of the application: `decoder({ name, accepts, read })` makes a plugin, `.as(name)` ([below](#a-format-of-the-application-decoder)) | `CustomParser` · 115 | 0.15 |
+| `mock()` | `@metapraxis/jext-http/mock` | answers from routes instead of the network: `mock({ 'GET /users/:id': … })` makes a plugin, [Auth, queue, pages and mocks](auth-queue-pages.md#mock); not in `all` | — (a fetch) | 0.48 |
 
 The core keeps `EmptyParser` (rank 0), `JsonParser` (10) and `TextParser` (120). `fast-xml-parser` is an optional
 peer dependency: an app that imports the xml plugin installs it. The UMD file (`index.umd.js`, for a `<script>`
@@ -96,6 +103,9 @@ classDiagram
         +guard(base, url) void
         +retry(request, retry, transport) Promise~Response~
         +hook(hooks, request, send) Promise~Response~
+        +authorize(auth, request, send) Promise~Response~
+        +paginate(page, options) AsyncIterable~Result~
+        +fetch(url, init) Promise~Response~
     }
 
     class Placed {
@@ -120,6 +130,8 @@ classDiagram
         +guard(base, url) void
         +retry(request, retry, transport) Promise~Response~
         +hook(hooks, request, send) Promise~Response~
+        +fetch(send) Fetch
+        +part(key, feature) Extension[key]
         +missing(feature)$ HttpError
     }
 
@@ -152,19 +164,23 @@ classDiagram
     Kernel <|.. Http
     Sharing <|.. Inflight
     Sharing <|.. Store
+    Sharing <|.. Queue
     Extension ..> Transport : progress
     Extension ..> Sharing : dedupe, cache
     Extension ..> EventStream : sse
     Extension ..> Validator : schema
     Extension ..> Retrying : retry
     Extension ..> HookRunner : hooks
+    Extension ..> Authorizer : auth
+    Extension ..> Pager : paginate
+    Extension ..> Mocker : mock
 ```
 
 | File | What it does |
 | --- | --- |
 | `src/Contract/Plugin.ts` | `Plugin<F>`, the public type of a plugin. It has only a `name`: the features `F` live in the type (`'~features'` is never set), so the client returned by `extend()` knows what was installed. `Installs<P>` reads them back. |
-| `src/Contract/Extension.ts` | `Extension`, what a plugin is inside: its decoders with a rank and their formats, and optionally a transport (progress), a sharing (dedupe, cache: `share(next)` gets the sharing of the plugins installed before) a stream opener (sse), a check of the decoded data (schema: `check(data, schema, response)`) a guard of the URL before it is sent (same-origin: `guard(base, url)`) the repeats of failed attempts (retry: `retry(request, retry, transport)`) or the hooks around a request (hooks: `hook(hooks, request, send)`). Every plugin object is an `Extension` typed as a `Plugin`. |
-| `src/Contract/Feature.ts` | `Feature` (a format, `'progress'`, `'dedupe'`, `'cache'`, `'schema'`, `'sameOrigin'`, `'retry'` or `'hooks'`), `Core` (`'json' \| 'text'`) and `Installed<K, F, T>`, which gives an option its type only when the client has the feature. |
+| `src/Contract/Extension.ts` | `Extension`, what a plugin is inside: its decoders with a rank and their formats, and optionally a transport (progress), a sharing (dedupe, cache: `share(next)` gets the sharing of the plugins installed before) a stream opener (sse), a check of the decoded data (schema: `check(data, schema, response)`) a guard of the URL before it is sent (same-origin: `guard(base, url)`) the repeats of failed attempts (retry: `retry(request, retry, transport)`) the hooks around a request (hooks: `hook(hooks, request, send)`), the token of a request (auth: `authorize(auth, request, send)`), the pages of a request (paginate: `paginate(page, options)`) or a `fetch` that answers instead of the network (`mock()`). Every plugin object is an `Extension` typed as a `Plugin`. |
+| `src/Contract/Feature.ts` | `Feature` (a format, `'progress'`, `'dedupe'`, `'cache'`, `'schema'`, `'sameOrigin'`, `'retry'`, `'hooks'`, `'auth'`, `'queue'` or `'paginate'`), `Core` (`'json' \| 'text'`) and `Installed<K, F, T>`, which gives an option its type only when the client has the feature. |
 | `src/Contract/Client.ts` | `Client<F>` and `Http<F>`, the public type of a client with the features `F`; `Streaming` adds `sse()` when `F` has `'sse'`. |
 | `src/Contract/Kernel.ts`, `Sharing.ts` | What a plugin may ask of the client (send one request through its hooks, build the error of an error status) and what the dedupe and cache plugins give back: a `Sharing` that passes a request on with its own option off, and whose `clear()` (called by `clearCache()`) passes on to `next` too. |
 | `src/Root/Kit.ts` | Everything one client can decode and do. Built from the core and the installed plugins; sorts every decoder by rank into `Root` and fills `Picker` with the formats. |
@@ -202,10 +218,13 @@ install instead of `undefined is not a function`:
 | `.dedupe()`, `dedupe: true` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, nothing is sent |
 | `.cache()`, `cache: { ttl }` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, nothing is sent |
 | `sameOrigin: true` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "sameOrigin": …') }`, nothing is sent |
+| `auth: { token }` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "auth": …') }`, nothing is sent |
+| `queue: { limit }` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "queue": …') }`, nothing is sent |
+| `.paginate()` | the method does not exist | throws `HttpError('No plugin adds "paginate": …')` |
 | a response in a format with no decoder | — | decoded by the core: `text/*`, XML, NDJSON and urlencoded as a string, anything else as an `ArrayBuffer` |
 
 `sse()` throws because it returns a stream object, not a result; its errors are thrown from the loop anyway
-([Server events](streams.md)).
+([Server events](streams.md)). `.paginate()` throws for the same reason: it returns the pages, not a result.
 
 ## How the types follow the plugins
 
@@ -220,7 +239,7 @@ core.get(url).as('csv'); // does not compile
 - `extend<P>(options: ExtendOptions<F | Installs<P[number]>, P>)` infers the tuple of plugins from `use` and returns
   `Http<F | Installs<P[number]>>`: the features of the parent plus those of the plugins.
 - A request carries the features too: `HttpRequest<T, E, F>` is `Chained<T, E, F, false>`, an intersection of
-  `RequestBase` (always) with `RequestDedupe` when `F` has `'dedupe'`, `RequestCache` when it has `'cache'` and `RequestDownload` when it has
+  `RequestBase` (always) with `RequestDedupe` when `F` has `'dedupe'`, `RequestCache` when it has `'cache'`, `RequestPaginate` when it has `'paginate'` and `RequestDownload` when it has
   `'progress'`; `BodyRequest` adds `RequestBody` and, with `'progress'`, `RequestUpload`.
 - `.as<K extends FormatName<F>>(format: K)` takes only installed formats: the built-in ones and the names of the
   `decoder()` plugins; `FormatData<F, K, T>` is the type of the data for that format.

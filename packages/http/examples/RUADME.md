@@ -27,10 +27,10 @@ axios, остальные измерены тем же способом в то�
 | wretch 3.0.9, ядро (повторы в middleware) | 1,74 |
 | ofetch 2.0.0-alpha.3 | 2,33 |
 | xior 0.8.5 | 3,18 |
-| **`@metapraxis/jext-http`, ядро** (JSON, текст, таймауты) | **3,12** (3194 байта) |
+| **`@metapraxis/jext-http`, ядро** (JSON, текст, таймауты) | **3,24** (3321 байт) |
 | ofetch 1.5.1 | 3,95 (4042 байта) |
 | @better-fetch/fetch 1.3.3 | 4,43 |
-| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **9,04** |
+| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **9,98** |
 | ky 2.2.0 | 10,69 |
 | axios 1.22.0 | 22,04 |
 
@@ -46,6 +46,10 @@ axios, остальные измерены тем же способом в то�
 | `same-origin` | 0,18 |
 | `retry` | 0,69 |
 | `hooks` | 0,25 |
+| `auth` | 0,33 |
+| `queue` | 0,37 |
+| `paginate` | 0,23 |
+| `mock()`, ответы для тестов | 0,48 |
 | `csv` | 0,28 |
 | `binary` | 0,15 |
 | `xml` | 0,14 и `fast-xml-parser` |
@@ -126,6 +130,7 @@ jext читает JSON через `response.json()`, а на большом те
 - [Отправлять токен с каждым запросом](51.client.auth/ru.md)
 - [Обновить просроченный токен](52.client.hooks.refresh-token/ru.md)
 - [Собрать клиент поверх другого](53.client.extend.nested/ru.md)
+- [Обновить просроченный токен плагином auth](54.client.auth.refresh-token/ru.md)
 
 ## Надёжность
 

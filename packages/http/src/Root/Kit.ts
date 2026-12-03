@@ -97,12 +97,27 @@ export default class Kit {
      * @see tests/Unit/Root/Kit
      */
     public transport(url: string | Request, options: ProgressOptions, send?: Fetch): Transport {
+        const sender = this.fetch(send);
+
         if (!options.onUploadProgress && !options.onDownloadProgress) {
             // Called as a plain function: the global fetch throws "Illegal invocation" when called as a method
-            return { send: (target, init) => (send ?? fetch)(target, init) };
+            return { send: (target, init) => sender(target, init) };
         }
 
-        return this.part('transport', 'progress')(url, options, send);
+        return this.part('transport', 'progress')(url, options, sender);
+    }
+
+    /**
+     * @summary The `fetch` that sends the requests of the client: the one of the mock plugin, then the `fetch` of
+     * the client, then the global one.
+     *
+     * @param send - The `fetch` of the client, when it has one.
+     * @returns The `fetch`.
+     * @see tests/Unit/Root/Kit
+     */
+    public fetch(send?: Fetch): Fetch {
+        // The mock wins over the fetch of the client: a test with a mock never reaches the network
+        return this.extensions.find((extension) => extension.fetch)?.fetch ?? send ?? fetch;
     }
 
     /**
@@ -204,17 +219,19 @@ export default class Kit {
 
     /**
      * @summary The part of the first installed plugin that adds it: the transport, the stream of server events, the
-     * stream of NDJSON, the check of the data, the guard of the URL, the retries or the hooks.
+     * stream of NDJSON, the check of the data, the guard of the URL, the retries, the hooks, the token or the pages.
      *
+     * @description `Http` calls the parts of the auth and paginate plugins through it directly: a method of their own
+     * here would only pass the arguments on and cost bytes in the core.
      * @param key - The part.
      * @param feature - The feature the part gives, for the error.
      * @returns The part.
      * @throws {HttpError} When no installed plugin adds the part.
+     * @see tests/Unit/Root/Kit
      */
-    private part<K extends 'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry' | 'hook'>(
-        key: K,
-        feature: string
-    ): NonNullable<Extension[K]> {
+    public part<
+        K extends 'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry' | 'hook' | 'authorize' | 'paginate',
+    >(key: K, feature: string): NonNullable<Extension[K]> {
         const part = this.extensions.find((extension) => extension[key])?.[key];
 
         if (!part) {

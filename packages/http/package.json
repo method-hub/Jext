@@ -78,6 +78,26 @@
       "import": "./dist/plugins/hooks.mjs",
       "require": "./dist/plugins/hooks.cjs"
     },
+    "./auth": {
+      "types": "./dist/types/plugins/auth.d.ts",
+      "import": "./dist/plugins/auth.mjs",
+      "require": "./dist/plugins/auth.cjs"
+    },
+    "./queue": {
+      "types": "./dist/types/plugins/queue.d.ts",
+      "import": "./dist/plugins/queue.mjs",
+      "require": "./dist/plugins/queue.cjs"
+    },
+    "./paginate": {
+      "types": "./dist/types/plugins/paginate.d.ts",
+      "import": "./dist/plugins/paginate.mjs",
+      "require": "./dist/plugins/paginate.cjs"
+    },
+    "./mock": {
+      "types": "./dist/types/plugins/mock.d.ts",
+      "import": "./dist/plugins/mock.mjs",
+      "require": "./dist/plugins/mock.cjs"
+    },
     "./xml": {
       "types": "./dist/types/plugins/xml.d.ts",
       "import": "./dist/plugins/xml.mjs",

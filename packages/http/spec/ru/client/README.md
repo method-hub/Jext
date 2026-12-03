@@ -15,3 +15,5 @@
 | [HTTP-CLI-07](HTTP-CLI-07.md) | Свой `fetch` | `SHOULD` | `сделано` |
 | [HTTP-CLI-08](HTTP-CLI-08.md) | Запросы не уходят с origin `baseUrl` | `SHOULD` | `сделано` |
 | [HTTP-CLI-09](HTTP-CLI-09.md) | Хуки — плагин | `SHOULD` | `сделано` |
+| [HTTP-CLI-10](HTTP-CLI-10.md) | Токен обновляется один раз после 401 | `SHOULD` | `сделано` |
+| [HTTP-CLI-11](HTTP-CLI-11.md) | Ответы из маршрутов вместо сети | `SHOULD` | `сделано` |

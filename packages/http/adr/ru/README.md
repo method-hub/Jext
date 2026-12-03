@@ -32,3 +32,4 @@
 | [0024](0024-retry-plugin.md) | Повторы переходят в плагин retry | принято |
 | [0025](0025-hooks-plugin.md) | Хуки переходят в плагин hooks | принято |
 | [0026](0026-plugin-budget.md) | Бюджет плагина 2 КБ | принято |
+| [0027](0027-auth-queue-paginate-mock-plugins.md) | Плагины auth, queue, paginate и mock | принято |

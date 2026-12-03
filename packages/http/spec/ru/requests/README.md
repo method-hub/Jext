@@ -15,3 +15,4 @@
 | [HTTP-REQ-07](HTTP-REQ-07.md) | Заголовки, signal и keepalive | `MUST` | `сделано` |
 | [HTTP-REQ-08](HTTP-REQ-08.md) | `send()` — низкоуровневый вызов | `MUST` | `сделано` |
 | [HTTP-REQ-09](HTTP-REQ-09.md) | Опции fetch | `MUST` | `сделано` |
+| [HTTP-REQ-10](HTTP-REQ-10.md) | Страницы запроса | `SHOULD` | `сделано` |

@@ -32,12 +32,15 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 | --- | --- | --- | --- |
 | `parsers` | декодеры для цепочки и для `.as()` | xml, csv, html, form, binary, ndjson, sse, `decoder()` | `Kit` строит `Root` и `Picker` |
 | `transport` | отправляет запрос со слушателями прогресса | progress | `Kit.transport()` |
-| `share` | стоит между клиентом и сетью | dedupe, cache | `Kit.share()`, цепочка |
+| `share` | стоит между клиентом и сетью | dedupe, cache, queue | `Kit.share()`, цепочка |
 | `open`, `feed` | открывают поток событий или строк NDJSON | sse, ndjson | `Kit.open()`, `Kit.feed()` |
 | `check` | проверяет декодированные данные | schema | `Kit.check()` |
 | `guard` | отклоняет URL до отправки | same-origin | `Kit.guard()` |
 | `retry` | повторяет неудачные попытки, каждую через транспорт с её таймаутом | retry | `Kit.retry()` |
 | `hook` | вызывает хуки клиента вокруг запроса | hooks | `Kit.hook()` |
+| `authorize` | подписывает запрос токеном и один раз обновляет его после 401 | auth | `Kit.part('authorize', 'auth')` |
+| `paginate` | обходит страницы запроса | paginate | `Kit.part('paginate', 'paginate')` |
+| `fetch` | отвечает на каждый запрос вместо сети | `mock()` | `Kit.fetch()` |
 
 Опция (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `retry: 2`, `hooks`, `.schema()`) только включает часть,
 которую принёс плагин; без плагина её тип `never`. Набор частей задаёт пакет: приложение пишет свой плагин только для
@@ -47,7 +50,7 @@ ADR, а не плагин приложения.
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-03). Ядро весит 3,12 КБ (3194 байта, бюджет 4096), ядро со всеми плагинами 9,04 КБ.
+(замер 2026-12-03). Ядро весит 3,24 КБ (3321 байт, бюджет 4096), ядро со всеми плагинами 9,98 КБ.
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
@@ -59,14 +62,18 @@ ADR, а не плагин приложения.
 | `sameOrigin` | `@metapraxis/jext-http/same-origin` | опция `sameOrigin`: абсолютный URL на другой origin, чем у `baseUrl`, падает без отправки, [Клиенты](client.md#абсолютный-url-и-заголовки-клиента-плагин-same-origin) | — (проверка URL) | 0,18 |
 | `retry` | `@metapraxis/jext-http/retry` | `.retry()` и опция `retry`: неудачные попытки повторяются с backoff и `Retry-After`, [Таймауты и повторы](reliability.md) | — (повторы) | 0,69 |
 | `hooks` | `@metapraxis/jext-http/hooks` | опция `hooks`: `beforeRequest` и `afterResponse` вокруг каждого запроса, [Хуки и объединение](hooks.md) | — (хуки) | 0,25 |
+| `auth` | `@metapraxis/jext-http/auth` | опция `auth`: токен на каждом запросе, одно обновление на 401, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#auth) | — (authorize) | 0,33 |
+| `queue` | `@metapraxis/jext-http/queue` | опция `queue`: `limit` запросов в полёте, `rate` запусков за окно, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#queue) | — (sharing) | 0,37 |
+| `paginate` | `@metapraxis/jext-http/paginate` | `.paginate()`: `for await` по страницам, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#paginate) | — (paginate) | 0,23 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML как объект, `.as('xml')` | `XmlParser` · 20 | 0,14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,83 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,07 |
-| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 5,92 |
+| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 6,73 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | формат приложения: `decoder({ name, accepts, read })` создаёт плагин, `.as(name)` ([ниже](#формат-приложения-decoder)) | `CustomParser` · 115 | 0,15 |
+| `mock()` | `@metapraxis/jext-http/mock` | ответы из маршрутов вместо сети: `mock({ 'GET /users/:id': … })` делает плагин, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#mock); не входит в `all` | — (fetch) | 0,48 |
 
 В ядре остаются `EmptyParser` (ранг 0), `JsonParser` (10) и `TextParser` (120). `fast-xml-parser` это необязательная
 peer-зависимость: приложение, которое импортирует плагин xml, ставит её само. UMD-файл (`index.umd.js`, для тега
@@ -96,6 +103,9 @@ classDiagram
         +guard(base, url) void
         +retry(request, retry, transport) Promise~Response~
         +hook(hooks, request, send) Promise~Response~
+        +authorize(auth, request, send) Promise~Response~
+        +paginate(page, options) AsyncIterable~Result~
+        +fetch(url, init) Promise~Response~
     }
 
     class Placed {
@@ -120,6 +130,8 @@ classDiagram
         +guard(base, url) void
         +retry(request, retry, transport) Promise~Response~
         +hook(hooks, request, send) Promise~Response~
+        +fetch(send) Fetch
+        +part(key, feature) Extension[key]
         +missing(feature)$ HttpError
     }
 
@@ -152,19 +164,23 @@ classDiagram
     Kernel <|.. Http
     Sharing <|.. Inflight
     Sharing <|.. Store
+    Sharing <|.. Queue
     Extension ..> Transport : progress
     Extension ..> Sharing : dedupe, cache
     Extension ..> EventStream : sse
     Extension ..> Validator : schema
     Extension ..> Retrying : retry
     Extension ..> HookRunner : hooks
+    Extension ..> Authorizer : auth
+    Extension ..> Pager : paginate
+    Extension ..> Mocker : mock
 ```
 
 | Файл | Что делает |
 | --- | --- |
 | `src/Contract/Plugin.ts` | `Plugin<F>`, публичный тип плагина. У него есть только `name`: возможности `F` живут в типе (`'~features'` никогда не задаётся), поэтому клиент, который вернул `extend()`, знает, что поставлено. `Installs<P>` читает их обратно. |
-| `src/Contract/Extension.ts` | `Extension`, то, чем плагин является внутри: его декодеры с рангом и их форматы и, если нужно, транспорт (progress), общий доступ к запросам (dedupe, cache: `share(next)` получает sharing плагинов, установленных раньше) открытие потока (sse), проверка декодированных данных (schema: `check(data, schema, response)`) проверка URL до отправки (same-origin: `guard(base, url)`) повторы неудачных попыток (retry: `retry(request, retry, transport)`) или хуки вокруг запроса (hooks: `hook(hooks, request, send)`). Каждый объект плагина это `Extension`, типизированный как `Plugin`. |
-| `src/Contract/Feature.ts` | `Feature` (формат, `'progress'`, `'dedupe'`, `'cache'`, `'schema'`, `'sameOrigin'`, `'retry'` или `'hooks'`), `Core` (`'json' \| 'text'`) и `Installed<K, F, T>`, который даёт опции её тип, только если у клиента есть эта возможность. |
+| `src/Contract/Extension.ts` | `Extension`, то, чем плагин является внутри: его декодеры с рангом и их форматы и, если нужно, транспорт (progress), общий доступ к запросам (dedupe, cache: `share(next)` получает sharing плагинов, установленных раньше) открытие потока (sse), проверка декодированных данных (schema: `check(data, schema, response)`) проверка URL до отправки (same-origin: `guard(base, url)`) повторы неудачных попыток (retry: `retry(request, retry, transport)`) хуки вокруг запроса (hooks: `hook(hooks, request, send)`), токен запроса (auth: `authorize(auth, request, send)`), страницы запроса (paginate: `paginate(page, options)`) или `fetch`, который отвечает вместо сети (`mock()`). Каждый объект плагина это `Extension`, типизированный как `Plugin`. |
+| `src/Contract/Feature.ts` | `Feature` (формат, `'progress'`, `'dedupe'`, `'cache'`, `'schema'`, `'sameOrigin'`, `'retry'`, `'hooks'`, `'auth'`, `'queue'` или `'paginate'`), `Core` (`'json' \| 'text'`) и `Installed<K, F, T>`, который даёт опции её тип, только если у клиента есть эта возможность. |
 | `src/Contract/Client.ts` | `Client<F>` и `Http<F>`, публичный тип клиента с возможностями `F`; `Streaming` добавляет `sse()`, когда в `F` есть `'sse'`. |
 | `src/Contract/Kernel.ts`, `Sharing.ts` | Что плагин может попросить у клиента (отправить один запрос через его хуки, собрать ошибку для статуса ошибки) и что плагины dedupe и cache отдают обратно: `Sharing`, который передаёт запрос дальше со своей опцией выключенной и чей `clear()` (его вызывает `clearCache()`) тоже идёт дальше в `next`. |
 | `src/Root/Kit.ts` | Всё, что один клиент умеет разбирать и делать. Собирается из ядра и установленных плагинов; сортирует все декодеры по рангу в `Root` и заполняет `Picker` форматами. |
@@ -201,10 +217,13 @@ classDiagram
 | `.dedupe()`, `dedupe: true` | метода нет; у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, ничего не отправляется |
 | `.cache()`, `cache: { ttl }` | метода нет; у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, ничего не отправляется |
 | `sameOrigin: true` | у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "sameOrigin": …') }`, ничего не отправляется |
+| `auth: { token }` | у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "auth": …') }`, ничего не отправляется |
+| `queue: { limit }` | у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "queue": …') }`, ничего не отправляется |
+| `.paginate()` | метода нет | бросает `HttpError('No plugin adds "paginate": …')` |
 | ответ в формате без декодера | — | разбирает ядро: `text/*`, XML, NDJSON и urlencoded строкой, остальное `ArrayBuffer` |
 
 `sse()` бросает, потому что возвращает объект потока, а не результат; его ошибки и так бросаются из цикла
-([События сервера](streams.md)).
+([События сервера](streams.md)). `.paginate()` бросает по той же причине: он возвращает страницы, а не результат.
 
 ## Как типы следуют за плагинами
 
@@ -219,7 +238,7 @@ core.get(url).as('csv'); // не компилируется
 - `extend<P>(options: ExtendOptions<F | Installs<P[number]>, P>)` выводит кортеж плагинов из `use` и возвращает
   `Http<F | Installs<P[number]>>`: возможности родителя плюс возможности плагинов.
 - Запрос тоже несёт возможности: `HttpRequest<T, E, F>` это `Chained<T, E, F, false>`, пересечение `RequestBase`
-  (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, `RequestCache`, когда есть `'cache'`, и `RequestDownload`, когда есть `'progress'`;
+  (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, `RequestCache`, когда есть `'cache'`, `RequestPaginate`, когда есть `'paginate'`, и `RequestDownload`, когда есть `'progress'`;
   `BodyRequest` добавляет `RequestBody` и, с `'progress'`, `RequestUpload`.
 - `.as<K extends FormatName<F>>(format: K)` принимает только установленные форматы: встроенные и имена плагинов
   `decoder()`; `FormatData<F, K, T>` это тип данных для этого формата.

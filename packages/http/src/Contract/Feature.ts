@@ -6,11 +6,23 @@ import type { Format } from '@Http/Contract/Format';
  *
  * @description A client type carries the features it has, so methods and formats appear in TypeScript only once
  * their plugin is installed: `'sse'` adds `http.sse()` and `.as('sse')`, `'progress'` the progress listeners,
- * `'dedupe'` sharing of identical requests, `'cache'` the `cache` option, `'schema'` `.schema()`, `'retry'` `.retry()`, and each format its `.as()`; a format made with `decoder()` is a
+ * `'dedupe'` sharing of identical requests, `'cache'` the `cache` option, `'schema'` `.schema()`, `'retry'` `.retry()`, `'auth'` the `auth` option, `'queue'` the `queue` option,
+ * `'paginate'` `.paginate()`, and each format its `.as()`; a format made with `decoder()` is a
  * `CustomFormat`.
  */
 export type Feature =
-    Format | 'progress' | 'dedupe' | 'cache' | 'schema' | 'sameOrigin' | 'retry' | 'hooks' | CustomFormat;
+    | Format
+    | 'progress'
+    | 'dedupe'
+    | 'cache'
+    | 'schema'
+    | 'sameOrigin'
+    | 'retry'
+    | 'hooks'
+    | 'auth'
+    | 'queue'
+    | 'paginate'
+    | CustomFormat;
 
 /**
  * @summary The features of the core, without plugins: JSON and text.

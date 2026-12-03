@@ -15,3 +15,5 @@ Settings shared by every request of a client made with `http.extend()`.
 | [HTTP-CLI-07](HTTP-CLI-07.md) | Your own `fetch` | `SHOULD` | `done` |
 | [HTTP-CLI-08](HTTP-CLI-08.md) | Requests stay on the origin of `baseUrl` | `SHOULD` | `done` |
 | [HTTP-CLI-09](HTTP-CLI-09.md) | Hooks are a plugin | `SHOULD` | `done` |
+| [HTTP-CLI-10](HTTP-CLI-10.md) | A token renewed once after a 401 | `SHOULD` | `done` |
+| [HTTP-CLI-11](HTTP-CLI-11.md) | Answers from routes instead of the network | `SHOULD` | `done` |

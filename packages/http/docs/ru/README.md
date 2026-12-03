@@ -17,6 +17,7 @@
 - [Потоки: `http.sse()` и `http.ndjson()`](streams.md)
 - [Хуки и dedupe: `hooks`, `.dedupe()`](hooks.md)
 - [Кэш: опция `cache`](cache.md)
+- [Авторизация, очередь, страницы и моки: `auth`, `queue`, `.paginate()`, `mock()`](auth-queue-pages.md)
 - [Ошибки](errors.md)
 - [Уроки: `examples/`](lessons.md)
 - [Тесты](tests.md)

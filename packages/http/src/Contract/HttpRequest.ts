@@ -8,6 +8,7 @@ import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema'
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import type { FetchInit } from '@Http/Contract/FetchInit';
+import type { Pagination } from '@Http/Contract/Pagination';
 
 /**
  * @summary A request that is sent when it is awaited; every method returns a new request.
@@ -246,6 +247,37 @@ export interface RequestCache<T, E, F extends Feature, B extends boolean> {
 }
 
 /**
+ * @summary The method the paginate plugin adds to a request.
+ *
+ * @template T - The type of the decoded body of a page.
+ * @template E - The type of the decoded body of an error response.
+ *
+ * @example
+ * for await (const { data } of http.extend({ use: [paginate] }).get<User[]>('/api/users').paginate()) show(data);
+ */
+export interface RequestPaginate<T, E> {
+    /**
+     * @summary Walks the pages of the request: `for await` sends it, then the request of each next page.
+     *
+     * @description The next page is the `rel="next"` link of the `Link` header (GitHub, GitLab), or the URL that
+     * `next(data, response)` returns, relative to the URL of the page. Each page is `{ data, error }`; the walk ends
+     * after a page without a next one, after `max` pages or after the first error, which is the last page given.
+     * The next pages keep the method, headers, body and options of the request, but not the parameters of
+     * `.query()`: the URL of a next page holds its own.
+     *
+     * @param options - How the next page is found and how many pages are read.
+     * @returns The results of the pages, one at a time.
+     *
+     * @example
+     * const api = http.extend({ use: [paginate] });
+     * for await (const { data, error } of api.get<User[]>('/api/users').paginate({ max: 10 })) show(data ?? error);
+     * const cursor = api.get<Page>('/api/feed').paginate({ next: (page) => page.next && `/api/feed?after=${page.next}` });
+     * @see tests/Unit/Request/FluentRequest
+     */
+    paginate(options?: Pagination<T>): AsyncIterable<Result<T, E>>;
+}
+
+/**
  * @summary The method the progress plugin adds to every request.
  *
  * @template T - The type of the decoded body of a successful response.
@@ -351,6 +383,7 @@ export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T,
     ('retry' extends F ? RequestRetry<T, E, F, B> : unknown) &
     ('dedupe' extends F ? RequestDedupe<T, E, F, B> : unknown) &
     ('cache' extends F ? RequestCache<T, E, F, B> : unknown) &
+    ('paginate' extends F ? RequestPaginate<T, E> : unknown) &
     ('progress' extends F ? RequestDownload<T, E, F, B> : unknown) &
     (B extends true ? RequestBody<T, E, F, B> & ('progress' extends F ? RequestUpload<T, E, F, B> : unknown) : unknown);
 

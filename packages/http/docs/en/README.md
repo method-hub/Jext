@@ -17,6 +17,7 @@ How `http.send()` turns a `Response` into a value, why it is built this way and 
 - [Streams: `http.sse()` and `http.ndjson()`](streams.md)
 - [Hooks and dedupe: `hooks`, `.dedupe()`](hooks.md)
 - [Cache: the `cache` option](cache.md)
+- [Auth, queue, pages and mocks: `auth`, `queue`, `.paginate()`, `mock()`](auth-queue-pages.md)
 - [Errors](errors.md)
 - [Lessons: `examples/`](lessons.md)
 - [Tests](tests.md)

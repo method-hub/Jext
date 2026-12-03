@@ -1,0 +1,139 @@
+import type { Outgoing } from '@Http/Contract/Hooks';
+import type { QueueOptions } from '@Http/Contract/QueueOptions';
+import type { SendOptions } from '@Http/Contract/SendOptions';
+import type { Run, Sharing } from '@Http/Contract/Sharing';
+
+/**
+ * @summary Holds back the requests of one client: no more than `limit` in flight, no more than `rate.count` started
+ * in `rate.per` ms.
+ *
+ * @description The queue wraps `run`, the step that reaches the network, so a response from the cache or a request
+ * shared by dedupe never waits for a place, whatever the order of the plugins. A request holds its place until its
+ * response arrives (the headers, not the body), or until it fails. A request whose signal aborts while it waits leaves
+ * the queue with the reason of the signal. Requests start in the order they came.
+ */
+export default class Queue implements Sharing {
+    private readonly inner: Sharing | null;
+    private readonly waiting: Array<() => void> = [];
+    private readonly starts: number[] = [];
+    private active = 0;
+
+    /**
+     * @summary Creates the queue of one client.
+     *
+     * @param next - The sharing of another plugin a request goes through after this one, `null` when there is none.
+     */
+    constructor(next: Sharing | null = null) {
+        this.inner = next;
+    }
+
+    /**
+     * @summary Passes the request on with `run` wrapped, so it waits for a place before it reaches the network.
+     *
+     * @param request - The URL (or a `Request`) and the settings of the request.
+     * @param options - The delivery options; `queue` holds the limits.
+     * @param run - Sends the request with these settings.
+     * @returns The response.
+     * @see tests/Unit/Delivery/Queue
+     */
+    public share(request: Outgoing, options: SendOptions, run: Run): Promise<Response> {
+        const { queue, ...rest } = options as SendOptions & { queue?: QueueOptions };
+        const send: Run = queue ? (init, settings) => this.hold(queue, init.signal, () => run(init, settings)) : run;
+
+        return this.inner ? this.inner.share(request, rest, send) : send(request.init, rest);
+    }
+
+    /** @inheritDoc */
+    public clear(): void {
+        this.inner?.clear();
+    }
+
+    /**
+     * @summary Runs a task once a place is free and gives the place back when the task ends.
+     *
+     * @param queue - The limits.
+     * @param signal - The signal of the request: an abort ends the wait.
+     * @param task - Sends the request.
+     * @returns The response.
+     */
+    private async hold(
+        queue: QueueOptions,
+        signal: AbortSignal | null | undefined,
+        task: () => Promise<Response>
+    ): Promise<Response> {
+        const started = await this.enter(queue, signal);
+
+        // A request whose signal aborted while it waited leaves with the reason of the signal, as fetch does
+        if (!started) {
+            signal?.throwIfAborted();
+        }
+
+        try {
+            return await task();
+        } finally {
+            this.active -= 1;
+            this.pump(queue);
+        }
+    }
+
+    /**
+     * @summary Puts the request at the end of the queue and waits until it may start or its signal aborts.
+     *
+     * @param queue - The limits.
+     * @param signal - The signal of the request.
+     * @returns `true` when the request may start, `false` when its signal aborted and it left the queue.
+     * @throws {unknown} The reason of the signal when it is aborted already.
+     */
+    private enter(queue: QueueOptions, signal: AbortSignal | null | undefined): Promise<boolean> {
+        return new Promise<boolean>((resolve) => {
+            // A throw here rejects the promise: an aborted request does not wait at all
+            signal?.throwIfAborted();
+
+            const start = (): void => {
+                signal?.removeEventListener('abort', leave);
+                resolve(true);
+            };
+            const leave = (): void => {
+                this.waiting.splice(this.waiting.indexOf(start), 1);
+                resolve(false);
+            };
+
+            signal?.addEventListener('abort', leave, { once: true });
+            this.waiting.push(start);
+            this.pump(queue);
+        });
+    }
+
+    /**
+     * @summary Starts the waiting requests from the first one while the limits allow; when only the rate holds the
+     * first one back, tries again once the oldest start leaves the window.
+     *
+     * @param queue - The limits.
+     */
+    private pump({ limit = Infinity, rate }: QueueOptions): void {
+        const now = Date.now();
+
+        // Starts older than the window no longer count
+        while (rate && this.starts.length > 0 && now - this.starts[0] >= rate.per) {
+            this.starts.shift();
+        }
+
+        while (this.waiting.length > 0 && this.active < limit) {
+            const delay = rate && this.starts.length >= rate.count ? this.starts[0] + rate.per - now : 0;
+
+            if (delay > 0) {
+                setTimeout(() => this.pump({ limit, rate }), delay);
+
+                return;
+            }
+
+            this.active += 1;
+
+            if (rate) {
+                this.starts.push(now);
+            }
+
+            this.waiting.shift()?.();
+        }
+    }
+}

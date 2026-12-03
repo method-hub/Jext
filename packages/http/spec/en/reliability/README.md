@@ -20,3 +20,4 @@ What keeps a request from hanging, recovers transient failures and avoids duplic
 | [HTTP-REL-12](HTTP-REL-12.md) | A change drops the cache however it is sent | `SHOULD` | `done` |
 | [HTTP-REL-13](HTTP-REL-13.md) | The first caller gets the real response | `SHOULD` | `done` |
 | [HTTP-REL-14](HTTP-REL-14.md) | Retries are a plugin | `SHOULD` | `done` |
+| [HTTP-REL-15](HTTP-REL-15.md) | A limit of requests in flight and of their rate | `SHOULD` | `done` |

@@ -11,6 +11,7 @@ import type { Run, Sharing } from '@Http/Contract/Sharing';
 import type { Transport } from '@Http/Contract/Transport';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
+import type { Page, Pagination } from '@Http/Contract/Pagination';
 import HttpError from '@Http/Error/HttpError';
 import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
@@ -144,7 +145,7 @@ export default class Http implements Sender, Kernel {
     }
 
     /**
-     * @summary Sends one request as the client does, with its `baseUrl`, headers and hooks, without retries.
+     * @summary Sends one request as the client does, with its `baseUrl`, headers, token and hooks, without retries.
      *
      * @description What a plugin uses to send its own requests: the sse plugin opens each connection with it.
      *
@@ -153,9 +154,14 @@ export default class Http implements Sender, Kernel {
      * @returns The response after the `afterResponse` hooks.
      */
     public async exchange(url: string, init: RequestInit): Promise<Response> {
-        const send = this.defaults.fetch ?? fetch;
+        const send = this.kit.fetch(this.defaults.fetch);
 
-        return this.hook(this.prepare(url, init), (request) => send(request.url, request.init));
+        return this.signed(this.prepare(url, init), (request) => send(request.url, request.init));
+    }
+
+    /** @inheritDoc */
+    public paginate<T, E>(page: Page<T, E>, options: Pagination<T>): AsyncIterable<Result<T, E>> {
+        return this.kit.part('paginate', 'paginate')(page, options);
     }
 
     /**
@@ -180,7 +186,22 @@ export default class Http implements Sender, Kernel {
      * @returns The response after the `afterResponse` hooks.
      */
     private deliver(url: string | URL | Request, init: RequestInit, options: SendOptions): Promise<Response> {
-        return this.hook(this.prepare(url, init), (request) => this.transmit(request, options));
+        return this.signed(this.prepare(url, init), (request) => this.transmit(request, options));
+    }
+
+    /**
+     * @summary Signs the request with the token of the client (auth plugin) and sends it through the hooks; without
+     * `auth` it goes to the hooks straight away.
+     *
+     * @param outgoing - The request before the token and the hooks.
+     * @param send - Sends the request the `beforeRequest` hooks return.
+     * @returns The response after the `afterResponse` hooks.
+     */
+    private signed(outgoing: Outgoing, send: (request: Outgoing) => Promise<Response>): Promise<Response> {
+        const { auth } = this.defaults;
+        const through = (request: Outgoing): Promise<Response> => this.hooked(request, send);
+
+        return auth ? this.kit.part('authorize', 'auth')(auth, outgoing, through) : through(outgoing);
     }
 
     /**
@@ -190,7 +211,7 @@ export default class Http implements Sender, Kernel {
      * @param send - Sends the request the `beforeRequest` hooks return.
      * @returns The response after the `afterResponse` hooks.
      */
-    private hook(outgoing: Outgoing, send: (request: Outgoing) => Promise<Response>): Promise<Response> {
+    private hooked(outgoing: Outgoing, send: (request: Outgoing) => Promise<Response>): Promise<Response> {
         // Without hooks the core needs no plugin, and the response goes straight back
         return this.hooks.length === 0 ? send(outgoing) : this.kit.hook(this.hooks, outgoing, send);
     }
@@ -236,16 +257,16 @@ export default class Http implements Sender, Kernel {
      * plugins (dedupe, cache) when one is installed.
      *
      * @description A sharing turns off the option it handled before it calls `run`, so an option still on there
-     * (`dedupe`, `cache`) has no plugin.
+     * (`dedupe`, `cache`, `queue`) has no plugin.
      * @param request - The request after the `beforeRequest` hooks.
      * @param options - The delivery options.
      * @returns The response.
-     * @throws {HttpError} When the request asks for progress, dedupe or cache and its plugin is not installed.
+     * @throws {HttpError} When the request asks for progress, dedupe, cache or a queue and its plugin is not installed.
      */
     private transmit(request: Outgoing, options: SendOptions): Promise<Response> {
         const transport = this.kit.transport(request.url, options, this.defaults.fetch);
         const run: Run = (init, rest) => {
-            const left = rest.dedupe ? 'dedupe' : rest.cache && 'cache';
+            const left = (['dedupe', 'cache', 'queue'] as const).find((option) => (rest as ClientOptions)[option]);
 
             if (left) {
                 throw Kit.missing(left);

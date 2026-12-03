@@ -13,6 +13,7 @@ export type {
     RequestCache,
     RequestSchema,
     RequestRetry,
+    RequestPaginate,
     RequestDownload,
     RequestUpload,
 } from '@Http/Contract/HttpRequest';
@@ -38,6 +39,10 @@ export type { FetchInit } from '@Http/Contract/FetchInit';
 export type { Fetch } from '@Http/Contract/Fetch';
 export type { Cache } from '@Http/Contract/Cache';
 export type { Retry, RetryOptions } from '@Http/Contract/RetryOptions';
+export type { Auth, Token } from '@Http/Contract/Auth';
+export type { QueueOptions, Rate } from '@Http/Contract/QueueOptions';
+export type { Pagination, NextPage, Page } from '@Http/Contract/Pagination';
+export type { Routes, MockRequest, MockAnswer, MockHandler } from '@Http/Contract/Mock';
 export type { Progress, ProgressListener } from '@Http/Contract/Progress';
 export type { StreamRequest, NdjsonRequest } from '@Http/Contract/StreamRequest';
 export type { StreamOptions, NdjsonOptions } from '@Http/Contract/StreamOptions';

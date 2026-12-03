@@ -32,3 +32,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0024](0024-retry-plugin.md) | Retries move into the retry plugin | accepted |
 | [0025](0025-hooks-plugin.md) | Hooks move into the hooks plugin | accepted |
 | [0026](0026-plugin-budget.md) | The budget of a plugin is 2 KB | accepted |
+| [0027](0027-auth-queue-paginate-mock-plugins.md) | The auth, queue, paginate and mock plugins | accepted |

@@ -55,6 +55,8 @@ export default class Inflight implements Sharing {
      * any other request runs on its own.
      *
      * @description The request goes on with `dedupe` off, so the next sharing and the client know it was handled.
+     * Requests join only with the same `timeout` and `retry` as well as the same key: the settings of the first caller
+     * apply to everyone who joins it.
      *
      * @param request - The URL (or a `Request`) and the settings of the request.
      * @param options - The delivery options.
@@ -78,7 +80,8 @@ export default class Inflight implements Sharing {
             return forward(init);
         }
 
-        const key = Inflight.key(url, init);
+        // Other timeout or retries are another request: the first caller's settings would apply to all
+        const key = `${Inflight.key(url, init)} ${JSON.stringify([options.timeout, options.retry])}`;
 
         return this.send(key, init.signal ?? null, (signal) => forward({ ...init, signal }));
     }

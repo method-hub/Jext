@@ -185,7 +185,8 @@ export interface RequestDedupe<T, E, F extends Feature, B extends boolean> {
     /**
      * @summary Lets an identical GET or HEAD request that is already in flight answer this one too.
      *
-     * @description Requests are identical when the method, the URL and the headers are. Each caller gets its own
+     * @description Requests are identical when the method, the URL, the headers, `credentials`, `mode`, `cache`,
+     * `redirect`, `timeout` and `retry` are: a request with other settings is sent on its own. Each caller gets its own
      * copy of the response. A caller's signal stops only its own wait; the shared request is aborted when every
      * caller has stopped. `false` turns off the dedupe set by `http.extend()`.
      *

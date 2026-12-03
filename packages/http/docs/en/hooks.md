@@ -39,7 +39,7 @@ is sent.
 | `src/Delivery/HookRunner.ts` | class | Runs the hooks in order; `concat()` joins the hooks of two clients; `idle()` says there are none, so `Http` skips them; a failed hook becomes an `HttpError` | `Http` |
 | `plugins/dedupe.ts` | plugin | `share()` gives each client its own `Inflight` | `Kit.share()` |
 | `src/Contract/Sharing.ts` | interface | `share(request, options, run)`: runs the request alone or joins an identical one | `Http` |
-| `src/Delivery/Inflight.ts` | class | `share()` decides whether a request may be shared; the requests in flight by key; joins a caller, gives each a `clone()`, aborts when every caller left | `Http`, through `Sharing` |
+| `src/Delivery/Inflight.ts` | class | `share()` decides whether a request may be shared and adds `timeout` and `retry` to the key; the requests in flight by key; joins a caller, gives each a `clone()`, aborts when every caller left | `Http`, through `Sharing` |
 | `src/Contract/DeliveryOptions.ts` | interface | gets `dedupe?: boolean`, so `ClientOptions`, `SendOptions` and `RequestOptions` have it | `Http.send()` |
 | `src/Contract/ClientOptions.ts` | interface | gets `hooks?: Hooks` | `Http.extend()` |
 | `src/Request/FluentRequest.ts` | class | `.dedupe(enabled = true)` | the caller |
@@ -222,7 +222,7 @@ sequenceDiagram
 | every caller aborts | the shared request is aborted and removed; the next caller starts a new one |
 | the only caller aborts after the headers | the download is aborted too |
 | the shared request fails | every caller gets the same error |
-| callers with different `.timeout()` or `.retry()` | the first caller's settings drive the shared request |
+| callers with different `.timeout()` or `.retry()` | separate requests: each gets the timeout and the retries it asked for |
 | `extend({ dedupe: true })` and `.dedupe(false)` | that one request is not shared |
 | two clients made by `extend()` | each has its own `Inflight`: no sharing between them |
 

@@ -14,3 +14,4 @@ How the body of a response becomes a value, by Content-Type or by the format the
 | [HTTP-FMT-06](HTTP-FMT-06.md) | XML is a plugin | `MUST` | `done` |
 | [HTTP-FMT-07](HTTP-FMT-07.md) | CSV and TSV are a plugin | `SHOULD` | `done` |
 | [HTTP-FMT-08](HTTP-FMT-08.md) | Formats of the application | `SHOULD` | `done` |
+| [HTTP-FMT-09](HTTP-FMT-09.md) | JSON is recognised by its whole media type | `MUST` | `done` |

@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | [HTTP-REQ](requests/README.md) | Запросы | 9 | 9 |
 | [HTTP-RES](results/README.md) | Результат и ошибки | 6 | 6 |
-| [HTTP-FMT](formats/README.md) | Форматы ответа | 8 | 8 |
+| [HTTP-FMT](formats/README.md) | Форматы ответа | 9 | 9 |
 | [HTTP-SCH](schema/README.md) | Проверка данных | 5 | 5 |
 | [HTTP-CLI](client/README.md) | Клиенты | 8 | 8 |
 | [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение, кэш | 13 | 13 |

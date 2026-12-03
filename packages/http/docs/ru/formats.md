@@ -211,7 +211,7 @@ flowchart TD
 | # | Декодер · ранг · плагин | Принимает | Возвращает |
 | --- | --- | --- | --- |
 | 1 | `EmptyParser` · 0 · ядро | статус 204, 205, 304, `Content-Length: 0`, ответ без тела (HEAD) | `null` |
-| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`; тело, которое парсится как JSON, если Content-Type нет | разобранный JSON |
+| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`, по типу до `;` целиком (`application/jsonl` и `application/jsonlines` не JSON); тело, которое парсится как JSON, если Content-Type нет | разобранный JSON |
 | 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются) |
 | 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
 | 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
@@ -220,7 +220,7 @@ flowchart TD
 | 8 | `BlobParser` · 70 · `binary` | `Content-Disposition: attachment` с любым типом, не пойманным выше | `Blob` |
 | 9 | `NdjsonParser` · 80 · `ndjson` | `application/x-ndjson`, `application/ndjson`, `application/jsonlines`, `application/jsonl` | массив, по элементу на строку |
 | 10 | `CsvParser` · 90 · `csv` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (кавычки по RFC 4180) |
-| 11 | `SseParser` · 100 · `sse` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
+| 11 | `SseParser` · 100 · `sse` | `text/event-stream`, по типу до `;` целиком | `AsyncIterable<ServerEvent>` |
 | 12 | `MediaParser` · 110 · `binary` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
 | 13 | `CustomParser` · 115 · `decoder()` | то, на что `accepts()` приложения отвечает `true` | то, что возвращает `read()` |
 | 14 | `TextParser` · 120 · ядро | `text/*`, `application/javascript`, `application/sql`; ещё XML, NDJSON и urlencoded, если их плагин не стоит | `string` |

@@ -5,7 +5,21 @@ import dts from 'vite-plugin-dts';
 const packages = resolve(__dirname, '..');
 
 /** The http plugins, each a subpath export: `@metapraxis/jext/csv` is `dist/plugins/csv.mjs`. */
-const plugins = ['sse', 'progress', 'dedupe', 'xml', 'csv', 'ndjson', 'html', 'form', 'binary', 'decoder', 'all'];
+const plugins = [
+  'sse',
+  'progress',
+  'dedupe',
+  'cache',
+  'schema',
+  'xml',
+  'csv',
+  'ndjson',
+  'html',
+  'form',
+  'binary',
+  'decoder',
+  'all',
+];
 
 /**
  * `vite build` writes the ES module, CommonJS and types of the aggregator: `index.ts` and one entry per http plugin

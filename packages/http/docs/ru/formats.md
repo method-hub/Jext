@@ -212,7 +212,7 @@ flowchart TD
 | # | Декодер · ранг · плагин | Принимает | Возвращает |
 | --- | --- | --- | --- |
 | 1 | `EmptyParser` · 0 · ядро | статус 204, 205, 304, `Content-Length: 0`, ответ без тела (HEAD) | `null` |
-| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`, по типу до `;` целиком (`application/jsonl` и `application/jsonlines` не JSON); тело, которое парсится как JSON, если Content-Type нет | разобранный JSON |
+| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`, по типу до `;` целиком (`application/jsonl` и `application/jsonlines` не JSON); тело, которое парсится как JSON, если Content-Type нет (копия читается один раз; `wrap()` отдаёт это значение, а не парсит снова) | разобранный JSON |
 | 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются) |
 | 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
 | 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |

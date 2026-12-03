@@ -64,6 +64,9 @@ export default class Store implements Sharing {
      * @summary Answers a GET request with a string URL from memory when `cache` is set, drops the stored responses
      * a request that changes data makes old, and passes every request on with `cache` off.
      *
+     * @description A POST, PUT, PATCH or DELETE drops the stored responses of its path however it was sent: with a
+     * string URL, as a `Request` object (its method and URL) or with a progress listener.
+     *
      * @param request - The URL (or a `Request`) and the settings of the request.
      * @param options - The delivery options.
      * @param run - Sends the request with these settings.
@@ -72,20 +75,22 @@ export default class Store implements Sharing {
      */
     public share({ url, init }: Outgoing, options: SendOptions, run: Run): Promise<Response> {
         const { cache, ...rest } = options;
-        const method = (init.method ?? 'GET').toUpperCase();
+        const request = url instanceof Request ? url : null;
+        const method = (init.method ?? request?.method ?? 'GET').toUpperCase();
         const forward = (settings: RequestInit): Promise<Response> =>
             this.next ? this.next.share({ url, init: settings }, rest, run) : run(settings, rest);
-        const local = typeof url === 'string' && !options.onUploadProgress && !options.onDownloadProgress;
+        const reads = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
 
-        if (!local || method === 'HEAD' || method === 'OPTIONS') {
-            return forward(init);
+        // A change drops what it made old however it was sent: as a Request object or with a progress listener too
+        if (!reads) {
+            return this.change(request?.url ?? (url as string), forward(init));
         }
 
-        if (method !== 'GET') {
-            return this.change(url, forward(init));
-        }
+        const local = !request && method === 'GET' && !options.onUploadProgress && !options.onDownloadProgress;
 
-        return cache ? this.answer({ key: Inflight.key(url, init), url, init, cache, forward }) : forward(init);
+        return local && cache
+            ? this.answer({ key: Inflight.key(url as string, init), url: url as string, init, cache, forward })
+            : forward(init);
     }
 
     /**
@@ -155,25 +160,32 @@ export default class Store implements Sharing {
             return Store.copy(entry);
         }
 
-        const current = generation === this.generation;
-        const storable =
-            current && response.status === 200 && !/no-store/iu.test(response.headers.get('cache-control') ?? '');
+        const fresh = response.status === 200;
+        const forbidden = /no-store/iu.test(response.headers.get('cache-control') ?? '');
 
-        return storable ? this.save(lookup, response) : response;
+        // The server said not to keep it: the old entry goes too, so a longer ttl later cannot bring it back
+        if (fresh && forbidden) {
+            this.entries.delete(key);
+        }
+
+        return fresh && !forbidden && generation === this.generation ? this.save(lookup, response) : response;
     }
 
     /**
      * @summary Stores a response as the newest one and drops the oldest ones over the limit.
      *
+     * @description The body is read from a clone, so the caller gets the response of the server itself, with its
+     * `url` and `redirected`; the later copies from memory have neither.
+     *
      * @param lookup - The request.
      * @param response - The response to store.
-     * @returns A copy of the stored response.
+     * @returns The same response.
      */
     private async save({ key, url, cache }: Lookup, response: Response): Promise<Response> {
         const { status, statusText } = response;
         const entry: Entry = {
             url,
-            body: await response.arrayBuffer(),
+            body: await response.clone().arrayBuffer(),
             init: { status, statusText, headers: [...response.headers] },
             time: Date.now(),
         };
@@ -190,7 +202,7 @@ export default class Store implements Sharing {
             this.entries.delete(old);
         }
 
-        return Store.copy(entry);
+        return response;
     }
 
     /**
@@ -216,6 +228,9 @@ export default class Store implements Sharing {
      * @param path - The path a request changed.
      */
     private drop(path: string): void {
+        // A response asked for before the change may hold the old data: it is not stored
+        this.generation += 1;
+
         for (const [key, entry] of this.entries) {
             const other = Store.path(entry.url);
             const related = other === path || other.startsWith(`${path}/`) || path.startsWith(`${other}/`);
@@ -252,14 +267,17 @@ export default class Store implements Sharing {
     }
 
     /**
-     * @summary The URL without its query and fragment, and without a trailing slash.
+     * @summary The URL, made absolute against the page in a browser, without its query, fragment and trailing slash.
      *
      * @param url - The URL.
      * @returns The path.
      * @see tests/Unit/Delivery/Store
      */
     public static path(url: string): string {
-        const [path] = url.split(/[?#]/u, 1);
+        // In a browser a relative URL and the absolute URL of a Request object name the same resource
+        const page = (globalThis as { location?: Location }).location?.href;
+        const absolute = page ? new URL(url, page).href : url;
+        const [path] = absolute.split(/[?#]/u, 1);
 
         return path.replace(/\/+$/u, '');
     }

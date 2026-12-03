@@ -9,7 +9,7 @@ axios, each checked by a Size test ([ADR 0016](../../../../../.github/docs/adr/e
 
 Measured on 2026-12-03 on the built package (`vite build`, private names shortened, [ADR 0013](../../../adr/en/0013-private-names.md)),
 bundled with esbuild (min + gzip 9): the core 3.81 KB (3901 bytes), ofetch 3.95 KB (4042 bytes), ky 10.69 KB, axios 22.04 KB; the core with
-every plugin 8.67 KB without `fast-xml-parser`.
+every plugin 8.72 KB without `fast-xml-parser`.
 
 Proved by:
 

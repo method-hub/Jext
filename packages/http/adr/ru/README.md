@@ -27,3 +27,4 @@
 | [0019](0019-schema-plugin.md) | Проверка данных переходит в плагин schema | принято |
 | [0020](0020-isolation-and-cancellation.md) | Ключ общих запросов, `clearCache()` и отмена на любом пути | принято |
 | [0021](0021-same-origin-plugin.md) | Плагин same-origin держит запросы на origin `baseUrl` | принято |
+| [0022](0022-cache-consistency.md) | Что кэш хранит, что сбрасывает и первый ответ | принято |

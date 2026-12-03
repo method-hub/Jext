@@ -17,3 +17,5 @@ What keeps a request from hanging, recovers transient failures and avoids duplic
 | [HTTP-REL-09](HTTP-REL-09.md) | Requests with other credentials never share a response | `MUST` | `done` |
 | [HTTP-REL-10](HTTP-REL-10.md) | Clearing the cache on sign-in and sign-out | `SHOULD` | `done` |
 | [HTTP-REL-11](HTTP-REL-11.md) | An abort works on every path | `MUST` | `done` |
+| [HTTP-REL-12](HTTP-REL-12.md) | A change drops the cache however it is sent | `SHOULD` | `done` |
+| [HTTP-REL-13](HTTP-REL-13.md) | The first caller gets the real response | `SHOULD` | `done` |

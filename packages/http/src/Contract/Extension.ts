@@ -28,8 +28,8 @@ export interface Extension {
     readonly parsers?: readonly Placed[];
     /** Picks the transport of a request with progress listeners. */
     readonly transport?: (url: string | Request, options: ProgressOptions) => Transport;
-    /** Creates the sharing of identical requests for a client. */
-    readonly share?: () => Sharing;
+    /** Creates the sharing of a client (dedupe, cache) in front of the sharing of the plugins installed before. */
+    readonly share?: (next: Sharing | null) => Sharing;
     /** Opens a stream of server events through the client. */
     readonly open?: (kernel: Kernel, url: string, options: StreamOptions) => StreamRequest;
     /** Opens a stream of NDJSON values through the client. */

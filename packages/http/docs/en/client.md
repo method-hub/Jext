@@ -25,7 +25,7 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // keeps baseUrl, 
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
 | `src/Http.ts` | class | `extend(options)` merges the options into the settings of this client and returns `new Http(kit, settings)`, with `kit.with(use)` when plugins are given. `send()` applies the settings. | the caller |
-| `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, hooks? }`; `extend()` also takes `use`, the plugins to install ([Plugins](plugins.md)). | `extend()`, `Http` |
+| `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch? }`; `extend()` also takes `use`, the plugins to install ([Plugins](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | class, static | `resolve(base, url)`: joins the base and a relative URL with one slash, leaves an absolute URL as it is. | `Http.send()` |
 
 ## Classes
@@ -69,6 +69,7 @@ classDiagram
 | `timeout` | replaced | `.timeout(ms)` wins, `.timeout(0)` turns it off |
 | `retry` | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
+| `cache` | replaced | `.cache()` wins, `.cache(false)` turns it off |
 | `hooks` | appended: the hooks of the client first, then the new ones | — (hooks are set only on a client) |
 | `init` (options of `fetch`) | merged field by field; a field set again wins | merged; `.init()` of the request wins, its method, body, headers, signal and keepalive always win |
 | `fetch` | replaced | — (set only on a client) |
@@ -82,8 +83,8 @@ flowchart LR
 ```
 
 `http`, `api`, `admin` and `v3` are four clients. Each one keeps its own settings; none of them can change another.
-They share the decoders, which have no state; a client with new plugins gets a new `Kit` built from them. Each one has its own `Inflight`, so `dedupe`
-never joins requests of two clients.
+They share the decoders, which have no state; a client with new plugins gets a new `Kit` built from them. Each one has its own `Inflight` and `Store`, so
+`dedupe` never joins requests of two clients and `cache` never answers one client with the response of another.
 
 ## Where the settings apply: `send()`
 
@@ -93,8 +94,9 @@ The settings are applied in `send()`, so the request object and the low-level `s
    and the client headers (it already carries its own URL and headers); `timeout` and `retry` still apply.
 2. The `init` of the client (`credentials`, `cache`, `dispatcher` on Node…) goes under the `RequestInit` of the
    request, then the client headers are copied into a new `Headers`, and the headers of `init` are set on top.
-3. `timeout`, `retry` and `dedupe` of `options` win; when they are not given, the values of the client are used.
-4. The `beforeRequest` hooks get the result, the request goes out (shared when `dedupe` allows it), the
+3. The options of the request go over the options of the client in one spread, `{ ...client, ...request }`: `timeout`,
+   `retry`, `dedupe`, `cache` of the request win, and the client's apply when the request does not have the key.
+4. The `beforeRequest` hooks get the result, the request goes out (through the sharings of dedupe and cache when they are installed), the
    `afterResponse` hooks get the response: see [Hooks and dedupe](hooks.md#hooks-and-dedupe-hooks-dedupe).
 
 `http.sse()` uses steps 1, 2 and 4.

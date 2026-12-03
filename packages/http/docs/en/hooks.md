@@ -108,7 +108,7 @@ flowchart LR
     P --> H{"HookRunner.idle()?"}
     H -->|no| B["HookRunner.request()<br/>beforeRequest hooks"]
     H -->|"yes: Http.deliver()<br/>skips both hook steps"| S
-    B --> S{"dedupe on?<br/>then Inflight.share():<br/>GET or HEAD, string URL,<br/>no progress"}
+    B --> S{"a sharing installed?<br/>Inflight.share() with dedupe on:<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
     S -->|no| D["Delivery.send()<br/>transport, timeout, retry"]
     I --> D
@@ -178,9 +178,9 @@ sequenceDiagram
     Note over A,B: each decodes its own copy: .as('text'), .schema(User), afterResponse
 ```
 
-1. `Http` hands a request to the sharing only with `dedupe` on (the request's own value, or the client's), and
-   `Inflight.share()` lets it in only with method GET or HEAD, a string URL and no progress listener; any other
-   request runs alone.
+1. `Http` hands every request to the sharing when a plugin installed one (dedupe, cache: [Cache](cache.md#the-chain-of-sharings)).
+   `Inflight.share()` lets it in only with `dedupe` on (the request's own value, or the client's), method GET or HEAD,
+   a string URL and no progress listener; any other request goes on alone, with `dedupe: false`.
 2. `Inflight.key()` is the method, the URL and the headers. `Headers` lowercases and sorts the names, so the order
    and the case do not matter. The key is taken after the `beforeRequest` hooks, so it sees the final headers.
 3. With no entry for the key, `open()` creates an `AbortController` and calls `start(signal)`, which is
@@ -188,7 +188,7 @@ sequenceDiagram
 4. Every caller waits for the same promise and gets `response.clone()`: a body can be read only once, and the
    original response is never read.
 5. When the response arrives or fails, the entry is removed. The next request goes to the network again: this is
-   not a cache.
+   not a cache. Keeping responses is the job of the cache plugin: [Cache](cache.md).
 
 ## What is shared and what is not
 
@@ -224,7 +224,7 @@ Two components ask for `/me` with `extend({ dedupe: true, hooks: { beforeRequest
 | What | Tests |
 | --- | --- |
 | `HookRunner` | `tests/Unit/Delivery/HookRunner/`: no hooks, order, nothing returned, async, throws, rejects and stops the next hooks, a new response, the arguments, an `afterResponse` that throws, `concat`, `idle` with and without hooks |
-| `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` shares a GET and runs a POST, a `Request` and a request with a listener alone; the key ignores order and case, differs by method, header and URL; shared, other keys, one after another, a failed request, one caller aborts, every caller aborts, a new request after that, aborted before |
+| `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` shares a GET with `dedupe` on and runs a GET without it, a POST, a `Request` and a request with a listener alone; the key ignores order and case, differs by method, header and URL; shared, other keys, one after another, a failed request, one caller aborts, every caller aborts, a new request after that, aborted before |
 | the facade | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: shared, off, different headers, POST, progress, one caller aborted, the client setting and `.dedupe(false)`, hooks change the request and the response, failed hooks, hooks once with retries, the order of parent and child, the parent unchanged |
 | the request object | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |
 | `http` against a local server | `tests/Feature/Http/Http.dedupe` (`.as('text')` and `.schema()` on one response), `Http.hooks.refresh` (401, a new token, the request sent again) |

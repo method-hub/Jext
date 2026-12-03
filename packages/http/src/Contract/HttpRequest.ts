@@ -1,3 +1,4 @@
+import type { Cache } from '@Http/Contract/Cache';
 import type { Result } from '@Http/Contract/Result';
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
@@ -186,6 +187,36 @@ export interface RequestDedupe<T, E, F extends Feature, B extends boolean> {
 }
 
 /**
+ * @summary The method the cache plugin adds to a request.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * await http.extend({ use: [cache] }).get('/api/users').cache({ ttl: 60_000 });
+ */
+export interface RequestCache<T, E, F extends Feature, B extends boolean> {
+    /**
+     * @summary Answers a GET request from memory while the stored response is fresh.
+     *
+     * @description A response is returned from memory for `ttl` ms, for `stale` more ms at once while a request
+     * refreshes it, and after that the request asks the server with `If-None-Match` and `If-Modified-Since`, so a
+     * `304` returns the stored body. `false` turns off the cache set by `http.extend()` for this request.
+     *
+     * @param cache - How long a response is kept, or `false`.
+     * @returns A new request with the setting.
+     *
+     * @example
+     * const api = http.extend({ use: [cache] });
+     * const { data } = await api.get('/api/users').cache({ ttl: 60_000 }); // from memory for a minute
+     * @see tests/Unit/Request/FluentRequest
+     */
+    cache(cache: Cache | false): Chained<T, E, F, B>;
+}
+
+/**
  * @summary The method the progress plugin adds to every request.
  *
  * @template T - The type of the decoded body of a successful response.
@@ -288,6 +319,7 @@ export interface RequestBody<T, E, F extends Feature, B extends boolean> {
  */
 export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T, E, F, B> &
     ('dedupe' extends F ? RequestDedupe<T, E, F, B> : unknown) &
+    ('cache' extends F ? RequestCache<T, E, F, B> : unknown) &
     ('progress' extends F ? RequestDownload<T, E, F, B> : unknown) &
     (B extends true ? RequestBody<T, E, F, B> & ('progress' extends F ? RequestUpload<T, E, F, B> : unknown) : unknown);
 

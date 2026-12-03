@@ -102,13 +102,14 @@ export default class Kit {
     }
 
     /**
-     * @summary Creates the sharing of identical requests for a client, when the dedupe plugin is installed.
+     * @summary Creates the sharing of a client: the sharings of the installed plugins chained in the order of
+     * installation, the last one in front.
      *
-     * @returns The sharing, `null` without the plugin.
+     * @returns The sharing, `null` when no plugin adds one (dedupe, cache).
      * @see tests/Unit/Root/Kit
      */
     public share(): Sharing | null {
-        return this.extensions.find((extension) => extension.share)?.share?.() ?? null;
+        return this.extensions.reduce<Sharing | null>((next, extension) => extension.share?.(next) ?? next, null);
     }
 
     /**

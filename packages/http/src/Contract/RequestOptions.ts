@@ -1,3 +1,4 @@
+import type { Cache } from '@Http/Contract/Cache';
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
 import type { Feature, Installed } from '@Http/Contract/Feature';
@@ -29,6 +30,8 @@ export interface RequestOptions<F extends Feature = Feature> {
     retry?: Retry;
     /** Same as `.dedupe()`: share the response with an identical request in flight; `false` turns it off. */
     dedupe?: Installed<'dedupe', F, boolean>;
+    /** Same as `.cache()`: answer a GET from memory while the stored response is fresh; `false` turns it off. */
+    cache?: Installed<'cache', F, Cache | false>;
     /** Same as `.onDownloadProgress()`: called while the body of the response is received. */
     onDownloadProgress?: Installed<'progress', F, ProgressListener>;
     /** Same as `.as()`; the type is not inferred from the options object, use `.as()` for that. */

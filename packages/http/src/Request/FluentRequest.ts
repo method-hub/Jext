@@ -10,6 +10,7 @@ import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema'
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import type { FetchInit } from '@Http/Contract/FetchInit';
+import type { Cache } from '@Http/Contract/Cache';
 import HttpError from '@Http/Error/HttpError';
 import Encoder from '@Http/Request/Encoder';
 import QueryString from '@Http/Request/QueryString';
@@ -95,6 +96,11 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     /** @inheritDoc */
     public dedupe(enabled = true): FluentRequest<T, E> {
         return this.with({ dedupe: enabled });
+    }
+
+    /** @inheritDoc */
+    public cache(cache: Cache | false): FluentRequest<T, E> {
+        return this.with({ cache });
     }
 
     /** @inheritDoc */

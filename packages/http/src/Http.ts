@@ -9,7 +9,7 @@ import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Outgoing } from '@Http/Contract/Hooks';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { Plugin } from '@Http/Contract/Plugin';
-import type { Sharing } from '@Http/Contract/Sharing';
+import type { Run, Sharing } from '@Http/Contract/Sharing';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import HttpError from '@Http/Error/HttpError';
@@ -109,12 +109,12 @@ export default class Http implements Sender, Kernel {
         init: RequestInit = {},
         options: SendOptions = {}
     ): Promise<Result<T, E>> {
-        const timeout = options.timeout ?? this.defaults.timeout ?? 0;
-        const { retry = this.defaults.retry, dedupe = this.defaults.dedupe } = options;
+        // The options of the request go over those of the client: the cache plugin reads its own from here too
+        const settings: SendOptions = { ...this.defaults, ...options };
         let response: Response;
 
         try {
-            response = await this.deliver(url, init, { ...options, timeout, retry, dedupe });
+            response = await this.deliver(url, init, settings);
         } catch (cause: unknown) {
             if (cause instanceof HttpError) {
                 return { data: null, error: cause as HttpError<E> };
@@ -122,7 +122,10 @@ export default class Http implements Sender, Kernel {
 
             const failure = { status: 0, response: null, data: null, cause };
 
-            return { data: null, error: new HttpError<E>(Http.unanswered(cause, timeout, init.signal), failure) };
+            return {
+                data: null,
+                error: new HttpError<E>(Http.unanswered(cause, settings.timeout, init.signal), failure),
+            };
         }
 
         if (!response.ok) {
@@ -224,28 +227,29 @@ export default class Http implements Sender, Kernel {
     }
 
     /**
-     * @summary Sends the request through `Delivery` with the transport of the kit, sharing it when the request asks
-     * for dedupe.
+     * @summary Sends the request through `Delivery` with the transport of the kit, through the sharing of the
+     * plugins (dedupe, cache) when one is installed.
      *
+     * @description A sharing turns off the option it handled before it calls `run`, so an option still on there
+     * (`dedupe`, `cache`) has no plugin.
      * @param request - The request after the `beforeRequest` hooks.
      * @param options - The delivery options.
      * @returns The response.
-     * @throws {HttpError} When the request asks for progress or dedupe and its plugin is not installed.
+     * @throws {HttpError} When the request asks for progress, dedupe or cache and its plugin is not installed.
      */
     private transmit(request: Outgoing, options: SendOptions): Promise<Response> {
         const transport = this.kit.transport(request.url, options, this.defaults.fetch);
+        const run: Run = (init, rest) => {
+            const left = rest.dedupe ? 'dedupe' : rest.cache && 'cache';
 
-        if (!options.dedupe) {
-            return Delivery.send(request, options, transport);
-        }
+            if (left) {
+                throw Kit.missing(left);
+            }
 
-        if (!this.sharing) {
-            throw Kit.missing('dedupe');
-        }
+            return Delivery.send({ url: request.url, init }, options, transport);
+        };
 
-        return this.sharing.share(request, options, (init) =>
-            Delivery.send({ url: request.url, init }, options, transport)
-        );
+        return this.sharing ? this.sharing.share(request, options, run) : run(request.init, options);
     }
 
     /**
@@ -254,17 +258,21 @@ export default class Http implements Sender, Kernel {
      * @description The number of milliseconds is named only when the timeout of an attempt ended it: a signal of the
      * caller made with `AbortSignal.timeout()` times out too, but its time is not known here.
      * @param cause - What the transport rejected with.
-     * @param timeout - The timeout of one attempt in ms, `0` when there is none.
+     * @param timeout - The timeout of one attempt in ms, `0` or none when it is off.
      * @param signal - The signal of the caller.
      * @returns The message.
      * @see tests/Feature/Http
      */
-    private static unanswered(cause: unknown, timeout: number, signal: AbortSignal | null | undefined): string {
+    private static unanswered(
+        cause: unknown,
+        timeout: number | undefined,
+        signal: AbortSignal | null | undefined
+    ): string {
         if (RetryPolicy.errorName(cause) !== 'TimeoutError') {
             return 'The request got no response';
         }
 
-        const attempt = timeout > 0 && !signal?.aborted;
+        const attempt = timeout && !signal?.aborted;
 
         return attempt ? `The request timed out after ${timeout} ms` : 'The request timed out';
     }

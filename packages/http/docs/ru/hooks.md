@@ -107,7 +107,7 @@ flowchart LR
     P --> H{"HookRunner.idle()?"}
     H -->|no| B["HookRunner.request()<br/>beforeRequest hooks"]
     H -->|"yes: Http.deliver()<br/>skips both hook steps"| S
-    B --> S{"dedupe on?<br/>then Inflight.share():<br/>GET or HEAD, string URL,<br/>no progress"}
+    B --> S{"a sharing installed?<br/>Inflight.share() with dedupe on:<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
     S -->|no| D["Delivery.send()<br/>transport, timeout, retry"]
     I --> D
@@ -177,16 +177,16 @@ sequenceDiagram
     Note over A,B: each decodes its own copy: .as('text'), .schema(User), afterResponse
 ```
 
-1. `Http` отдаёт запрос общему доступу, только если `dedupe` включён (у самого запроса или у клиента), а
-   `Inflight.share()` пропускает его, только если метод GET или HEAD, URL это строка и нет слушателя прогресса;
-   любой другой запрос выполняется отдельно.
+1. `Http` отдаёт каждый запрос общему доступу, когда его поставил плагин (dedupe, cache: [Кэш](cache.md#цепочка-sharing)).
+   `Inflight.share()` пропускает запрос, только если `dedupe` включён (у самого запроса или у клиента), метод GET или
+   HEAD, URL это строка и нет слушателя прогресса; любой другой запрос идёт дальше отдельно, с `dedupe: false`.
 2. `Inflight.key()` это метод, URL и заголовки. `Headers` приводит имена к нижнему регистру и сортирует их, поэтому
    порядок и регистр не важны. Ключ берётся после хуков `beforeRequest`, поэтому видит итоговые заголовки.
 3. Если записи по ключу нет, `open()` создаёт `AbortController` и вызывает `start(signal)`, то есть `Delivery.send()`
    с этим сигналом вместо сигнала вызывающего кода. Если запись есть, вызывающий код присоединяется к ней.
 4. Все ждут один и тот же промис и получают `response.clone()`: тело можно прочитать только один раз, а исходный
    ответ никто не читает.
-5. Когда ответ пришёл или запрос упал, запись удаляется. Следующий запрос снова идёт в сеть: это не кэш.
+5. Когда ответ пришёл или запрос упал, запись удаляется. Следующий запрос снова идёт в сеть: это не кэш. Хранит ответы плагин cache: [Кэш](cache.md).
 
 ## Что делится, а что нет
 
@@ -222,7 +222,7 @@ sequenceDiagram
 | Что | Тесты |
 | --- | --- |
 | `HookRunner` | `tests/Unit/Delivery/HookRunner/`: без хуков, порядок, хук ничего не вернул, асинхронный, ошибка, отклонённый промис и остановка следующих хуков, новый ответ, аргументы, `afterResponse` с ошибкой, `concat`, `idle` с хуками и без |
-| `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` делит GET и выполняет отдельно POST, `Request` и запрос со слушателем; ключ не зависит от порядка и регистра, различается по методу, заголовку и URL; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее |
+| `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` делит GET с включённым `dedupe` и выполняет отдельно GET без него, POST, `Request` и запрос со слушателем; ключ не зависит от порядка и регистра, различается по методу, заголовку и URL; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее |
 | фасад | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: общий запрос, выключено, разные заголовки, POST, прогресс, отмена одного, настройка клиента и `.dedupe(false)`, хуки меняют запрос и ответ, упавшие хуки, хуки один раз при повторах, порядок родителя и потомка, родитель не меняется |
 | объект запроса | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |
 | `http` против локального сервера | `tests/Feature/Http/Http.dedupe` (`.as('text')` и `.schema()` на одном ответе), `Http.hooks.refresh` (401, новый токен, повторная отправка) |

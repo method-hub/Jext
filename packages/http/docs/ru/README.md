@@ -16,6 +16,7 @@
 - [Транспорты и прогресс: `.onUploadProgress()`, `.onDownloadProgress()`](progress.md)
 - [Потоки: `http.sse()` и `http.ndjson()`](streams.md)
 - [Хуки и dedupe: `hooks`, `.dedupe()`](hooks.md)
+- [Кэш: опция `cache`](cache.md)
 - [Ошибки](errors.md)
 - [Уроки: `examples/`](lessons.md)
 - [Тесты](tests.md)
@@ -30,10 +31,10 @@ Content-Disposition, статус и тело, если Content-Type нет), е
 попытку, `.retry()` повторяет неудачную, а `extend()` создаёт клиент с общим базовым URL, заголовками, таймаутом и повторами.
 `.onUploadProgress()` и `.onDownloadProgress()` сообщают прогресс тел. `http.sse()` читает Server-Sent Events
 через `for await` и переподключается после обрыва. Хуки клиента вызываются вокруг каждого запроса, а `.dedupe()`
-позволяет одинаковым запросам в полёте получить один общий ответ. `send()` ничего не бросает, а возвращает
+позволяет одинаковым запросам в полёте получить один общий ответ; опция `cache` хранит ответы GET в памяти. `send()` ничего не бросает, а возвращает
 `{ data, error }` ([ADR 0004](../../adr/ru/0004-result-instead-of-exceptions.md)).
 
-Ядро читает JSON и текст; остальные декодеры, `http.sse()`, прогресс и dedupe это плагины, которые ставятся через
+Ядро читает JSON и текст; остальные декодеры, `http.sse()`, прогресс, dedupe и cache это плагины, которые ставятся через
 `http.extend({ use: [...] })`, поэтому в сборку приложения попадает только то, что оно импортировало
 ([ADR 0012](../../adr/ru/0012-plugins.md), [Плагины](plugins.md)).
 
@@ -239,6 +240,7 @@ classDiagram
     Kit ..> EventStream : open() through the sse plugin
     Http o-- HookRunner : hooks
     Http o-- Inflight : Sharing of the dedupe plugin
+    Http o-- Store : Sharing of the cache plugin
     Subscription ..> Reconnection : one per stream
     Error <|-- HttpError
     HttpError <|-- ValidationError
@@ -270,9 +272,9 @@ classDiagram
 | `index.ts` | готовый клиент `http`, `HttpError`, `ValidationError`, типы `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` и другие |
 | `src/Bootstrap.ts` | ядро: `EmptyParser`, `JsonParser`, `TextParser` с их рангами, в `Kit` |
 | `src/Root/Kit.ts` | декодеры ядра и установленных плагинов, отсортированные по рангу в `Root` и `Picker`; транспорт, общий доступ к запросам и открытие потока от плагинов; `HttpError` про отсутствующий плагин |
-| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` и `decoder()`, который делает плагин из формата приложения; каждый это subpath-экспорт |
+| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` и `decoder()`, который делает плагин из формата приложения; каждый это subpath-экспорт |
 | `umd.ts` | вход UMD-файла: ядро и все плагины |
-| `src/Http.ts` | `send()`: настройки клиента, хуки, общий доступ плагина dedupe или `Delivery`, потом `kit.decode()` или `kit.pick()`, потом схема, результат заворачивается в `Result`; `extend()` с `use`; `sse()` через kit; `exchange()` и `failure()` для плагинов |
+| `src/Http.ts` | `send()`: настройки клиента, хуки, sharing плагинов dedupe и cache или `Delivery`, потом `kit.decode()` или `kit.pick()`, потом схема, результат заворачивается в `Result`; `extend()` с `use`; `sse()` через kit; `exchange()` и `failure()` для плагинов |
 | `src/Error/HttpError.ts` | ошибка запроса, который не дал данных |
 | `src/Error/ValidationError.ts` | ошибка данных, которые не прошли схему |
 | `src/Request/FluentRequest.ts` | объект запроса, который возвращают `get`, `post` и остальные |
@@ -285,7 +287,7 @@ classDiagram
 | `src/Root/Picker.ts` | `.as(format)`: разбирает декодером выбранного формата |
 | `src/Request/BaseUrl.ts` | склеивает `baseUrl` клиента и относительный URL |
 | `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | каждая попытка через транспорт с таймаутом, и когда и сколько ждать перед повтором |
-| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Reconnection.ts`, `Subscription.ts` | хуки клиента, одинаковые запросы в полёте (плагин dedupe), состояние переподключений потока, соединения потока (плагин sse) |
+| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | хуки клиента, одинаковые запросы в полёте (плагин dedupe), сохранённые ответы (плагин cache), состояние переподключений потока, соединения потока (плагин sse) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (для прогресса отправки) и `Meter` (числа прогресса) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | по декодеру на формат |

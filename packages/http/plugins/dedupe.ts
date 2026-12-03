@@ -2,7 +2,7 @@ import type { Extension } from '@Http/Contract/Extension';
 import type { Plugin } from '@Http/Contract/Plugin';
 import Inflight from '@Http/Delivery/Inflight';
 
-const extension: Extension = { name: 'dedupe', share: () => new Inflight() };
+const extension: Extension = { name: 'dedupe', share: (next) => new Inflight(next) };
 
 /**
  * @summary Lets identical GET and HEAD requests in flight share one response; adds `.dedupe()` and the `dedupe`

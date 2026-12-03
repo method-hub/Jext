@@ -1,4 +1,4 @@
-# HTTP-REL. Timeouts, retries, abort, dedupe
+# HTTP-REL. Timeouts, retries, abort, dedupe, cache
 
 [Русская версия](../../ru/reliability/README.md)
 
@@ -12,3 +12,5 @@ What keeps a request from hanging, recovers transient failures and avoids duplic
 | [HTTP-REL-04](HTTP-REL-04.md) | Abort | `MUST` | `done` |
 | [HTTP-REL-05](HTTP-REL-05.md) | Dedupe | `MUST` | `done` |
 | [HTTP-REL-06](HTTP-REL-06.md) | Dedupe is a plugin | `SHOULD` | `done` |
+| [HTTP-REL-07](HTTP-REL-07.md) | Cache of GET responses | `SHOULD` | `done` |
+| [HTTP-REL-08](HTTP-REL-08.md) | A request that changes data drops the cache | `SHOULD` | `done` |

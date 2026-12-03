@@ -25,20 +25,21 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-03). Ядро весит 3,94 КБ, ядро со всеми плагинами 7,48 КБ.
+(замер 2026-12-03). Ядро весит 3,95 КБ (4041 байт, ofetch 4042), ядро со всеми плагинами 8,17 КБ.
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
-| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1,34 |
-| `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` и одноимённые опции | — (транспорт) | 0,93 |
-| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` и `dedupe: true` | — (общий доступ к запросам) | 0,34 |
-| `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,29 |
+| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1,35 |
+| `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` и одноимённые опции | — (транспорт) | 0,92 |
+| `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` и `dedupe: true` | — (общий доступ к запросам) | 0,40 |
+| `cache` | `@metapraxis/jext-http/cache` | `.cache()` и `cache: { ttl, stale, limit }`: ответы GET в памяти, [Кэш](cache.md) | — (общий доступ к запросам) | 1,02 |
+| `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML как объект, `.as('xml')` | `XmlParser` · 20 | 0,14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,78 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |
-| `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,08 |
-| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 3,54 |
+| `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,07 |
+| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 4,23 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | формат приложения: `decoder({ name, accepts, read })` создаёт плагин, `.as(name)` ([ниже](#формат-приложения-decoder)) | `CustomParser` · 115 | 0,14 |
 
 В ядре остаются `EmptyParser` (ранг 0), `JsonParser` (10) и `TextParser` (120). `fast-xml-parser` это необязательная
@@ -116,18 +117,19 @@ classDiagram
     Http o-- Kit
     Kernel <|.. Http
     Sharing <|.. Inflight
+    Sharing <|.. Store
     Extension ..> Transport : progress
-    Extension ..> Sharing : dedupe
+    Extension ..> Sharing : dedupe, cache
     Extension ..> EventStream : sse
 ```
 
 | Файл | Что делает |
 | --- | --- |
 | `src/Contract/Plugin.ts` | `Plugin<F>`, публичный тип плагина. У него есть только `name`: возможности `F` живут в типе (`'~features'` никогда не задаётся), поэтому клиент, который вернул `extend()`, знает, что поставлено. `Installs<P>` читает их обратно. |
-| `src/Contract/Extension.ts` | `Extension`, то, чем плагин является внутри: его декодеры с рангом и их форматы и, если нужно, транспорт (progress), общий доступ к запросам (dedupe) или открытие потока (sse). Каждый объект плагина это `Extension`, типизированный как `Plugin`. |
-| `src/Contract/Feature.ts` | `Feature` (формат, `'progress'` или `'dedupe'`), `Core` (`'json' \| 'text'`) и `Installed<K, F, T>`, который даёт опции её тип, только если у клиента есть эта возможность. |
+| `src/Contract/Extension.ts` | `Extension`, то, чем плагин является внутри: его декодеры с рангом и их форматы и, если нужно, транспорт (progress), общий доступ к запросам (dedupe, cache: `share(next)` получает sharing плагинов, установленных раньше) или открытие потока (sse). Каждый объект плагина это `Extension`, типизированный как `Plugin`. |
+| `src/Contract/Feature.ts` | `Feature` (формат, `'progress'`, `'dedupe'` или `'cache'`), `Core` (`'json' \| 'text'`) и `Installed<K, F, T>`, который даёт опции её тип, только если у клиента есть эта возможность. |
 | `src/Contract/Client.ts` | `Client<F>` и `Http<F>`, публичный тип клиента с возможностями `F`; `Streaming` добавляет `sse()`, когда в `F` есть `'sse'`. |
-| `src/Contract/Kernel.ts`, `Sharing.ts` | Что плагин может попросить у клиента (отправить один запрос через его хуки, собрать ошибку для статуса ошибки) и что плагин dedupe отдаёт обратно. |
+| `src/Contract/Kernel.ts`, `Sharing.ts` | Что плагин может попросить у клиента (отправить один запрос через его хуки, собрать ошибку для статуса ошибки) и что плагины dedupe и cache отдают обратно: `Sharing`, который передаёт запрос дальше со своей опцией выключенной. |
 | `src/Root/Kit.ts` | Всё, что один клиент умеет разбирать и делать. Собирается из ядра и установленных плагинов; сортирует все декодеры по рангу в `Root` и заполняет `Picker` форматами. |
 | `plugins/*.ts` | По плагину на файл; `all.ts` перечисляет их. |
 
@@ -160,6 +162,7 @@ classDiagram
 | `.as('csv')` | `'csv'` не подходит по типу | `{ data: null, error: HttpError('No plugin adds "csv": …') }` |
 | `.onUploadProgress()`, `.onDownloadProgress()` | методов нет; у опций тип `never` | `{ data: null, error: HttpError('No plugin adds "progress": …') }`, ничего не отправляется |
 | `.dedupe()`, `dedupe: true` | метода нет; у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, ничего не отправляется |
+| `.cache()`, `cache: { ttl }` | метода нет; у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, ничего не отправляется |
 | ответ в формате без декодера | — | разбирает ядро: `text/*`, XML, NDJSON и urlencoded строкой, остальное `ArrayBuffer` |
 
 `sse()` бросает, потому что возвращает объект потока, а не результат; его ошибки и так бросаются из цикла
@@ -178,7 +181,7 @@ core.get(url).as('csv'); // не компилируется
 - `extend<P>(options: ExtendOptions<F | Installs<P[number]>, P>)` выводит кортеж плагинов из `use` и возвращает
   `Http<F | Installs<P[number]>>`: возможности родителя плюс возможности плагинов.
 - Запрос тоже несёт возможности: `HttpRequest<T, E, F>` это `Chained<T, E, F, false>`, пересечение `RequestBase`
-  (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, и `RequestDownload`, когда есть `'progress'`;
+  (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, `RequestCache`, когда есть `'cache'`, и `RequestDownload`, когда есть `'progress'`;
   `BodyRequest` добавляет `RequestBody` и, с `'progress'`, `RequestUpload`.
 - `.as<K extends FormatName<F>>(format: K)` принимает только установленные форматы: встроенные и имена плагинов
   `decoder()`; `FormatData<F, K, T>` это тип данных для этого формата.
@@ -263,8 +266,8 @@ XHR, axios (`transformResponse`), ky и ofetch (`parseResponse`).
 
 | Что | Тесты |
 | --- | --- |
-| `Kit` | `tests/Unit/Root/Kit/`: декодеры по рангу, декодер плагина встаёт по рангу, плагин поставлен дважды, ошибки отсутствующего формата, транспорта и потока, `fetch` без слушателей, нет общего доступа без dedupe |
+| `Kit` | `tests/Unit/Root/Kit/`: декодеры по рангу, декодер плагина встаёт по рангу, плагин поставлен дважды, ошибки отсутствующего формата, транспорта и потока, `fetch` без слушателей, нет общего доступа без dedupe или cache, sharing выстроены в порядке `use` |
 | типы | `tests/Unit/Http/Http.extend.use.types.test.ts`: `sse()`, `.as('csv')` и методы прогресса появляются только со своим плагином; `use: all` |
-| ядро без плагинов | `tests/Feature/Http/Http.core.*`: другие форматы строкой, ошибки `sse()`, `.as()`, прогресса и dedupe |
+| ядро без плагинов | `tests/Feature/Http/Http.core.*`: другие форматы строкой, ошибки `sse()`, `.as()`, прогресса, dedupe и cache |
 | каждый плагин | `tests/Feature/Http/` и `tests/Integration/Http/` для его форматов и методов, уроки в `examples/` |
 | размер | `tests/Size/Http/Http.core.size.test.ts` (ядро против ofetch, ky, axios), `Http.all.size.test.ts` (все плагины против ky, axios; цена каждого плагина) |

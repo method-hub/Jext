@@ -152,6 +152,9 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 - The caller's `.signal()` still works: it stops the current attempt and the wait before the next one, and the
   result is an `HttpError` with an `AbortError` in `cause`.
 - Without a timeout (`0` or none) `init` reaches `fetch` unchanged.
+- A `Request` object given to `send()` keeps its own signal: when `init` has none, the timer joins the signal of the
+  `Request` instead of replacing it, so aborting the `Request` stops the attempt and the waits
+  ([ADR 0020](../../adr/en/0020-isolation-and-cancellation.md)).
 - **A timeout for the whole request**, retries and waits included, is a signal of the caller:
   `.timeout(5000).retry(3).signal(AbortSignal.timeout(30_000))`. When it fires, the message is
   `The request timed out` without a number: `Http.unanswered()` names the milliseconds only when the timeout of an
@@ -191,8 +194,8 @@ decoded.
 | What | Tests |
 | --- | --- |
 | `RetryPolicy` | `tests/Unit/Delivery/RetryPolicy/`: each retried status, other statuses, the limit, POST and PATCH, idempotent methods, custom methods and statuses, disabled (`0`, none, negative), network errors, timeout and abort, a POST network error, backoff, `Retry-After` in seconds, as a date, in the past, invalid, no response |
-| `Delivery` | `tests/Unit/Delivery/Delivery/`: one call without options, retried statuses, exhausted retries, network error, exhausted network errors, POST not repeated, the method of a `Request`, the 300 ms wait and `Retry-After` (fake timers), abort during the wait and before it, timeout, timeout not repeated, the caller's abort before the timeout, a new signal per attempt, the body of a repeated response released |
+| `Delivery` | `tests/Unit/Delivery/Delivery/`: one call without options, retried statuses, exhausted retries, network error, exhausted network errors, POST not repeated, the method of a `Request`, the 300 ms wait and `Retry-After` (fake timers), abort during the wait and before it, timeout, timeout not repeated, the caller's abort before the timeout, the abort of a `Request` before the timeout, a new signal per attempt, the body of a repeated response released |
 | `Http.send` | `tests/Unit/Http/Http.send.timeout`, `Http.send.retry`, `Http.send.retry.exhausted` |
 | `FluentRequest` | `tests/Unit/Request/FluentRequest/FluentRequest.timeout.*`, `FluentRequest.retry`: what reaches `send()`, the original unchanged, options = chain, `body()` kept after them, the type of `retry()` |
-| `http` against a local server | `tests/Feature/Http/Http.retry`, `Http.retry.post`, `Http.timeout` |
+| `http` against a local server | `tests/Feature/Http/Http.retry`, `Http.retry.post`, `Http.timeout`, `Http.timeout.signal.request` (the signal of a `Request` with a client timeout) |
 | over the wire | `tests/Integration/Http/Http.get.timeout`, `Http.get.retry`, `Http.get.retry.retry-after` |

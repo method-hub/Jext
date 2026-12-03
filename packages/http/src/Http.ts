@@ -62,6 +62,11 @@ export default class Http implements Sender, Kernel {
     }
 
     /** @inheritDoc */
+    public clearCache(): void {
+        this.sharing?.clear();
+    }
+
+    /** @inheritDoc */
     public sse(url: string | URL, options: StreamOptions = {}): StreamRequest {
         return this.kit.open(this, String(url), options);
     }
@@ -130,7 +135,7 @@ export default class Http implements Sender, Kernel {
             return { data: null, error: (await this.failure(response)) as HttpError<E> };
         }
 
-        return this.success<T, E>(response, options);
+        return this.success<T, E>(response, options, init.signal);
     }
 
     /**
@@ -294,13 +299,20 @@ export default class Http implements Sender, Kernel {
      *
      * @param response - The 2xx response.
      * @param decoding - The format and the schema.
-     * @returns The data, or an `HttpError` when the body cannot be decoded or a plugin is missing.
+     * @param signal - The caller's signal: an abort before the body is decoded fails the request.
+     * @returns The data, or an `HttpError` when the body cannot be decoded, the caller aborted or a plugin is missing.
      */
-    private async success<T, E>(response: Response, { format, schema }: Decoding): Promise<Result<T, E>> {
+    private async success<T, E>(
+        response: Response,
+        { format, schema }: Decoding,
+        signal: AbortSignal | null | undefined
+    ): Promise<Result<T, E>> {
         let data: unknown;
 
         try {
             data = format ? await this.kit.pick(response, format) : await this.kit.decode(response);
+            // A response shared by the dedupe plugin goes on downloading for the other callers after this one aborts
+            signal?.throwIfAborted();
 
             if (schema) {
                 // The check of the plugin never throws: only a missing plugin lands in the catch

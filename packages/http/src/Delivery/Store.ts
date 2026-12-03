@@ -46,8 +46,10 @@ interface Lookup {
  */
 export default class Store implements Sharing {
     private readonly entries = new Map<string, Entry>();
-    private readonly flight = new Inflight();
     private readonly next: Sharing | null;
+    private flight = new Inflight();
+    // Grows on clear(): a response asked for before it is not stored after it
+    private generation = 0;
 
     /**
      * @summary Creates the cache of one client.
@@ -87,13 +89,32 @@ export default class Store implements Sharing {
     }
 
     /**
+     * @summary Forgets every stored response and the refreshes in flight, and clears the sharing of the next plugin:
+     * what an app calls when the user signs in or out.
+     *
+     * @description A refresh that was in flight still answers its callers, but its response is not stored.
+     * @see tests/Unit/Delivery/Store
+     */
+    public clear(): void {
+        this.entries.clear();
+        this.flight = new Inflight();
+        this.generation += 1;
+        this.next?.clear();
+    }
+
+    /**
      * @summary Answers from memory while the stored response is fresh or stale, otherwise waits for the server.
      *
+     * @description A request whose signal has already aborted fails as it does without the cache, even when a
+     * fresh response is stored.
      * @param lookup - The request.
      * @returns A response of its own for the caller.
      */
-    private answer(lookup: Lookup): Promise<Response> {
+    private async answer(lookup: Lookup): Promise<Response> {
         const { key, init, cache } = lookup;
+
+        init.signal?.throwIfAborted();
+
         const entry = this.entries.get(key);
         const age = entry ? Date.now() - entry.time : Infinity;
         const fresh = cache.ttl ?? 0;
@@ -101,14 +122,14 @@ export default class Store implements Sharing {
             this.flight.send(key, signal, (abort) => this.ask(lookup, abort));
 
         if (entry && age < fresh) {
-            return Promise.resolve(Store.copy(entry));
+            return Store.copy(entry);
         }
 
         if (entry && age < fresh + (cache.stale ?? 0)) {
             // The caller has its answer: its signal must not stop the refresh, and a failed refresh keeps the entry
             refresh(null).catch(() => null);
 
-            return Promise.resolve(Store.copy(entry));
+            return Store.copy(entry);
         }
 
         return refresh(init.signal ?? null);
@@ -123,6 +144,7 @@ export default class Store implements Sharing {
      */
     private async ask(lookup: Lookup, signal: AbortSignal): Promise<Response> {
         const { key, init, forward } = lookup;
+        const { generation } = this;
         const entry = this.entries.get(key);
         const headers = Store.validators(init.headers, entry);
         const response = await forward({ ...init, headers, signal });
@@ -133,7 +155,9 @@ export default class Store implements Sharing {
             return Store.copy(entry);
         }
 
-        const storable = response.status === 200 && !/no-store/iu.test(response.headers.get('cache-control') ?? '');
+        const current = generation === this.generation;
+        const storable =
+            current && response.status === 200 && !/no-store/iu.test(response.headers.get('cache-control') ?? '');
 
         return storable ? this.save(lookup, response) : response;
     }

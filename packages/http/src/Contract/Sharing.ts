@@ -26,4 +26,9 @@ export interface Sharing {
      * @returns The response, a copy of it for every caller.
      */
     share(request: Outgoing, options: SendOptions, run: Run): Promise<Response>;
+
+    /**
+     * @summary Forgets what this sharing keeps (stored responses, requests in flight) and clears the next sharing.
+     */
+    clear(): void;
 }

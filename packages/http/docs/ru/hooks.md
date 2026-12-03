@@ -3,7 +3,8 @@
 [English version](../en/hooks.md)
 
 Клиент может вызывать функции вокруг каждого запроса и может позволить одинаковым запросам, отправленным в один
-момент, получить один общий ответ ([ADR 0010](../../adr/ru/0010-hooks-and-dedupe.md)).
+момент, получить один общий ответ ([ADR 0010](../../adr/ru/0010-hooks-and-dedupe.md); ключ и отмена после
+заголовков: [ADR 0020](../../adr/ru/0020-isolation-and-cancellation.md)).
 
 ```ts
 const api = http.extend({
@@ -72,10 +73,13 @@ classDiagram
     class Inflight {
         -Map entries
         +key(url, init)$ string
+        +clear() void
         +send(key, signal, start) Promise~Response~
         -open(key, start) Entry
-        -wait(key, entry, signal) Promise~Response~
+        -answer(key, entry, response) void
+        -leave(key, entry, waiter) void
         -close(key, entry) void
+        -release(entry, settle)$ void
     }
 
     class Hooks {
@@ -166,27 +170,39 @@ sequenceDiagram
     participant D as Delivery
 
     A->>I: send(key, signalA, start)
-    I->>I: no entry: new AbortController, waiting = 1
+    I->>I: no entry: new AbortController, waiters = {A}
     I->>D: start(entry signal)
     B->>I: send(key, signalB, start)
-    I->>I: entry found: waiting = 2
-    D-->>I: Response
+    I->>I: entry found: waiters = {A, B}
+    D-->>I: Response (headers)
     I->>I: the entry is removed
     I-->>A: response.clone()
     I-->>B: response.clone()
     Note over A,B: each decodes its own copy: .as('text'), .schema(User), afterResponse
+    I->>I: reads the shared body to its end
+    I->>I: release(): stops listening to signalA and signalB
 ```
 
 1. `Http` отдаёт каждый запрос общему доступу, когда его поставил плагин (dedupe, cache: [Кэш](cache.md#цепочка-sharing)).
    `Inflight.share()` пропускает запрос, только если `dedupe` включён (у самого запроса или у клиента), метод GET или
    HEAD, URL это строка и нет слушателя прогресса; любой другой запрос идёт дальше отдельно, с `dedupe: false`.
-2. `Inflight.key()` это метод, URL и заголовки. `Headers` приводит имена к нижнему регистру и сортирует их, поэтому
-   порядок и регистр не важны. Ключ берётся после хуков `beforeRequest`, поэтому видит итоговые заголовки.
+2. `Inflight.key()` это метод, URL, заголовки и настройки `fetch`, от которых зависит ответ: `credentials`, `mode`,
+   `cache` и `redirect`. `Headers` приводит имена к нижнему регистру и сортирует их, поэтому порядок и регистр не
+   важны. Ключ берётся после хуков `beforeRequest`, поэтому видит итоговые заголовки. Запрос с cookie
+   (`credentials: 'include'`) и запрос без них никогда не делят ответ.
 3. Если записи по ключу нет, `open()` создаёт `AbortController` и вызывает `start(signal)`, то есть `Delivery.send()`
    с этим сигналом вместо сигнала вызывающего кода. Если запись есть, вызывающий код присоединяется к ней.
-4. Все ждут один и тот же промис и получают `response.clone()`: тело можно прочитать только один раз, а исходный
-   ответ никто не читает.
-5. Когда ответ пришёл или запрос упал, запись удаляется. Следующий запрос снова идёт в сеть: это не кэш. Хранит ответы плагин cache: [Кэш](cache.md).
+4. Когда приходит ответ, `answer()` удаляет запись и отдаёт каждому из `waiters` свой `response.clone()`: тело можно
+   прочитать только один раз. Потом он сам дочитывает общее тело до конца (`body.pipeTo(new WritableStream())`), чтобы
+   копии не держали его в памяти, и только тогда `release()` перестаёт слушать сигналы вызывающих. Если запрос упал,
+   все получают ошибку и тоже отпускаются.
+5. До этого момента вызывающий может уйти. `leave()` убирает его из `waiters`; до заголовков его ожидание отклоняется
+   с причиной его сигнала. После заголовков копия у него уже есть: `Http.success()` проверяет его сигнал после
+   декодирования тела (`signal.throwIfAborted()`), и он получает `HttpError` с `AbortError` в `cause`, как и без
+   dedupe. Когда уходит последний, до заголовков или после, общий запрос отменяется: никто не качает тело, которое
+   никто не читает.
+6. Следующий запрос снова идёт в сеть: это не кэш. Хранит ответы плагин cache: [Кэш](cache.md). `clear()` забывает
+   запросы в полёте, и запрос после него начинает новый; плагин cache вызывает его через `api.clearCache()`.
 
 ## Что делится, а что нет
 
@@ -195,11 +211,14 @@ sequenceDiagram
 | два одинаковых GET с `.dedupe()` в один момент | один запрос в сеть, два результата |
 | тот же GET после того, как первый уже получил ответ | новый запрос |
 | разные заголовки или query | отдельные запросы |
+| разные `credentials`, `mode`, `cache` или `redirect` у `fetch` | отдельные запросы |
 | POST, PUT, PATCH, DELETE | никогда не делятся |
 | запрос с `onDownloadProgress` или `onUploadProgress` | никогда не делится: его слушателю нужна своя передача |
 | объект `Request`, переданный в `send()` | никогда не делится |
 | один вызывающий код отменил свой сигнал | только он получает `HttpError` со статусом `0`; для остальных запрос продолжается |
+| один вызывающий код отменил сигнал после заголовков, пока идёт тело | только он получает `HttpError` с `AbortError` в `cause`; остальные получают тело |
 | отменили все | общий запрос отменяется и удаляется; следующий вызывающий код начинает новый |
+| единственный вызывающий код отменил сигнал после заголовков | загрузка тоже отменяется |
 | общий запрос упал | все получают одну и ту же ошибку |
 | разные `.timeout()` или `.retry()` | общим запросом управляют настройки первого |
 | `extend({ dedupe: true })` и `.dedupe(false)` | этот один запрос не делится |
@@ -213,8 +232,8 @@ sequenceDiagram
 | --- | --- |
 | 1 | A: `prepare()`, `sign` добавляет `Authorization`, `Inflight.share()` пропускает запрос, ключ `GET https://…/me [["authorization","Bearer t"]]` |
 | 2 | A: записи нет, `Delivery.send()` стартует с сигналом записи |
-| 3 | B: те же шаги, тот же ключ: B присоединяется, `waiting = 2` |
-| 4 | приходит ответ: запись удаляется, A и B получают каждый свой `clone()` |
+| 3 | B: те же шаги, тот же ключ: B присоединяется, `waiters = {A, B}` |
+| 4 | приходит ответ: запись удаляется, A и B получают каждый свой `clone()`, `Inflight` дочитывает общее тело и отпускает их |
 | 5 | каждый вызывает `afterResponse` на своей копии, потом цепочку: два `{ data, error: null }` |
 
 ## Где это протестировано
@@ -222,8 +241,8 @@ sequenceDiagram
 | Что | Тесты |
 | --- | --- |
 | `HookRunner` | `tests/Unit/Delivery/HookRunner/`: без хуков, порядок, хук ничего не вернул, асинхронный, ошибка, отклонённый промис и остановка следующих хуков, новый ответ, аргументы, `afterResponse` с ошибкой, `concat`, `idle` с хуками и без |
-| `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` делит GET с включённым `dedupe` и выполняет отдельно GET без него, POST, `Request` и запрос со слушателем; ключ не зависит от порядка и регистра, различается по методу, заголовку и URL; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее |
+| `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` делит GET с включённым `dedupe` и выполняет отдельно GET без него, POST, `Request` и запрос со слушателем; ключ не зависит от порядка и регистра, различается по методу, заголовку, URL, `credentials`, `mode`, `cache` и `redirect`; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее, один из двух отменил после заголовков, единственный отменил после заголовков, сигналы отпущены после тела, `clear()` и следующий sharing |
 | фасад | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: общий запрос, выключено, разные заголовки, POST, прогресс, отмена одного, настройка клиента и `.dedupe(false)`, хуки меняют запрос и ответ, упавшие хуки, хуки один раз при повторах, порядок родителя и потомка, родитель не меняется |
 | объект запроса | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |
-| `http` против локального сервера | `tests/Feature/Http/Http.dedupe` (`.as('text')` и `.schema()` на одном ответе), `Http.hooks.refresh` (401, новый токен, повторная отправка) |
+| `http` против локального сервера | `tests/Feature/Http/Http.dedupe` (`.as('text')` и `.schema()` на одном ответе), `.dedupe.abort.after-headers` (отмена в `afterResponse`, пока идёт тело), `.dedupe.credentials` (с cookie и без: два запроса), `Http.hooks.refresh` (401, новый токен, повторная отправка) |
 | по сети | `tests/Integration/Http/Http.get.dedupe` (три запроса, одно обращение), `Http.get.hooks` (токен доходит до сервера) |

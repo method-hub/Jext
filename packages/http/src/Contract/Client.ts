@@ -235,6 +235,33 @@ export interface Feeding {
 }
 
 /**
+ * @summary The method the cache plugin adds to a client.
+ *
+ * @example
+ * const api = http.extend({ use: [cache], cache: { ttl: 60_000 } });
+ * api.clearCache(); // after the user signs out
+ */
+export interface Caching {
+    /**
+     * @summary Forgets every response the client keeps and every request it shares in flight, so the next request
+     * goes to the server.
+     *
+     * @description The cache key holds the method, the URL, the headers and `credentials`, `mode`, `cache` and
+     * `redirect`, but not the cookies: in a browser, call it when the user signs in or out. On a server, create a
+     * client with the cache for each incoming request instead of sharing one between users. A request in flight
+     * still answers its caller, but its response is not stored. The method exists once the cache plugin is installed.
+     *
+     * @example
+     * const api = http.extend({ use: [cache], cache: { ttl: 60_000 } });
+     * await signOut();
+     * api.clearCache(); // the next api.get() asks the server
+     * @see tests/Unit/Delivery/Store
+     * @see tests/Feature/Http
+     */
+    clearCache(): void;
+}
+
+/**
  * @summary An HTTP client with the methods of its plugins: `http` is `Http`, the core without plugins.
  *
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
@@ -244,4 +271,5 @@ export interface Feeding {
  */
 export type Http<F extends Feature = Core> = Client<F> &
     ('sse' extends F ? Streaming : unknown) &
-    ('ndjson' extends F ? Feeding : unknown);
+    ('ndjson' extends F ? Feeding : unknown) &
+    ('cache' extends F ? Caching : unknown);

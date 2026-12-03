@@ -25,3 +25,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0017](0017-fetch-options-and-response.md) | Options of `fetch`, your own `fetch`, and the response in a successful result | accepted |
 | [0018](0018-cache-plugin.md) | The cache plugin and a chain of sharings | accepted |
 | [0019](0019-schema-plugin.md) | Validation moves into the schema plugin | accepted |
+| [0020](0020-isolation-and-cancellation.md) | The key of shared requests, `clearCache()` and the abort on every path | accepted |

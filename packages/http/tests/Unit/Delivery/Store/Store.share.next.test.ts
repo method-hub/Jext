@@ -5,7 +5,7 @@ import Store from '@Http/Delivery/Store';
 describe('Store.share should pass a request on to the next sharing with cache off', () => {
     it('when another plugin added a sharing before it', async () => {
         const share = vi.fn<Sharing['share']>(() => Promise.resolve(new Response('ok')));
-        const store = new Store({ share });
+        const store = new Store({ share, clear: () => {} });
         const run = vi.fn(() => Promise.resolve(new Response('run')));
         const request = { url: 'https://api.example.com/users', init: {} };
 

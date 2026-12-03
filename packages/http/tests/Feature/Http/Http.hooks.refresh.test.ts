@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 describe('http should repeat a request with a fresh token from a hook', () => {
     let server: Server;
@@ -24,6 +25,7 @@ describe('http should repeat a request with a fresh token from a hook', () => {
 
     it('when the first answer is 401 and the afterResponse hook sends the request again', async () => {
         const client = http.extend({
+            use: [hooks],
             headers: { Authorization: 'Bearer old' },
             hooks: {
                 afterResponse: [

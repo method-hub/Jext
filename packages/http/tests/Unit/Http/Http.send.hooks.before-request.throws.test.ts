@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 describe('Http.send should return the HttpError of the hook without sending', () => {
     let fetch: MockInstance;
@@ -12,7 +13,7 @@ describe('Http.send should return the HttpError of the hook without sending', ()
 
     it('when the beforeRequest hook rejects', async () => {
         const cause = new Error('no token');
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [hooks])).extend({
             hooks: { beforeRequest: [() => Promise.reject(cause)] },
         });
 

@@ -2,8 +2,8 @@
 
 [English version](README.md)
 
-HTTP-клиент, который загружает ресурс и возвращает его уже разобранным по Content-Type. Ядро (3,9 КБ min + gzip,
-при бюджете 4 КБ) читает JSON и текст, умеет повторы, таймауты и хуки; XML, HTML, формы, CSV, NDJSON, файлы,
+HTTP-клиент, который загружает ресурс и возвращает его уже разобранным по Content-Type. Ядро (3,1 КБ min + gzip,
+при бюджете 4 КБ) читает JSON и текст и умеет таймауты; повторы, хуки, XML, HTML, формы, CSV, NDJSON, файлы,
 Server-Sent Events, прогресс, dedupe и кэш это плагины, которые ставят, когда они нужны. Пакет устроен как микроядро:
 маленькое ядро и плагины, которые встают в фиксированный набор точек расширения
 ([Плагины](docs/ru/plugins.md#микроядро-с-фиксированным-набором-точек-расширения)).
@@ -62,6 +62,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `dedupe` | `.dedupe()` и `dedupe: true` |
 | `schema` | `.schema()` и опция `schema`: любая Standard Schema проверяет данные и даёт им тип |
 | `cache` | `.cache()` и `cache: { ttl, stale }`: ответы GET в памяти, проверка через `ETag`, сброс после POST на их путь |
+| `hooks` | опция `hooks`: `beforeRequest` и `afterResponse` вокруг каждого запроса (токен, логи, повтор после 401) |
 | `retry` | `.retry()` и опция `retry`: 503, 429 или оборванное соединение повторяются с backoff и `Retry-After` |
 | `same-origin` | `sameOrigin: true`: абсолютный URL на другой origin, чем у `baseUrl`, падает, и токен клиента не уходит наружу |
 | `decoder` | `decoder({ name, accepts, read })`: формат вашего приложения (YAML, TOML…) в той же цепочке, по Content-Type и в `.as(name)` |
@@ -127,7 +128,7 @@ for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // каж�
 ```
 
 Хуки вокруг каждого запроса клиента и один сетевой запрос на одинаковые запросы, отправленные одновременно
-(плагин `dedupe`):
+(плагины `hooks` и `dedupe`):
 
 ```ts
 const sign: BeforeRequest = async ({ url, init }) => {
@@ -135,7 +136,7 @@ const sign: BeforeRequest = async ({ url, init }) => {
     headers.set('Authorization', `Bearer ${await auth.token()}`);
     return { url, init: { ...init, headers } };
 };
-const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
+const api = http.extend({ use: [hooks, dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
 
 await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, два результата
 ```
@@ -153,9 +154,9 @@ api.clearCache(); // при входе и выходе: ничего сохра�
 
 ## Размер и скорость
 
-Ядро весит 3,33 КБ min + gzip (3415 байт) при бюджете 4 КБ; со всеми плагинами 9,01 КБ из 10 КБ. Это меньше ofetch 1.5
+Ядро весит 3,12 КБ min + gzip (3194 байта) при бюджете 4 КБ; со всеми плагинами 9,04 КБ из 10 КБ. Это меньше ofetch 1.5
 (3,95), ky (10,69) и axios (22,04). Есть клиенты и меньше (redaxios, up-fetch, wretch, ofetch 2 alpha): в них нет
-хуков, fluent-запроса или плагинов.
+fluent-запроса, цепочки декодеров или плагинов.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое

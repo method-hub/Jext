@@ -72,7 +72,7 @@ classDiagram
     class Http {
         -Kit kit
         -ClientOptions defaults
-        -HookRunner hooks
+        -Hooks[] hooks
         -Sharing sharing
         +extend(options) Http
         +send(url, init, options) Promise~Result~
@@ -251,7 +251,7 @@ classDiagram
     StreamRequest <|.. EventStream
     EventStream o-- Streamer
     Kit ..> EventStream : open() through the sse plugin
-    Http o-- HookRunner : hooks
+    Kit ..> HookRunner : hook() through the hooks plugin
     Http o-- Inflight : Sharing of the dedupe plugin
     Http o-- Store : Sharing of the cache plugin
     Subscription ..> Reconnection : one per stream
@@ -304,7 +304,7 @@ classDiagram
 | `src/Request/BaseUrl.ts` | склеивает `baseUrl` клиента и относительный URL |
 | `src/Delivery/Delivery.ts` | одна попытка через транспорт с её таймаутом |
 | `src/Delivery/Retrying.ts`, `RetryPolicy.ts` | плагин retry: повторяет неудачные попытки, решает, когда и сколько ждать перед повтором |
-| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | хуки клиента, одинаковые запросы в полёте (плагин dedupe), сохранённые ответы (плагин cache), состояние переподключений потока, соединения потока (плагин sse) |
+| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | хуки клиента (плагин hooks), одинаковые запросы в полёте (плагин dedupe), сохранённые ответы (плагин cache), состояние переподключений потока, соединения потока (плагин sse) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (для прогресса отправки) и `Meter` (числа прогресса) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | по декодеру на формат |

@@ -8,7 +8,7 @@ import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest'
 import type { Transport } from '@Http/Contract/Transport';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Result } from '@Http/Contract/Result';
-import type { Outgoing } from '@Http/Contract/Hooks';
+import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
 import type { Retry } from '@Http/Contract/RetryOptions';
 
 /**
@@ -43,6 +43,15 @@ export interface Extension {
     readonly guard?: (base: string | undefined, url: string) => void;
     /** Sends a request and repeats its failed attempts; the transport sends each attempt with its timeout. */
     readonly retry?: (request: Outgoing, retry: Retry, transport: Transport) => Promise<Response>;
+    /**
+     * Runs the hooks of a client around one request: the `beforeRequest` hooks, `send` with the request they return,
+     * then the `afterResponse` hooks; `hooks` are the hooks of each `extend()`, the oldest first.
+     */
+    readonly hook?: (
+        hooks: readonly Hooks[],
+        request: Outgoing,
+        send: (request: Outgoing) => Promise<Response>
+    ) => Promise<Response>;
     /** Validates the decoded data of a 2xx response with a Standard Schema. */
     readonly check?: (data: unknown, schema: StandardSchema, response: Response) => Promise<Result<unknown, unknown>>;
 }

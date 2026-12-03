@@ -15,7 +15,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 
 Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-03: jext as it is published (the built `dist`),
 each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is over its budget of 4096 bytes, a
-plugin adds more than 1536 bytes, or the core with every plugin is over 10240 bytes (HTTP-NFR-01). The other clients are
+plugin adds more than 2048 bytes, or the core with every plugin is over 10240 bytes (HTTP-NFR-01). The other clients are
 for comparison: the Size tests log ofetch, ky and axios; the rest were measured the same way on the same day.
 
 | Package | min + gzip, KB |
@@ -25,10 +25,10 @@ for comparison: the Size tests log ofetch, ky and axios; the rest were measured 
 | wretch 3.0.9, the core (retries are a middleware) | 1.74 |
 | ofetch 2.0.0-alpha.3 | 2.33 |
 | xior 0.8.5 | 3.18 |
-| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts, hooks) | **3.33** (3415 bytes) |
+| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.12** (3194 bytes) |
 | ofetch 1.5.1 | 3.95 (4042 bytes) |
 | @better-fetch/fetch 1.3.3 | 4.43 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **9.01** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **9.04** |
 | ky 2.2.0 | 10.69 |
 | axios 1.22.0 | 22.04 |
 
@@ -36,20 +36,21 @@ What each plugin adds to the core:
 
 | Plugin | + KB |
 | --- | --- |
-| `sse` | 1.50 |
-| `progress` | 1.03 |
-| `dedupe` | 0.65 |
-| `cache` | 1.38 |
+| `sse` | 1.53 |
+| `progress` | 1.04 |
+| `dedupe` | 0.66 |
+| `cache` | 1.39 |
 | `schema` | 0.29 |
 | `same-origin` | 0.18 |
-| `retry` | 0.68 |
+| `retry` | 0.69 |
+| `hooks` | 0.25 |
 | `csv` | 0.28 |
 | `binary` | 0.15 |
 | `xml` | 0.14, plus `fast-xml-parser` |
-| `ndjson` | 0.82 |
+| `ndjson` | 0.83 |
 | `form` | 0.09 |
-| `html` | 0.08 |
-| `decoder()`, your own format | 0.14 |
+| `html` | 0.07 |
+| `decoder()`, your own format | 0.15 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
 bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.

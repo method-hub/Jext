@@ -4,7 +4,7 @@ import type { BodyRequest, HttpRequest } from '@Http/Contract/HttpRequest';
 import type { BodyRequestOptions, RequestOptions } from '@Http/Contract/RequestOptions';
 import type { SendOptions } from '@Http/Contract/SendOptions';
 import type { ClientOptions } from '@Http/Contract/ClientOptions';
-import type { Outgoing } from '@Http/Contract/Hooks';
+import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { Plugin } from '@Http/Contract/Plugin';
 import type { Run, Sharing } from '@Http/Contract/Sharing';
@@ -16,7 +16,6 @@ import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
 import BaseUrl from '@Http/Request/BaseUrl';
 import Delivery from '@Http/Delivery/Delivery';
-import HookRunner from '@Http/Delivery/HookRunner';
 
 /**
  * @summary Facade for executing HTTP requests with automatic response type detection.
@@ -37,13 +36,17 @@ import HookRunner from '@Http/Delivery/HookRunner';
 export default class Http implements Sender, Kernel {
     private readonly kit: Kit;
     private readonly defaults: Readonly<ClientOptions>;
-    private readonly hooks: HookRunner;
+    private readonly hooks: readonly Hooks[];
     private readonly sharing: Sharing | null;
 
-    constructor(kit: Kit, defaults: ClientOptions = {}) {
+    constructor(
+        kit: Kit,
+        defaults: ClientOptions = {},
+        hooks: readonly Hooks[] = defaults.hooks ? [defaults.hooks] : []
+    ) {
         this.kit = kit;
         this.defaults = defaults;
-        this.hooks = new HookRunner(defaults.hooks);
+        this.hooks = hooks;
         this.sharing = kit.share();
     }
 
@@ -52,12 +55,12 @@ export default class Http implements Sender, Kernel {
         const headers = new Headers(this.defaults.headers);
 
         new Headers(options.headers).forEach((value, name) => headers.set(name, value));
-        const hooks = this.hooks.concat(options.hooks);
+        const hooks = options.hooks ? [...this.hooks, options.hooks] : this.hooks;
         const kit = this.kit.with(options.use ?? []);
 
         const init = { ...this.defaults.init, ...options.init };
 
-        return new Http(kit, { ...this.defaults, ...options, headers, hooks, init });
+        return new Http(kit, { ...this.defaults, ...options, headers, init }, hooks);
     }
 
     /** @inheritDoc */
@@ -150,11 +153,9 @@ export default class Http implements Sender, Kernel {
      * @returns The response after the `afterResponse` hooks.
      */
     public async exchange(url: string, init: RequestInit): Promise<Response> {
-        const request = await this.hooks.request(this.prepare(url, init));
         const send = this.defaults.fetch ?? fetch;
-        const response = await send(request.url, request.init);
 
-        return this.hooks.response(response, request);
+        return this.hook(this.prepare(url, init), (request) => send(request.url, request.init));
     }
 
     /**
@@ -179,25 +180,19 @@ export default class Http implements Sender, Kernel {
      * @returns The response after the `afterResponse` hooks.
      */
     private deliver(url: string | URL | Request, init: RequestInit, options: SendOptions): Promise<Response> {
-        const outgoing = this.prepare(url, init);
-
-        // Without hooks the response goes straight back: two awaits less on every request
-        return this.hooks.idle() ? this.transmit(outgoing, options) : this.hook(outgoing, options);
+        return this.hook(this.prepare(url, init), (request) => this.transmit(request, options));
     }
 
     /**
-     * @summary Passes the request through the `beforeRequest` hooks, sends it and passes the response through the
-     * `afterResponse` hooks.
+     * @summary Sends the request through the hooks of the client (hooks plugin), or straight away when it has none.
      *
      * @param outgoing - The request before the hooks.
-     * @param options - The delivery options.
+     * @param send - Sends the request the `beforeRequest` hooks return.
      * @returns The response after the `afterResponse` hooks.
      */
-    private async hook(outgoing: Outgoing, options: SendOptions): Promise<Response> {
-        const request = await this.hooks.request(outgoing);
-        const response = await this.transmit(request, options);
-
-        return this.hooks.response(response, request);
+    private hook(outgoing: Outgoing, send: (request: Outgoing) => Promise<Response>): Promise<Response> {
+        // Without hooks the core needs no plugin, and the response goes straight back
+        return this.hooks.length === 0 ? send(outgoing) : this.kit.hook(this.hooks, outgoing, send);
     }
 
     /**

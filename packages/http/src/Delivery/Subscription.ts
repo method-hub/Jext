@@ -167,13 +167,8 @@ export default class Subscription implements Streamer {
             return cause;
         }
 
-        return response === null
-            ? new HttpError('The request got no response', { status: 0, response: null, data: null, cause })
-            : new HttpError('The event stream was interrupted', {
-                  status: response.status,
-                  response,
-                  data: null,
-                  cause,
-              });
+        const message = response ? 'The event stream was interrupted' : 'The request got no response';
+
+        return new HttpError(message, { status: response?.status ?? 0, response, data: null, cause });
     }
 }

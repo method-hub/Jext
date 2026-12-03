@@ -3,6 +3,7 @@ import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 /**
  * A body that gives one chunk and then fails, as a connection that drops.
@@ -34,7 +35,7 @@ describe('Http.sse should run the beforeRequest hook for every connection', () =
 
     it('when the stream reconnects once', async () => {
         const hook = vi.fn();
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [hooks])).extend({
             use: [sse],
             hooks: { beforeRequest: [hook] },
         });

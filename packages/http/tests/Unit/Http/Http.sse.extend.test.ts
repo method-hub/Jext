@@ -3,6 +3,7 @@ import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 describe('Http.sse should use the baseUrl, headers and hooks of the client', () => {
     let fetch: MockInstance;
@@ -14,7 +15,7 @@ describe('Http.sse should use the baseUrl, headers and hooks of the client', () 
     });
 
     it('when the stream is opened from an extended client', async () => {
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [hooks])).extend({ use: [sse] });
         const api = http.extend({
             baseUrl: 'https://api.example.com/v1',
             headers: { 'X-Lang': 'en' },

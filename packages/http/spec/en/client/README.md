@@ -14,3 +14,4 @@ Settings shared by every request of a client made with `http.extend()`.
 | [HTTP-CLI-06](HTTP-CLI-06.md) | Plugins through `use` | `MUST` | `done` |
 | [HTTP-CLI-07](HTTP-CLI-07.md) | Your own `fetch` | `SHOULD` | `done` |
 | [HTTP-CLI-08](HTTP-CLI-08.md) | Requests stay on the origin of `baseUrl` | `SHOULD` | `done` |
+| [HTTP-CLI-09](HTTP-CLI-09.md) | Hooks are a plugin | `SHOULD` | `done` |

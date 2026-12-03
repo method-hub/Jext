@@ -4,9 +4,10 @@
 
 `MUST` · `done`
 
-`hooks.beforeRequest` and `hooks.afterResponse` run in order around every request, once per request and not per retry;
-`extend()` adds new hooks after the old ones; a hook that throws ends the request with an `HttpError`. When an `afterResponse` hook returns another response, the body
-of the replaced one is cancelled, so its connection is freed.
+`hooks.beforeRequest` and `hooks.afterResponse` (hooks plugin, HTTP-CLI-09) run in order around every request, once per
+request and not per retry; `extend()` adds new hooks after the old ones; a hook that throws ends the request with an
+`HttpError`. When an `afterResponse` hook returns another response, the body of the replaced one is cancelled, so its
+connection is freed.
 
 Proved by:
 

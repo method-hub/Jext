@@ -10,6 +10,7 @@ export { cache } from './plugins/cache';
 export { schema } from './plugins/schema';
 export { sameOrigin } from './plugins/same-origin';
 export { retry } from './plugins/retry';
+export { hooks } from './plugins/hooks';
 export { xml } from './plugins/xml';
 export { csv } from './plugins/csv';
 export { ndjson } from './plugins/ndjson';

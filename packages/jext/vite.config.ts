@@ -12,6 +12,8 @@ const plugins = [
   'cache',
   'schema',
   'same-origin',
+  'retry',
+  'hooks',
   'xml',
   'csv',
   'ndjson',

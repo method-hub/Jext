@@ -1,6 +1,7 @@
 import type { Transport } from '@Http/Contract/Transport';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import Meter from '@Http/Transport/Meter';
+import Abort from '@Http/Delivery/Abort';
 
 /**
  * @summary Statuses whose response must not have a body: `new Response()` rejects one for them.
@@ -41,7 +42,7 @@ export default class XhrTransport implements Transport {
             const { signal } = init;
 
             if (signal?.aborted) {
-                reject(XhrTransport.reason(signal));
+                reject(Abort.reason(signal));
 
                 return;
             }
@@ -55,7 +56,7 @@ export default class XhrTransport implements Transport {
             };
 
             xhr.onerror = (): void => reject(new TypeError('Network request failed'));
-            xhr.onabort = (): void => reject(XhrTransport.reason(signal ?? null));
+            xhr.onabort = (): void => reject(Abort.reason(signal ?? null));
             xhr.onloadend = (): void => signal?.removeEventListener('abort', abort);
             signal?.addEventListener('abort', abort, { once: true });
 
@@ -170,20 +171,5 @@ export default class XhrTransport implements Transport {
         const body = EMPTY.includes(xhr.status) ? null : new Uint8Array(xhr.response as ArrayBuffer);
 
         return new Response(body, { status: xhr.status, statusText: xhr.statusText, headers });
-    }
-
-    /**
-     * @summary The error an aborted request rejects with: the reason of the signal, or an `AbortError`.
-     *
-     * @param signal - The aborted signal.
-     * @returns The error.
-     */
-    private static reason(signal: AbortSignal | null): Error {
-        const reason: unknown = signal?.reason;
-
-        // Not instanceof Error: a reason made by AbortSignal.timeout() may come from another realm
-        return typeof reason === 'object' && reason !== null
-            ? (reason as Error)
-            : new DOMException('The operation was aborted', 'AbortError');
     }
 }

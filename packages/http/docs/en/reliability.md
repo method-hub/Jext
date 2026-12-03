@@ -27,7 +27,8 @@ http.extend({ use: [plugin] })`.
 | --- | --- | --- | --- |
 | `src/Delivery/Delivery.ts` | class, static, core | `send({ url, init }, timeout, transport)`: sends one attempt through the transport the client picked (`fetch`, or the one of the progress plugin, see [Transports and progress](progress.md#transports-and-progress-onuploadprogress-ondownloadprogress)) with its timeout. Without a timeout it returns the promise of the transport as it is, with no timer. `errorName(error)` reads the name of an error from any realm. | `Http.transmit()`, `Retrying` |
 | `plugins/retry.ts` | plugin | `retry`: the `Extension` whose part `retry(request, retry, transport)` calls `Retrying.send()`. | `http.extend({ use: [retry] })` |
-| `src/Delivery/Retrying.ts` | class, static, plugin | `send({ url, init }, retry, transport)`: sends each attempt through the transport `Http` gives (the one of the client wrapped with the timeout) and repeats failed attempts while the policy allows. Resolves with the last `Response`, rejects with the last error. | `Kit.retry()` |
+| `src/Delivery/Abort.ts` | class, static | `reason(signal)`: the reason of an aborted signal, or an `AbortError` when it is not an object; shared by `Retrying`, `Inflight` and `XhrTransport` | the retry, dedupe and progress plugins |
+| `src/Delivery/Retrying.ts` | class, static, plugin | `send({ url, init }, retry, transport)`: sends each attempt through the transport `Http` gives (the one of the client wrapped with the timeout) and repeats failed attempts while the policy allows. Resolves with the last `Response`, rejects with the last error. | `Kit.part('retry')` |
 | `src/Delivery/RetryPolicy.ts` | class, plugin | Built per request from `retry` and the method. `retries(attempt, response)` and `recovers(attempt, error)` say whether to repeat, `wait(attempt, response)` how long to wait. | `Retrying` |
 | `src/Contract/RetryOptions.ts` | interface, type | `RetryOptions { limit, methods?, statuses?, delay? }` and `Retry = number \| RetryOptions`. | `.retry()`, `ClientOptions` |
 | `src/Contract/DeliveryOptions.ts` | interface | `{ timeout?, retry? }`. | `SendOptions`, `ClientOptions` |
@@ -52,7 +53,7 @@ classDiagram
     }
 
     class Kit {
-        +retry(request, retry, transport) Promise~Response~
+        +part(key, feature) part
     }
 
     class Retrying {
@@ -110,7 +111,7 @@ sequenceDiagram
     participant D as Delivery
     participant F as fetch
 
-    H->>R: kit.retry(request, 2, timed transport)
+    H->>R: kit.part('retry')(request, 2, timed transport)
     R->>P: new RetryPolicy(2, 'GET')
     R->>D: attempt 1
     D->>F: signal = any(caller, timeout(5000))
@@ -225,7 +226,7 @@ decoded.
 | Step | What happens |
 | --- | --- |
 | 1 | `FluentRequest` sends `{ timeout: 1000, retry: 2 }` to `Http.send()` |
-| 2 | `Http.transmit()` wraps the transport with `Delivery.send(…, 1000, transport)` and calls `Kit.retry()`; the plugin's `Retrying` builds `RetryPolicy(2, 'GET')`: `limit 2`, GET allowed |
+| 2 | `Http.transmit()` wraps the transport with `Delivery.send(…, 1000, transport)` and calls `Kit.part('retry')`; the plugin's `Retrying` builds `RetryPolicy(2, 'GET')`: `limit 2`, GET allowed |
 | 3 | attempt 1 with `AbortSignal.timeout(1000)`: 503 |
 | 4 | `retries(1, 503)` is true; the body is cancelled; `wait(1)` is 300 ms |
 | 5 | attempt 2 with a new `AbortSignal.timeout(1000)`: no answer, after 1 s `fetch` rejects with `TimeoutError` |
@@ -239,7 +240,7 @@ decoded.
 | `RetryPolicy` | `tests/Unit/Delivery/RetryPolicy/`: each retried status, other statuses, the limit, POST and PATCH, idempotent methods, custom methods and statuses, disabled (`0`, none, negative), network errors, timeout and abort, a POST network error, backoff, `Retry-After` in seconds, as a date, in the past, invalid, no response |
 | `Delivery` | `tests/Unit/Delivery/Delivery/`: one call without a timeout, the response as it is, timeout, the caller's abort before the timeout, the abort of a `Request` before the timeout, the transports |
 | `Retrying` | `tests/Unit/Delivery/Retrying/`: retried statuses, exhausted retries, network error, exhausted network errors, POST not repeated, the method and the body of a `Request`, the 300 ms wait and `Retry-After` (fake timers), abort during the wait and before it, timeout not repeated, a new signal per attempt, the body of a repeated response released, progress of every attempt |
-| `Kit.retry` | `tests/Unit/Root/Kit/Kit.retry.plugin`, `Kit.retry.missing` |
+| `Kit.part` | `tests/Unit/Root/Kit/Kit.part.plugin`, `Kit.part.missing` |
 | `Http.send` | `tests/Unit/Http/Http.send.timeout`, `Http.send.retry`, `Http.send.retry.exhausted` |
 | `FluentRequest` | `tests/Unit/Request/FluentRequest/FluentRequest.timeout.*`, `FluentRequest.retry`: what reaches `send()`, the original unchanged, options = chain, `body()` kept after them, the type of `retry()` |
 | `http` against a local server | `tests/Feature/Http/Http.retry`, `Http.retry.missing` (the error without the plugin), `Http.retry.post`, `Http.timeout`, `Http.timeout.signal.request` (the signal of a `Request` with a client timeout) |

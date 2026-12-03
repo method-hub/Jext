@@ -1,6 +1,7 @@
 import type { Outgoing } from '@Http/Contract/Hooks';
 import type { SendOptions } from '@Http/Contract/SendOptions';
 import type { Run, Sharing } from '@Http/Contract/Sharing';
+import Abort from '@Http/Delivery/Abort';
 
 /**
  * @summary A caller of a shared request: how to answer it, its signal and how it leaves.
@@ -133,7 +134,7 @@ export default class Inflight implements Sharing {
         start: (abort: AbortSignal) => Promise<Response>
     ): Promise<Response> {
         if (signal?.aborted) {
-            return Promise.reject(Inflight.reason(signal));
+            return Promise.reject(Abort.reason(signal));
         }
 
         const entry = this.entries.get(key) ?? this.open(key, start);
@@ -200,7 +201,7 @@ export default class Inflight implements Sharing {
      * @param waiter - The caller that leaves.
      */
     private leave(key: string, entry: Entry, waiter: Waiter): void {
-        const reason = Inflight.reason(waiter.signal);
+        const reason = Abort.reason(waiter.signal);
 
         entry.waiters.delete(waiter);
         // Does nothing when the caller already has its copy: the client checks the caller's signal after the body
@@ -237,20 +238,5 @@ export default class Inflight implements Sharing {
         }
 
         entry.waiters.clear();
-    }
-
-    /**
-     * @summary The error an aborted wait rejects with: the reason of the signal, or an `AbortError`.
-     *
-     * @param signal - The aborted signal.
-     * @returns The error.
-     */
-    private static reason(signal: AbortSignal | null): Error {
-        const reason: unknown = signal?.reason;
-
-        // Not instanceof Error: a reason made by AbortSignal.timeout() may come from another realm
-        return typeof reason === 'object' && reason !== null
-            ? (reason as Error)
-            : new DOMException('The operation was aborted', 'AbortError');
     }
 }

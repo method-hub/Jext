@@ -75,7 +75,7 @@ const { data: count } = await api.get('/api/count').schema(Positive); // count: 
 | `plugins/schema.ts` | plugin | `{ name: 'schema', check }`, typed `Plugin<'schema'>`: adds `.schema()` and the `schema` option. | `http.extend({ use: [schema] })` |
 | `src/Delivery/Validator.ts` | class | `Validator.check()`: calls the schema and turns its answer into `Result`; never throws. | the schema plugin |
 | `src/Root/Kit.ts` | class | `check()`: the check of the installed plugin, or `Kit.missing('schema')`. | `Http` |
-| `src/Http.ts` | class | `success()`: decodes, then calls `kit.check()` when the request has a schema; a missing plugin becomes `error`. | `send()` |
+| `src/Http.ts` | class | `success()`: decodes, then calls `kit.part('check')` when the request has a schema; a missing plugin becomes `error`. | `send()` |
 
 ## Classes
 
@@ -93,7 +93,7 @@ classDiagram
     }
 
     class Kit {
-        +check(data, schema, response) Promise~Result~
+        +part(key, feature) part
     }
 
     class Validator {
@@ -152,7 +152,7 @@ sequenceDiagram
     H->>H: fetch → Response 200
     H->>D: decode(response)
     D-->>H: data
-    H->>V: kit.check(data, User, response)
+    H->>V: kit.part('check')(data, User, response)
     V->>S: User['~standard'].validate(data)
     alt { value }
         S-->>V: { value }
@@ -171,7 +171,7 @@ sequenceDiagram
    `.schema(Rows)` combine, and the schema gets `string[][]`.
 2. Only a decoded 2xx response reaches the schema. An error status, a missing response or a decoding error
    returns its `HttpError` before, and `validate()` is never called.
-3. `Validator` awaits `validate()`, so a schema with async checks works too. Without the plugin `kit.check()` throws
+3. `Validator` awaits `validate()`, so a schema with async checks works too. Without the plugin `kit.part('check')` throws
    `Kit.missing('schema')` inside the `try` of `success()`, and the caller gets `HttpError('No plugin adds "schema": …')`
    in `error`; TypeScript has no `.schema()` on such a client and gives the option the type `never`.
 4. `{ value }` becomes `data`. It is the value the schema returned, not the decoded one: a schema that drops
@@ -223,7 +223,7 @@ The schema `User` checks `{ id: number, name: string }` and drops other keys.
 | --- | --- |
 | `ValidationError` | `tests/Unit/Error/ValidationError/`: fields, the path in the message, `(and N more)`, no path, no issues |
 | `Validator` | `tests/Unit/Delivery/Validator/`: valid (the value of the schema is returned), issues, async `validate`, a throwing schema |
-| `Kit.check` | `tests/Unit/Root/Kit/Kit.check.*`: the check of the plugin, the error without it |
+| `Kit.part` | `tests/Unit/Root/Kit/Kit.part.*`: the check of the plugin, the error without it |
 | `Http.send` with a schema | `tests/Unit/Http/Http.send.schema.*`: the result of the plugin, no plugin, not called for an error status or an undecodable body |
 | the types | `tests/Unit/Http/Http.extend.use.types.schema`: `.schema()` and the option only with the plugin |
 | no plugin | `tests/Feature/Http/Http.core.schema` |

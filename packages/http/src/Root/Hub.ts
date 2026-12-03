@@ -26,21 +26,6 @@ export default abstract class Hub<T> {
     }
 
     /**
-     * @summary Removes a parser from the registry.
-     *
-     * @description The parser is found by its class, so any instance of the class removes it.
-     *
-     * @param parser - The parser to remove.
-     * @returns The same registry.
-     * @see tests/Unit/Root
-     */
-    public remove(parser: Decoder<T>): this {
-        this.registry.delete(parser.constructor);
-
-        return this;
-    }
-
-    /**
      * @summary Returns the registered parsers.
      */
     public get parsers(): Map<unknown, Decoder<T>> {

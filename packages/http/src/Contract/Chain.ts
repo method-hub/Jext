@@ -15,14 +15,6 @@ export interface Chain<T> {
     add(parser: Decoder<T>): this;
 
     /**
-     * @summary Removes a decoder from the chain; a decoder that is not in the chain is ignored.
-     *
-     * @param parser - The decoder to remove.
-     * @returns The same chain.
-     */
-    remove(parser: Decoder<T>): this;
-
-    /**
      * @summary Decodes the response with the first decoder that accepts it.
      *
      * @param response - The response to decode.

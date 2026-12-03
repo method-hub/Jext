@@ -16,7 +16,8 @@ request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`,
 `CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`
 calls `fetch` and hands the `Response` to `Root`, a Chain of Responsibility over the decoders in `src/Parsers`: the first decoder
-whose `parse()` returns `true` decodes the response with `wrap()`, otherwise the result is an `ArrayBuffer`.
+whose `parse()` returns `true` decodes the response with `wrap()`, otherwise the result is an `ArrayBuffer`; a body with
+neither Content-Type nor Content-Disposition goes to `readUntyped()` of the last decoder that may take it (JSON, ADR 0031).
 `Kit` (`src/Root/Kit.ts`) builds `Root` and `Picker` from the decoders of the core (`Bootstrap`) and of the installed
 plugins, sorted by rank: the rank is the priority. `http.get/post/put/patch/delete/head(url, options)` return a lazy,
 immutable request object (`src/Request/FluentRequest.ts`) that calls `send()` when awaited (ADR 0005). `send()` never throws: it returns `{ data, error }`, with an

@@ -39,6 +39,7 @@ export default class JsonParser<T> implements Decoder<T> {
 
     /**
      * @summary Reads the bytes once when JSON is the last candidate.
+     *
      * @param response - An untyped response.
      * @returns Parsed JSON, the original bytes on a syntax error, or null for an empty body.
      */

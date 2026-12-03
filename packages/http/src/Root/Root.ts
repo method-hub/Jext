@@ -21,7 +21,6 @@ export default class Root<T> extends Hub<T> implements Chain<T> {
     public async decode(response: Response, lastUntyped?: Decoder<T>): Promise<T> {
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
         const disposition = (response.headers.get('content-disposition') || '').toLowerCase();
-
         const data = { response, contentType, disposition };
 
         for (const parser of this.parsers.values()) {

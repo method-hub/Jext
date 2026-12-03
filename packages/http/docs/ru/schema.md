@@ -75,7 +75,7 @@ const { data: count } = await api.get('/api/count').schema(Positive); // count: 
 | `plugins/schema.ts` | плагин | `{ name: 'schema', check }`, тип `Plugin<'schema'>`: добавляет `.schema()` и опцию `schema`. | `http.extend({ use: [schema] })` |
 | `src/Delivery/Validator.ts` | класс | `Validator.check()`: вызывает схему и превращает её ответ в `Result`; никогда не бросает. | плагин schema |
 | `src/Root/Kit.ts` | класс | `check()`: проверка установленного плагина или `Kit.missing('schema')`. | `Http` |
-| `src/Http.ts` | класс | `success()`: разбирает ответ, затем вызывает `kit.check()`, если у запроса есть схема; отсутствие плагина становится `error`. | `send()` |
+| `src/Http.ts` | класс | `success()`: разбирает ответ, затем вызывает `kit.part('check')`, если у запроса есть схема; отсутствие плагина становится `error`. | `send()` |
 
 ## Классы
 
@@ -93,7 +93,7 @@ classDiagram
     }
 
     class Kit {
-        +check(data, schema, response) Promise~Result~
+        +part(key, feature) part
     }
 
     class Validator {
@@ -152,7 +152,7 @@ sequenceDiagram
     H->>H: fetch → Response 200
     H->>D: decode(response)
     D-->>H: data
-    H->>V: kit.check(data, User, response)
+    H->>V: kit.part('check')(data, User, response)
     V->>S: User['~standard'].validate(data)
     alt { value }
         S-->>V: { value }
@@ -172,7 +172,7 @@ sequenceDiagram
 2. До схемы доходит только разобранный ответ 2xx. Статус ошибки, отсутствие ответа или ошибка разбора
    возвращают свой `HttpError` раньше, и `validate()` не вызывается.
 3. `Validator` ждёт `validate()` через `await`, поэтому схемы с асинхронными проверками тоже работают. Без плагина
-   `kit.check()` бросает `Kit.missing('schema')` внутри `try` в `success()`, и вызывающий получает в `error`
+   `kit.part('check')` бросает `Kit.missing('schema')` внутри `try` в `success()`, и вызывающий получает в `error`
    `HttpError('No plugin adds "schema": …')`; у такого клиента в TypeScript нет `.schema()`, а опция имеет тип `never`.
 4. `{ value }` становится `data`. Это значение, которое вернула схема, а не разобранное: схема, которая
    выкидывает лишние ключи, превращает строки в даты или ставит значения по умолчанию, меняет `data`.
@@ -223,7 +223,7 @@ api.get<User>(url).schema(Admin); // HttpRequest<Admin['output']>: побежд�
 | --- | --- |
 | `ValidationError` | `tests/Unit/Error/ValidationError/`: поля, путь в сообщении, `(and N more)`, без пути, без проблем |
 | `Validator` | `tests/Unit/Delivery/Validator/`: данные подходят (возвращается значение схемы), проблемы, асинхронный `validate`, схема бросает |
-| `Kit.check` | `tests/Unit/Root/Kit/Kit.check.*`: проверка плагина, ошибка без него |
+| `Kit.part` | `tests/Unit/Root/Kit/Kit.part.*`: проверка плагина, ошибка без него |
 | `Http.send` со схемой | `tests/Unit/Http/Http.send.schema.*`: результат плагина, нет плагина, не вызывается для статуса ошибки и для тела, которое не разбирается |
 | типы | `tests/Unit/Http/Http.extend.use.types.schema`: `.schema()` и опция только с плагином |
 | без плагина | `tests/Feature/Http/Http.core.schema` |

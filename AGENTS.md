@@ -342,16 +342,18 @@ use it, `ARCHITECTURE.md` how it is built, an ADR why.
 
 ## Branches and pull requests
 
-ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`; the steps: `.github/docs/en/RELEASING.md`.
+ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`, `0017-release-from-main.md`; the steps: `.github/docs/en/RELEASING.md`.
 
 - `develop` is the default branch and collects all work. `main` holds only released code: it receives only the pull
-  request `develop` → `main`, and pushing to it publishes to npm and deploys the site.
+  request `develop` → `main` and the release pull request, and pushing to it opens the release pull request, publishes
+  to npm and deploys the site. Nothing about a release happens on `develop`.
 - Start every task on a fresh short-lived branch from the latest `develop` (`git fetch origin develop`), named
   `<type>/<scope>-<task>` (`feat/http-retry-jitter`, `docs/repo-skills-readme`), unless your harness names the branch.
   Open the pull request against `develop`, never against `main`, and write its title as a Conventional Commit: it is
   squash-merged and the title becomes the commit, and its scope is the work scope that CI checks (see Work scope).
 - Never push to `develop` or `main` directly, never open or merge the pull request `develop` → `main` and never merge
-  the release pull request "chore(main): release packages": releasing is the maintainer's call.
+  the release pull request "chore(main): release packages" or the pull request `main` → `develop`: releasing is the
+  maintainer's call.
 - Fill the pull request template, including the agent section: which agent wrote the change.
 - A new module starts as a proposal, never as code (`.github/docs/en/CONTRIBUTING.md#-proposing-a-new-module`): an
   issue from the "Module proposal" template, then, once the maintainer accepts it, a pull request with `AGENTS.md`,

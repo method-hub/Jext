@@ -19,17 +19,21 @@ the other two). `prepack` copies the root `LICENSE` into the package; the copy i
 
 ## Branches
 
-Work goes to `develop`, releases go to `main` ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). `develop` is
-the default branch: every pull request targets it. `main` receives only the pull request `develop` → `main`, so
-`main`, npm and the site always show the same released version.
+Work goes to `develop`, releases go to `main` ([ADR 0011](../adr/en/0011-develop-and-main-branches.md),
+[ADR 0017](../adr/en/0017-release-from-main.md)). `develop` is
+the default branch: every pull request targets it. `main` receives only the pull request `develop` → `main` and the
+release pull request, so `main`, npm and the site always show the same released version. Nothing about a release
+happens on `develop`.
 
 ```mermaid
 flowchart LR
     T[feat/http-…<br/>short-lived branch] -->|PR, squash| D[develop]
-    D -->|release.yml| RP[PR chore main: release packages<br/>into develop]
-    RP -->|merge| D
     D -->|PR develop → main,<br/>merge commit| M[main]
+    M -->|release.yml| RP[PR chore main: release packages<br/>into main]
+    RP -->|merge commit| M
     M -->|release.yml| P[npm publish + tags<br/>+ GitHub releases]
+    M -->|release.yml| B[PR main → develop<br/>the new versions]
+    B -->|squash| D
     M -->|docs.yml| S[site on Pages]
 ```
 
@@ -42,14 +46,16 @@ flowchart LR
     PR --> SC[scope.yml<br/>scope:check]
     D[push to develop] --> CI
     D --> DB
-    D --> V{release.yml<br/>files in .changeset/?}
-    V -- yes --> RP[opens or updates the pull request<br/>chore main: release packages<br/>into develop]
     M[push to main] --> CI
     M --> DD[docs.yml<br/>docs:build + deploy to Pages]
-    M --> P[release.yml<br/>changeset publish:<br/>versions not on npm yet<br/>+ git tag + GitHub release]
+    M --> V{release.yml<br/>files in .changeset/?}
+    V -- yes --> RP[opens or updates the pull request<br/>chore main: release packages<br/>into main, starts CI on it]
+    V -- no --> P[changeset publish:<br/>versions not on npm yet<br/>+ git tag + GitHub release]
+    P --> B[opens the pull request main → develop<br/>when main changed files]
 ```
 
-- `.github/workflows/main.yml`: every pull request and push to `develop` and `main`. ESLint, Prettier, the type
+- `.github/workflows/main.yml`: every pull request and push to `develop` and `main`, and a manual run (`release.yml`
+  starts it on the release pull request). ESLint, Prettier, the type
   check (`npm run typecheck`), unit, integration, feature and browser tests (Vitest) and `npm run pack:dry`, which
   builds the three packages and lists the files npm would publish.
 - `.github/workflows/scope.yml`: every pull request, and again when its title or description changes. Checks that
@@ -58,8 +64,9 @@ flowchart LR
 - `.github/workflows/docs.yml`: builds the site (`npm run docs:build`, which fails on a dead link or an
   undocumented export) on every pull request and push to `develop` and `main`; only on `main` it also deploys it to
   GitHub Pages at `/<repository>/`.
-- `.github/workflows/release.yml`: only in `method-hub/Jext`. Its `version` job runs on `develop`, its `publish` job
-  on `main`; both use [changesets/action](https://github.com/changesets/action), described below.
+- `.github/workflows/release.yml`: only in `method-hub/Jext`, only on a push to `main`. Its one job, `release`, uses
+  [changesets/action](https://github.com/changesets/action): it opens the release pull request or publishes, then
+  opens the pull request `main` → `develop`, described below.
 
 ### The jobs of CI
 
@@ -102,22 +109,28 @@ in browsers and do not depend on the Node version.
 1. **In a pull request to `develop`**, for every change users notice, run `npm run changeset`. It asks which
    packages changed and how (patch, minor, major) and writes a short markdown file in `.changeset/`; the text becomes
    the CHANGELOG line. Commit it with the change. Internal changes (tests, docs, tooling) need no changeset.
-2. **Merge the pull request into `develop`.** `release.yml` sees pending changesets and opens the pull request
-   "chore(main): release packages" into `develop` (or updates it). It runs `npm run release:version`: changesets
-   bumps the versions, raises the dependencies of `@metapraxis/jext` on the bumped packages, writes the CHANGELOG
-   sections, deletes the used changeset files, and npm refreshes `package-lock.json`. Several merged changes collect
-   in it until you release.
-3. **Merge the release pull request into `develop`** when you want to release.
-4. **Open the pull request `develop` → `main` and merge it with a merge commit**, not a squash, so the two branches
+2. **Merge the pull request into `develop`.** Nothing about a release happens there: the changesets wait on
+   `develop`, and several merged changes collect until you release.
+3. **Open the pull request `develop` → `main` and merge it with a merge commit**, not a squash, so the two branches
    keep one history.
-5. **`release.yml` publishes from `main`.** It runs `npm run release`: `packages:build`, then `changeset publish`,
+4. **`release.yml` opens the release pull request into `main`.** It sees pending changesets and opens
+   "chore(main): release packages" into `main` (or updates it), branch `changeset-release/main`. It runs
+   `npm run release:version`: changesets bumps the versions, raises the dependencies of `@metapraxis/jext` on the
+   bumped packages, writes the CHANGELOG sections, deletes the used changeset files, and npm refreshes
+   `package-lock.json`. The pull request is opened with `GITHUB_TOKEN`, which starts no workflow, so the job starts
+   `main.yml` and `docs.yml` on its branch by hand: the required checks report on it.
+5. **Merge the release pull request into `main`** with a merge commit.
+6. **`release.yml` publishes from `main`.** It runs `npm run release`: `packages:build`, then `changeset publish`,
    which publishes every package whose version is not on npm yet, with
    [provenance](https://docs.npmjs.com/generating-provenance-statements), creates the git tag
    (`@metapraxis/jext-http@0.1.0`) and a GitHub release with the CHANGELOG section. `docs.yml` deploys the site.
+7. **Merge the pull request `main` → `develop`** that the same run opens ("chore(main): bring the release into
+   develop"): it gives `develop` the new versions and CHANGELOGs, so the next `develop` → `main` does not conflict.
+   It is opened only when `main` changed files since its last common commit with `develop`; a merge of `develop`
+   into `main` changes none.
 
-If changesets reach `main` unreleased (step 3 was skipped), the publish job fails and names the step. A push to
-`main` without a version change publishes nothing: `changeset publish` skips versions npm already has. A fix that
-cannot wait takes the same path, only faster.
+A push to `main` without a version change publishes nothing: `changeset publish` skips versions npm already has. A
+fix that cannot wait takes the same path, only faster.
 
 `npm run release:status` shows which packages the pending changesets will bump.
 
@@ -131,8 +144,8 @@ cannot wait takes the same path, only faster.
 - Settings › General › Default branch: `develop`. Settings › Rules › Rulesets: protect `develop` and `main` (pull
   request required, no force push, no deletion, the CI and Docs checks required); allow only squash merges into
   `develop` and merge commits into `main`.
-- The release pull request is opened with `GITHUB_TOKEN`, so GitHub does not run CI on it by itself; push to its
-  branch if you want the checks there. Its changes are only versions and CHANGELOGs.
+- The release pull request is opened with `GITHUB_TOKEN`, so GitHub does not run CI on it by itself; `release.yml`
+  starts `main.yml` and `docs.yml` on its branch. Its changes are only versions and CHANGELOGs.
 
 ## Checking locally
 

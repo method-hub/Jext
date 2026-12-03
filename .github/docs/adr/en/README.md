@@ -19,11 +19,12 @@ template [0000-template.md](0000-template.md).
 | [0008](0008-versioning-and-releases.md) | Package names, versions and releases with Changesets | accepted, release branch superseded by [0011](0011-develop-and-main-branches.md) |
 | [0009](0009-browser-tests-vitest.md) | Browser tests on Vitest Browser Mode with Playwright | accepted, "other types stay on Jest" superseded by [0010](0010-all-tests-vitest.md) |
 | [0010](0010-all-tests-vitest.md) | All tests on Vitest, in Node unless a file asks for jsdom | accepted |
-| [0011](0011-develop-and-main-branches.md) | Two branches: develop for work, main for releases | accepted |
+| [0011](0011-develop-and-main-branches.md) | Two branches: develop for work, main for releases | accepted, release pull request superseded by [0017](0017-release-from-main.md) |
 | [0012](0012-bilingual-adr-owner-and-agent.md) | ADRs in English and Russian, with the person and the agent behind each decision | accepted |
 | [0013](0013-specifications.md) | Every package has a specification: numbered requirements with a status and their proof | accepted |
 | [0014](0014-feature-tests-without-mocks.md) | Feature tests run a whole slice without mocks | accepted |
 | [0015](0015-work-scopes.md) | Every task has a work scope, and CI checks it | accepted |
 | [0016](0016-size-tests.md) | Size tests compare each package with its competitors and gate CI | accepted |
+| [0017](0017-release-from-main.md) | The release pull request is opened from main | accepted |
 
 Package decisions: [collection](../../../../packages/collection/adr/en/README.md), [http](../../../../packages/http/adr/en/README.md).

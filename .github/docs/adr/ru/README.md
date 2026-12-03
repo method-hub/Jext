@@ -19,11 +19,12 @@
 | [0008](0008-versioning-and-releases.md) | Имена пакетов, версии и релизы через Changesets | принято, ветка релизов заменена [0011](0011-develop-and-main-branches.md) |
 | [0009](0009-browser-tests-vitest.md) | Браузерные тесты на Vitest Browser Mode с Playwright | принято, «остальные виды остаются на Jest» заменено [0010](0010-all-tests-vitest.md) |
 | [0010](0010-all-tests-vitest.md) | Все тесты на Vitest, в Node, если файл не просит jsdom | принято |
-| [0011](0011-develop-and-main-branches.md) | Две ветки: develop для работы, main для релизов | принято |
+| [0011](0011-develop-and-main-branches.md) | Две ветки: develop для работы, main для релизов | принято, PR релиза заменён [0017](0017-release-from-main.md) |
 | [0012](0012-bilingual-adr-owner-and-agent.md) | ADR на английском и русском, с человеком и агентом, стоящими за решением | принято |
 | [0013](0013-specifications.md) | У каждого пакета есть спецификация: пронумерованные требования со статусом и доказательством | принято |
 | [0014](0014-feature-tests-without-mocks.md) | Feature-тесты прогоняют целый срез без моков | принято |
 | [0015](0015-work-scopes.md) | У каждой задачи есть рабочая зона, и CI её проверяет | принято |
 | [0016](0016-size-tests.md) | Size-тесты сравнивают каждый пакет с конкурентами и блокируют CI | принято |
+| [0017](0017-release-from-main.md) | PR релиза открывается из main | принято |
 
 Решения пакетов: [collection](../../../../packages/collection/adr/ru/README.md), [http](../../../../packages/http/adr/ru/README.md).

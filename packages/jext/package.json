@@ -65,6 +65,16 @@
       "import": "./dist/plugins/same-origin.mjs",
       "require": "./dist/plugins/same-origin.cjs"
     },
+    "./retry": {
+      "types": "./dist/types/plugins/retry.d.ts",
+      "import": "./dist/plugins/retry.mjs",
+      "require": "./dist/plugins/retry.cjs"
+    },
+    "./hooks": {
+      "types": "./dist/types/plugins/hooks.d.ts",
+      "import": "./dist/plugins/hooks.mjs",
+      "require": "./dist/plugins/hooks.cjs"
+    },
     "./xml": {
       "types": "./dist/types/plugins/xml.d.ts",
       "import": "./dist/plugins/xml.mjs",

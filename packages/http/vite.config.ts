@@ -13,6 +13,7 @@ const plugins = [
   'schema',
   'same-origin',
   'retry',
+  'hooks',
   'xml',
   'csv',
   'ndjson',

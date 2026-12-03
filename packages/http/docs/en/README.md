@@ -72,7 +72,7 @@ classDiagram
     class Http {
         -Kit kit
         -ClientOptions defaults
-        -HookRunner hooks
+        -Hooks[] hooks
         -Sharing sharing
         +extend(options) Http
         +send(url, init, options) Promise~Result~
@@ -251,7 +251,7 @@ classDiagram
     StreamRequest <|.. EventStream
     EventStream o-- Streamer
     Kit ..> EventStream : open() through the sse plugin
-    Http o-- HookRunner : hooks
+    Kit ..> HookRunner : hook() through the hooks plugin
     Http o-- Inflight : Sharing of the dedupe plugin
     Http o-- Store : Sharing of the cache plugin
     Subscription ..> Reconnection : one per stream
@@ -304,7 +304,7 @@ the others come with plugins.
 | `src/Request/BaseUrl.ts` | joins the `baseUrl` of a client and a relative URL |
 | `src/Delivery/Delivery.ts` | one attempt through a transport with its timeout |
 | `src/Delivery/Retrying.ts`, `RetryPolicy.ts` | the retry plugin: repeats failed attempts, and when and how long to wait before a repeat |
-| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | the hooks of a client, identical requests in flight (dedupe plugin), the stored responses (cache plugin), the reconnect state of a stream, the connections of a stream (sse plugin) |
+| `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | the hooks of a client (hooks plugin), identical requests in flight (dedupe plugin), the stored responses (cache plugin), the reconnect state of a stream, the connections of a stream (sse plugin) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (for upload progress) and `Meter` (progress numbers) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
 | `src/Parsers/` | one decoder per format |

@@ -8,7 +8,7 @@ import type { Transport } from '@Http/Contract/Transport';
 import type { Fetch } from '@Http/Contract/Fetch';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Result } from '@Http/Contract/Result';
-import type { Outgoing } from '@Http/Contract/Hooks';
+import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import HttpError from '@Http/Error/HttpError';
 import EmptyParser from '@Http/Parsers/EmptyParser';
@@ -159,6 +159,24 @@ export default class Kit {
     }
 
     /**
+     * @summary Runs the hooks of a client around one request, with the hooks plugin.
+     *
+     * @param hooks - The hooks of each `extend()`, the oldest first.
+     * @param request - The request before the hooks.
+     * @param send - Sends the request the `beforeRequest` hooks return.
+     * @returns The response after the `afterResponse` hooks.
+     * @throws {HttpError} When the hooks plugin is not installed.
+     * @see tests/Unit/Root/Kit
+     */
+    public hook(
+        hooks: readonly Hooks[],
+        request: Outgoing,
+        send: (request: Outgoing) => Promise<Response>
+    ): Promise<Response> {
+        return this.part('hook', 'hooks')(hooks, request, send);
+    }
+
+    /**
      * @summary Lets a URL go only to the origin of `baseUrl`, with the same-origin plugin.
      *
      * @param base - The `baseUrl` of the client, `undefined` when it has none.
@@ -186,14 +204,14 @@ export default class Kit {
 
     /**
      * @summary The part of the first installed plugin that adds it: the transport, the stream of server events, the
-     * stream of NDJSON, the check of the data, the guard of the URL or the retries.
+     * stream of NDJSON, the check of the data, the guard of the URL, the retries or the hooks.
      *
      * @param key - The part.
      * @param feature - The feature the part gives, for the error.
      * @returns The part.
      * @throws {HttpError} When no installed plugin adds the part.
      */
-    private part<K extends 'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry'>(
+    private part<K extends 'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry' | 'hook'>(
         key: K,
         feature: string
     ): NonNullable<Extension[K]> {

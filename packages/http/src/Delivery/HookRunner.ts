@@ -2,7 +2,7 @@ import type { AfterResponse, BeforeRequest, Hooks, Outgoing } from '@Http/Contra
 import HttpError from '@Http/Error/HttpError';
 
 /**
- * @summary Runs the hooks of a client in order, each one with what the one before returned.
+ * @summary Runs the hooks of a client in order, each one with what the one before returned (the hooks plugin).
  *
  * @description A hook that throws or rejects becomes an `HttpError` with the message
  * `A beforeRequest hook failed` (status `0`, no response) or `An afterResponse hook failed` (the status and the
@@ -18,27 +18,28 @@ export default class HookRunner {
     }
 
     /**
-     * @summary Hooks of both clients: the hooks of `this` first, then `hooks`.
+     * @summary Runs the hooks of every client in the chain of `extend()` around one request.
      *
-     * @param hooks - The hooks of the new client.
-     * @returns The hooks to give to the new client.
+     * @param hooks - The hooks of each `extend()`, the oldest first: their hooks run first.
+     * @param request - The request before the hooks.
+     * @param send - Sends the request the `beforeRequest` hooks return.
+     * @returns The response after the `afterResponse` hooks.
+     * @throws {HttpError} When a hook throws or rejects.
      * @see tests/Unit/Delivery/HookRunner
      */
-    public concat(hooks: Hooks = {}): Hooks {
-        return {
-            beforeRequest: [...this.before, ...(hooks.beforeRequest ?? [])],
-            afterResponse: [...this.after, ...(hooks.afterResponse ?? [])],
-        };
-    }
+    public static async run(
+        hooks: readonly Hooks[],
+        request: Outgoing,
+        send: (request: Outgoing) => Promise<Response>
+    ): Promise<Response> {
+        const runner = new HookRunner({
+            beforeRequest: hooks.flatMap((layer) => layer.beforeRequest ?? []),
+            afterResponse: hooks.flatMap((layer) => layer.afterResponse ?? []),
+        });
+        const outgoing = await runner.request(request);
+        const response = await send(outgoing);
 
-    /**
-     * @summary Whether the client has no hooks, so a request can skip them.
-     *
-     * @returns `true` when there is no `beforeRequest` and no `afterResponse` hook.
-     * @see tests/Unit/Delivery/HookRunner
-     */
-    public idle(): boolean {
-        return this.before.length === 0 && this.after.length === 0;
+        return runner.response(response, outgoing);
     }
 
     /**

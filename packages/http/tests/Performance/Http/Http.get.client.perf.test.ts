@@ -5,6 +5,7 @@ import ky from 'ky';
 import { createFetch } from 'ofetch';
 import { http } from '@metapraxis/jext-http';
 import type { BeforeRequest } from '@metapraxis/jext-http';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 /**
  * Performance tests measure, they do not gate CI: timings on shared runners are noisy.
@@ -42,6 +43,7 @@ describe('a configured client should be measured against fetch, ky, ofetch and a
         const api = http.extend({
             baseUrl: base,
             headers: { Authorization: token },
+            use: [hooks],
             hooks: { beforeRequest: [trace] },
         });
         const kyClient = ky.create({

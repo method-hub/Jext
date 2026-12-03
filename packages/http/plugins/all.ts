@@ -3,6 +3,7 @@ import { cache } from './cache';
 import { csv } from './csv';
 import { dedupe } from './dedupe';
 import { form } from './form';
+import { hooks } from './hooks';
 import { html } from './html';
 import { ndjson } from './ndjson';
 import { progress } from './progress';
@@ -24,6 +25,7 @@ import { xml } from './xml';
  */
 export const all = [
     retry,
+    hooks,
     sse,
     progress,
     dedupe,

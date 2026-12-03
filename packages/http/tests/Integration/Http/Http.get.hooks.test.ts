@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 describe('Http.get should send to a local server what the hooks set', () => {
     let server: Server;
@@ -20,6 +21,7 @@ describe('Http.get should send to a local server what the hooks set', () => {
     it('when a beforeRequest hook adds a token and an afterResponse hook reads a header', async () => {
         const seen: Array<string | null> = [];
         const http = new Bootstrap().init().extend({
+            use: [hooks],
             hooks: {
                 beforeRequest: [
                     async ({ url: target, init }) => {

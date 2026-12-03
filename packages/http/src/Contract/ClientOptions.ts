@@ -14,8 +14,8 @@ export interface ClientOptions<F extends Feature = Feature> extends DeliveryOpti
     baseUrl?: string;
     /** Sent with every request; a header set on the request replaces the same header here. */
     headers?: HeadersInit;
-    /** Called around every request; `extend()` adds them after the hooks of the client it extends. */
-    hooks?: Hooks;
+    /** Called around every request (hooks plugin); `extend()` adds them after the hooks of the client it extends. */
+    hooks?: Installed<'hooks', F, Hooks>;
     /** Options of `fetch` for every request (`credentials: 'include'`); a request's own `init` replaces a field. */
     init?: FetchInit;
     /** `true`: an absolute URL to another origin than `baseUrl` fails unsent; needs the same-origin plugin. */

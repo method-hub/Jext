@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 describe('Http.send should return the HttpError of the hook with the response', () => {
     beforeEach(() => {
@@ -9,7 +10,7 @@ describe('Http.send should return the HttpError of the hook with the response', 
     });
 
     it('when the afterResponse hook throws', async () => {
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [hooks])).extend({
             hooks: {
                 afterResponse: [
                     () => {

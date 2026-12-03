@@ -2,8 +2,8 @@
 
 [Русская версия](RUADME.md)
 
-HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.9 KB min + gzip,
-with a budget of 4 KB) reads JSON and text and has retries, timeouts and hooks; XML, HTML, forms, CSV,
+HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.1 KB min + gzip,
+with a budget of 4 KB) reads JSON and text and has timeouts; retries, hooks, XML, HTML, forms, CSV,
 NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
 as a microkernel: a small core and plugins that fit a fixed set of extension points
 ([Plugins](docs/en/plugins.md#a-microkernel-with-a-fixed-set-of-extension-points)).
@@ -62,6 +62,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `dedupe` | `.dedupe()` and `dedupe: true` |
 | `schema` | `.schema()` and the `schema` option: any Standard Schema checks the data and gives it a type |
 | `cache` | `.cache()` and `cache: { ttl, stale }`: GET responses kept in memory, revalidated with `ETag`, dropped after a POST to their path |
+| `hooks` | the `hooks` option: `beforeRequest` and `afterResponse` around every request (a token, logs, a retry after 401) |
 | `retry` | `.retry()` and the `retry` option: a 503, a 429 or a dropped connection repeated with backoff and `Retry-After` |
 | `same-origin` | `sameOrigin: true`: an absolute URL to another origin than `baseUrl` fails, so the client's token never leaves it |
 | `decoder` | `decoder({ name, accepts, read })`: a format of your app (YAML, TOML…) in the same chain, by Content-Type and in `.as(name)` |
@@ -128,7 +129,7 @@ for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // each li
 ```
 
 Hooks around every request of a client, and one network request for identical requests sent at the same moment
-(`dedupe` plugin):
+(`hooks` and `dedupe` plugins):
 
 ```ts
 const sign: BeforeRequest = async ({ url, init }) => {
@@ -136,7 +137,7 @@ const sign: BeforeRequest = async ({ url, init }) => {
     headers.set('Authorization', `Bearer ${await auth.token()}`);
     return { url, init: { ...init, headers } };
 };
-const api = http.extend({ use: [dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
+const api = http.extend({ use: [hooks, dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
 
 await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 ```
@@ -154,9 +155,9 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 ## Size and speed
 
-The core is 3.33 KB min + gzip (3415 bytes) of a 4 KB budget; with every plugin it is 9.01 KB of 10 KB. That is less
+The core is 3.12 KB min + gzip (3194 bytes) of a 4 KB budget; with every plugin it is 9.04 KB of 10 KB. That is less
 than ofetch 1.5 (3.95), ky (10.69) and axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
-alpha): they leave out hooks, a fluent request or plugins. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+alpha): they leave out a fluent request, a chain of decoders or plugins. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

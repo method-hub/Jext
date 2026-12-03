@@ -3,6 +3,7 @@ import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
+import { hooks } from '@metapraxis/jext-http/hooks';
 
 describe('Http.sse should throw the HttpError of the hook without reconnecting', () => {
     let fetch: MockInstance;
@@ -14,7 +15,7 @@ describe('Http.sse should throw the HttpError of the hook without reconnecting',
     });
 
     it('when a beforeRequest hook throws', async () => {
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [hooks])).extend({
             use: [sse],
             hooks: {
                 beforeRequest: [

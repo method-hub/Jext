@@ -10,6 +10,8 @@ const MEDIA_TYPES = ['image/', 'audio/', 'video/', 'font/', 'application/pdf'];
  * `image/svg+xml` never reaches it, because `XmlParser` runs earlier.
  */
 export default class MediaParser implements Decoder<Blob> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts images, audio, video, fonts and PDF.
      *

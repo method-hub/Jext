@@ -5,6 +5,8 @@ import type { Data } from '@Http/Contract/Data';
  * @summary Decoder for binary/octet-stream content types.
  */
 export default class BinaryParser implements Decoder<ArrayBuffer> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `application/octet-stream` and `application/binary`.
      *

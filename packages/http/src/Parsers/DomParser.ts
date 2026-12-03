@@ -7,6 +7,8 @@ import type { Data } from '@Http/Contract/Data';
  * @description Uses the native `DOMParser` to parse HTML responses into a Document.
  */
 export default class DomParser implements Decoder<Document> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `text/html`.
      *

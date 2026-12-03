@@ -5,6 +5,8 @@ import type { Data } from '@Http/Contract/Data';
  * @summary Decoder for multipart/form-data content types.
  */
 export default class FormDataParser implements Decoder<FormData> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `multipart/form-data`.
      *

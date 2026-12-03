@@ -5,6 +5,8 @@ import type { Data } from '@Http/Contract/Data';
  * @summary Decoder for binary attachment content types (Content-Disposition: attachment).
  */
 export default class BlobParser implements Decoder<Blob> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts any response with `Content-Disposition: attachment`, whatever its Content-Type.
      *

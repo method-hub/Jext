@@ -251,8 +251,8 @@ An application adds a format without changing the package, with `decoder()`: see
 to the package itself.
 
 1. Create `src/Parsers/<Name>Parser.ts` implementing `Decoder<T>`, following an existing parser. Keep `parse()`
-   synchronous unless it has to read the body. A decoder that never takes a response without Content-Type may set
-   `requiresContentType = true`: `Kit` skips it when it looks for the last decoder of an untyped body, so JSON before
+   synchronous unless it has to read the body. A decoder that never takes a response with neither Content-Type nor
+   Content-Disposition sets `requiresContentType = true` (every decoder of the plugins does): `Kit` skips it when it looks for the last decoder of an untyped body, so JSON before
    it can read that body once with `readUntyped()` instead of trying a copy.
 2. Put it into a plugin: `plugins/<name>.ts` with `parsers: [{ decoder, rank, formats }]`, a `Plugin<'<format>'>`
    export with JSDoc and an `@example`, an entry in `plugins/all.ts`, `umd.ts`, `vite.config.ts` and the `exports`

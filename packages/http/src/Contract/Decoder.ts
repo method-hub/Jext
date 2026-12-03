@@ -7,7 +7,7 @@ import type { Data } from '@Http/Contract/Data';
  * response type and wraps the response into the appropriate data format.
  */
 export interface Decoder<T> {
-    /** True when a missing Content-Type always rules this decoder out. */
+    /** True when this decoder never takes a response that has neither Content-Type nor Content-Disposition. */
     readonly requiresContentType?: boolean;
 
     /** @summary Reads an untyped body, including the binary fallback, when no later decoder can claim it. */

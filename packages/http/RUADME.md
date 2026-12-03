@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-HTTP-клиент, который загружает ресурс и возвращает его уже разобранным по Content-Type. Ядро (3,1 КБ min + gzip,
+HTTP-клиент, который загружает ресурс и возвращает его уже разобранным по Content-Type. Ядро (3,5 КБ min + gzip,
 при бюджете 4 КБ) читает JSON и текст и умеет таймауты; повторы, хуки, XML, HTML, формы, CSV, NDJSON, файлы,
 Server-Sent Events, прогресс, dedupe и кэш это плагины, которые ставят, когда они нужны. Пакет устроен как микроядро:
 маленькое ядро и плагины, которые встают в фиксированный набор точек расширения
@@ -26,6 +26,15 @@ if (error) {
 ```ts
 const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2 });
 if (!error) pager.total = Number(response.headers.get('X-Total-Count')); // тело уже в data
+```
+
+Когда нужен throw, ответ с непрочитанным телом, запрос без заголовка клиента или ошибка в логе:
+
+```ts
+const user = await http.get<User>('/api/users/1').unwrap(); // данные, или брошенная HttpError
+const { data: response } = await http.get('/api/export').as('response'); // Response: тело читайте как хотите
+await api.get('/public/stats').headers({ Authorization: undefined }); // без токена клиента
+logger.error(JSON.stringify(error)); // {"name":"HttpError","message":"404 Not Found","status":404,"url":…,"data":…}
 ```
 
 ```ts
@@ -65,7 +74,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `hooks` | опция `hooks`: `beforeRequest` и `afterResponse` вокруг каждого запроса (токен, логи, повтор после 401) |
 | `retry` | `.retry()` и опция `retry`: 503, 429 или оборванное соединение повторяются с backoff и `Retry-After` |
 | `auth` | `auth: { token, refresh }`: каждый запрос подписан токеном, 401 один раз обновляет его (одно обновление на параллельные 401) и повторяет запрос |
-| `queue` | `queue: { limit, rate }`: не больше `limit` запросов в полёте и не больше `rate.count` запусков за `rate.per` мс |
+| `queue` | `queue: { limit, rate }`: не больше `limit` запросов в полёте и не больше `rate.count` запусков за `rate.per` мс; `api.all()`, `allSettled()`, `any()` и `race()` для группы запросов, со своим `limit` |
 | `paginate` | `.paginate()`: `for await` по страницам, по заголовку `Link` или по курсору вашего API |
 | `mock` | `mock({ 'GET /users/:id': … })`: ответы из маршрутов вместо сети, для тестов и прототипов |
 | `same-origin` | `sameOrigin: true`: абсолютный URL на другой origin, чем у `baseUrl`, падает, и токен клиента не уходит наружу |
@@ -158,7 +167,8 @@ api.clearCache(); // при входе и выходе: ничего сохра�
 
 ## Размер и скорость
 
-Ядро весит 3,24 КБ min + gzip (3321 байт) при бюджете 4 КБ; со всеми плагинами 9,98 КБ из 10 КБ. Это меньше ofetch 1.5
+Ядро весит 3,51 КБ min + gzip (3598 байт) при бюджете 4 КБ; со всеми плагинами 10,69 КБ из 12 КБ. Это меньше
+ofetch 1.5
 (3,95), ky (10,69) и axios (22,04). Есть клиенты и меньше (redaxios, up-fetch, wretch, ofetch 2 alpha): в них нет
 fluent-запроса, цепочки декодеров или плагинов.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).

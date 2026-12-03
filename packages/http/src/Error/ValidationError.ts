@@ -31,6 +31,19 @@ export default class ValidationError<E = unknown> extends HttpError<E> {
     }
 
     /**
+     * @summary The error as a plain object, with the issues and the value that failed the schema.
+     *
+     * @returns What `HttpError.toJSON()` returns, with `issues` and `value`.
+     *
+     * @example
+     * JSON.stringify(error); // '{"name":"ValidationError",…,"issues":[{"message":"Expected string","path":["name"]}],…}'
+     * @see tests/Unit/Error/ValidationError
+     */
+    public override toJSON(): Record<string, unknown> {
+        return { ...super.toJSON(), issues: this.issues, value: this.value };
+    }
+
+    /**
      * @summary Builds the message from the first issue: its path, its message and how many issues follow.
      *
      * @param issues - The issues found by the schema.

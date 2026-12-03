@@ -2,7 +2,7 @@
 
 [Русская версия](RUADME.md)
 
-HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.2 KB min + gzip,
+HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.5 KB min + gzip,
 with a budget of 4 KB) reads JSON and text and has timeouts; retries, hooks, XML, HTML, forms, CSV,
 NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
 as a microkernel: a small core and plugins that fit a fixed set of extension points
@@ -26,6 +26,15 @@ status and headers:
 ```ts
 const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2 });
 if (!error) pager.total = Number(response.headers.get('X-Total-Count')); // the body is already in data
+```
+
+When you want a throw, a response with its body not read, a header of the client left out or an error in a log:
+
+```ts
+const user = await http.get<User>('/api/users/1').unwrap(); // the data, or the HttpError thrown
+const { data: response } = await http.get('/api/export').as('response'); // a Response: read its body as you like
+await api.get('/public/stats').headers({ Authorization: undefined }); // without the token of the client
+logger.error(JSON.stringify(error)); // {"name":"HttpError","message":"404 Not Found","status":404,"url":…,"data":…}
 ```
 
 ```ts
@@ -65,7 +74,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `hooks` | the `hooks` option: `beforeRequest` and `afterResponse` around every request (a token, logs, a retry after 401) |
 | `retry` | `.retry()` and the `retry` option: a 503, a 429 or a dropped connection repeated with backoff and `Retry-After` |
 | `auth` | `auth: { token, refresh }`: every request signed with a token, a 401 renews it once (one renewal for parallel 401s) and repeats the request |
-| `queue` | `queue: { limit, rate }`: no more than `limit` requests in flight and `rate.count` started in `rate.per` ms |
+| `queue` | `queue: { limit, rate }`: no more than `limit` requests in flight and `rate.count` started in `rate.per` ms; `api.all()`, `allSettled()`, `any()` and `race()` for a group of requests, with their own `limit` |
 | `paginate` | `.paginate()`: `for await` over the pages, by the `Link` header or a cursor of your API |
 | `mock` | `mock({ 'GET /users/:id': … })`: answers from routes instead of the network, for tests and prototypes |
 | `same-origin` | `sameOrigin: true`: an absolute URL to another origin than `baseUrl` fails, so the client's token never leaves it |
@@ -159,7 +168,7 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 ## Size and speed
 
-The core is 3.24 KB min + gzip (3321 bytes) of a 4 KB budget; with every plugin it is 9.98 KB of 10 KB. That is less
+The core is 3.51 KB min + gzip (3598 bytes) of a 4 KB budget; with every plugin it is 10.69 KB of 12 KB. That is less
 than ofetch 1.5 (3.95), ky (10.69) and axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
 alpha): they leave out a fluent request, a chain of decoders or plugins. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 

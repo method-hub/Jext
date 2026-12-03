@@ -35,12 +35,14 @@ for await (const { data: users, error } of api.get<User[]>('/users').paginate())
 | `src/Contract/Auth.ts` | интерфейс, тип | `Auth { token, refresh?, scheme? }`, `Token` | `ClientOptions.auth`, `Authorizer` |
 | `src/Delivery/Authorizer.ts` | класс, плагин | `send(auth, request, send)` подписывает запрос, один раз обновляет токен после 401 и отправляет запрос ещё раз | плагин auth |
 | `src/Contract/QueueOptions.ts` | интерфейсы | `QueueOptions { limit?, rate? }`, `Rate { count, per }` | `ClientOptions.queue`, `Queue` |
-| `src/Delivery/Queue.ts` | класс, плагин | `Sharing`, который оборачивает `run`, поэтому запрос ждёт места, прежде чем дойти до сети | плагин queue |
+| `src/Delivery/Queue.ts` | класс, плагин | `Sharing`, который оборачивает `run`, поэтому запрос ждёт места, прежде чем дойти до сети; `hold()` придерживает и запросы группы | плагин queue, `Group` |
+| `src/Contract/Group.ts` | типы | `Grouped`, `Requests`, `GroupOptions`, `Outcome` и типы, которые переводят запросы в их данные и результаты | `Grouping`, `Group` |
+| `src/Delivery/Group.ts` | класс, плагин | `run(mode, requests, options)` отправляет группу и заканчивает её как `all`, `allSettled`, `any` или `race` | плагин queue, `Http.all()` и остальные |
 | `src/Contract/Pagination.ts` | интерфейс, типы | `Pagination<T> { next?, max? }`, `NextPage<T>`, `Page<T, E>` | `.paginate()`, `Pager` |
 | `src/Delivery/Pager.ts` | класс, плагин | `walk(page, options)` отдаёт результат каждой страницы и находит следующую по `Link` или через `next()` | плагин paginate |
 | `src/Contract/Mock.ts` | интерфейс, типы | `Routes`, `MockRequest { request, url, params }`, `MockAnswer`, `MockHandler` | `mock()`, `Mocker` |
 | `src/Transport/Mocker.ts` | класс, плагин | `fetch(url, init)` отвечает первым подходящим маршрутом | `mock()` |
-| `plugins/auth.ts`, `queue.ts`, `paginate.ts`, `mock.ts` | плагины | `Extension` каждого: `authorize`, `share`, `paginate`, `fetch` | `http.extend({ use })` |
+| `plugins/auth.ts`, `queue.ts`, `paginate.ts`, `mock.ts` | плагины | `Extension` каждого: `authorize`, `share` и `group`, `paginate`, `fetch` | `http.extend({ use })` |
 
 Как ядро до них доходит: `Http.signed()` вызывает `kit.part('authorize', 'auth')`, когда у клиента есть `auth`;
 `Kit.share()` ставит `Queue` в цепочку вместе с sharing плагинов dedupe и cache; `FluentRequest.paginate()` обращается к
@@ -189,6 +191,38 @@ await Promise.all(ids.map((id) => api.get(`/users/${id}`))); // два в пол
 
 Место держится до прихода заголовков ответа, а не до чтения тела. Повторы одного запроса остаются на его месте. У
 каждого клиента, созданного через `extend()`, своя очередь.
+
+### Группы: `all`, `allSettled`, `any`, `race`
+
+Плагин queue добавляет клиенту ещё четыре метода, названные как методы `Promise`, для группы запросов, отправленных
+разом ([ADR 0029](../../adr/ru/0029-request-groups.md)). Запросы приходят массивом, и тогда результаты идут кортежем,
+или объектом, и тогда результаты лежат под его ключами:
+
+```ts
+const api = http.extend({ use: [queue] });
+
+const { data, error } = await api.all({ user: api.get<User>('/me'), posts: api.get<Post[]>('/posts') });
+if (!error) render(data.user.name, data.posts); // тип у каждого свой
+
+const results = await api.allSettled(ids.map((id) => api.get<User>(`/users/${id}`)), { limit: 4, rate: { count: 10, per: 1000 } });
+const { data: config } = await api.any([api.get<Config>(eu), api.get<Config>(us)]); // первый успех
+```
+
+| Метод | Заканчивается | Возвращает | Отменяет остальные |
+| --- | --- | --- | --- |
+| `all` | на первой ошибке или когда все запросы успешны | `{ data, error: null }` с данными в форме запросов или `{ data: null, error }` | да |
+| `allSettled` | когда закончились все запросы | `{ data, error }` каждого запроса в форме запросов | нет |
+| `any` | на первом успехе | его результат; если упали все, `HttpError` со статусом `0`, в `cause` которой список ошибок | да |
+| `race` | на первом закончившемся запросе | его результат, успех или ошибку | да |
+
+Опции группы: `limit` и `rate` придерживают эту группу (через свой `Queue`, поэтому `queue` клиента по-прежнему
+действует на каждый запрос), `signal` и `timeout` отменяют всю группу, `onProgress(done, total)` вызывается каждый раз,
+когда заканчивается запрос, пока у группы нет результата. Опции «не отменять остальные» нет: для этого есть
+`allSettled`. Ничего не бросается, неудачная группа возвращает ошибку.
+
+`Group` даёт каждому запросу сигнал группы через `.signal()`, который добавляет сигнал к уже заданному, поэтому
+отменяет любой из них. Когда у группы есть результат, `finish()` прерывает этот сигнал: запросы в пути заканчиваются со
+статусом `0`, ждущие стартуют, видят прерванный сигнал и сразу заканчиваются. Их результаты не учитываются.
 
 ## paginate
 

@@ -16,3 +16,5 @@ How a request is built and sent: method helpers, the request object, body, query
 | [HTTP-REQ-08](HTTP-REQ-08.md) | `send()` is the low-level call | `MUST` | `done` |
 | [HTTP-REQ-09](HTTP-REQ-09.md) | Options of fetch | `MUST` | `done` |
 | [HTTP-REQ-10](HTTP-REQ-10.md) | The pages of a request | `SHOULD` | `done` |
+| [HTTP-REQ-11](HTTP-REQ-11.md) | A header can be removed | `SHOULD` | `done` |
+| [HTTP-REQ-12](HTTP-REQ-12.md) | Fields of fetch the app declares | `SHOULD` | `done` |

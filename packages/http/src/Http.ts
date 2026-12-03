@@ -12,10 +12,13 @@ import type { Transport } from '@Http/Contract/Transport';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Page, Pagination } from '@Http/Contract/Pagination';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
+import type { GroupOptions, Requests } from '@Http/Contract/Group';
 import HttpError from '@Http/Error/HttpError';
 import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
 import BaseUrl from '@Http/Request/BaseUrl';
+import HeaderFields from '@Http/Request/HeaderFields';
 import Delivery from '@Http/Delivery/Delivery';
 
 /**
@@ -53,9 +56,7 @@ export default class Http implements Sender, Kernel {
 
     /** @inheritDoc */
     public extend(options: ClientOptions & { use?: readonly Plugin[] }): Http {
-        const headers = new Headers(this.defaults.headers);
-
-        new Headers(options.headers).forEach((value, name) => headers.set(name, value));
+        const headers = HeaderFields.apply(HeaderFields.apply(new Headers(), this.defaults.headers), options.headers);
         const hooks = options.hooks ? [...this.hooks, options.hooks] : this.hooks;
         const kit = this.kit.with(options.use ?? []);
 
@@ -160,6 +161,26 @@ export default class Http implements Sender, Kernel {
     }
 
     /** @inheritDoc */
+    public all(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('all', requests, options);
+    }
+
+    /** @inheritDoc */
+    public allSettled(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('allSettled', requests, options);
+    }
+
+    /** @inheritDoc */
+    public any(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('any', requests, options);
+    }
+
+    /** @inheritDoc */
+    public race(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('race', requests, options);
+    }
+
+    /** @inheritDoc */
     public paginate<T, E>(page: Page<T, E>, options: Pagination<T>): AsyncIterable<Result<T, E>> {
         return this.kit.part('paginate', 'paginate')(page, options);
     }
@@ -186,7 +207,9 @@ export default class Http implements Sender, Kernel {
      * @returns The response after the `afterResponse` hooks.
      */
     private deliver(url: string | URL | Request, init: RequestInit, options: SendOptions): Promise<Response> {
-        return this.signed(this.prepare(url, init), (request) => this.transmit(request, options));
+        const outgoing = this.prepare(url, init, (options as RequestOptions).headers);
+
+        return this.signed(outgoing, (request) => this.transmit(request, options));
     }
 
     /**
@@ -221,10 +244,12 @@ export default class Http implements Sender, Kernel {
      *
      * @param url - The resource URL or a `Request`.
      * @param request - The settings of the request.
+     * @param removed - The headers of the request as it was given: a name with the value `undefined` is removed from
+     * the headers of the client.
      * @returns The request as hooks see it.
      * @throws {HttpError} When `sameOrigin` is on and the URL leads to another origin, or the plugin is missing.
      */
-    private prepare(url: string | URL | Request, request: RequestInit): Outgoing {
+    private prepare(url: string | URL | Request, request: RequestInit, removed?: HeadersInput): Outgoing {
         const { baseUrl, sameOrigin } = this.defaults;
         // The options of fetch of the client go under those of the request
         const init = { ...this.defaults.init, ...request };
@@ -242,12 +267,12 @@ export default class Http implements Sender, Kernel {
             return { url: target, init };
         }
 
-        // A copy, so a hook that changes the headers in place does not change the client
-        const headers = new Headers(this.defaults.headers);
-
-        if (init.headers) {
-            new Headers(init.headers).forEach((value, name) => headers.set(name, value));
-        }
+        // A copy, so a hook that changes the headers in place does not change the client; the headers of the request go
+        // over it, then those it removes are taken out
+        const headers = HeaderFields.apply(
+            HeaderFields.apply(new Headers(this.defaults.headers as HeadersInit), init.headers),
+            removed
+        );
 
         return { url: target, init: { ...init, headers } };
     }

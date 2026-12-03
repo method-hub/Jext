@@ -73,13 +73,13 @@ const plugins = [
     'decoder',
 ];
 
-/** The budget of the core with every plugin, min + gzip (HTTP-NFR-01). */
-const BUDGET = 10_240;
+/** The budget of the core with every plugin, min + gzip (HTTP-NFR-01, ADR 0030). */
+const BUDGET = 12_288;
 
 /** The budget of what one plugin adds to the core, min + gzip (HTTP-NFR-01). */
 const PLUGIN_BUDGET = 2048;
 
-describe('Http.all should stay within its budgets of 10 KB and 2 KB a plugin, minified and gzipped', () => {
+describe('Http.all should stay within its budgets of 12 KB and 2 KB a plugin, minified and gzipped', () => {
     const sizes = new Map<string, number>();
     let dist: string;
 

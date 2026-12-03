@@ -41,5 +41,11 @@ render(data.name);
 `error.response` has already been read. `ValidationError` extends `HttpError`, so `if (error)` still catches it,
 and `error instanceof ValidationError` tells it apart.
 
+`JSON.stringify(error)` gives `{ name, message, status, url, data }` through `toJSON()`, for logs and error trackers;
+a `ValidationError` adds `issues` and `value`. The response and the cause are left out: neither turns into JSON.
+
+`.unwrap()` turns the result into a throw for code that wants one: it returns the data and throws the error
+([`unwrap()`](requests.md#unwrap-the-data-or-a-throw)).
+
 `http.sse()` on a client without the sse plugin throws the same `HttpError` instead of returning a stream: it has no
 result to put it in ([Plugins](plugins.md#a-feature-without-its-plugin)).

@@ -151,7 +151,7 @@ browser tests have their own config.
 - **Size**: how much a package adds to an app, next to its competitors
   ([ADR 0016](../adr/en/0016-size-tests.md), [ADR 0018](../adr/en/0018-size-budgets.md)). A size test bundles an
   entry with esbuild the way an app does for the browser (bundle, minify, ESM), gzips it at level 9 and fails when the
-  package is over the budget of its specification (http: the core 4096 B, a plugin 2048 B, everything 10240 B), or,
+  package is over the budget of its specification (http: the core 4096 B, a plugin 2048 B, everything 12288 B), or,
   without a budget, when it is not smaller than the competitor.
   The package is built from source through its aliases, each competitor from `node_modules` with the import an app
   would write, so no build is needed. The file logs every size it measured as a table. A size is exact on any

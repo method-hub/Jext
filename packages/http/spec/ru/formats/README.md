@@ -15,3 +15,4 @@
 | [HTTP-FMT-07](HTTP-FMT-07.md) | CSV и TSV — плагин | `SHOULD` | `сделано` |
 | [HTTP-FMT-08](HTTP-FMT-08.md) | Форматы приложения | `SHOULD` | `сделано` |
 | [HTTP-FMT-09](HTTP-FMT-09.md) | JSON узнаётся по типу целиком | `MUST` | `сделано` |
+| [HTTP-FMT-10](HTTP-FMT-10.md) | Сырой ответ | `SHOULD` | `сделано` |

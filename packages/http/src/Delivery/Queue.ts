@@ -51,16 +51,20 @@ export default class Queue implements Sharing {
     /**
      * @summary Runs a task once a place is free and gives the place back when the task ends.
      *
+     * @description A group of requests (`http.all()` and the others) holds its own requests back with it too.
+     *
+     * @template R - What the task resolves with.
      * @param queue - The limits.
      * @param signal - The signal of the request: an abort ends the wait.
      * @param task - Sends the request.
-     * @returns The response.
+     * @returns What the task resolves with.
+     * @see tests/Unit/Delivery/Queue
      */
-    private async hold(
+    public async hold<R>(
         queue: QueueOptions,
         signal: AbortSignal | null | undefined,
-        task: () => Promise<Response>
-    ): Promise<Response> {
+        task: () => PromiseLike<R>
+    ): Promise<R> {
         const started = await this.enter(queue, signal);
 
         // A request whose signal aborted while it waited leaves with the reason of the signal, as fetch does

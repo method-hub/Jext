@@ -29,3 +29,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0021](0021-same-origin-plugin.md) | The same-origin plugin keeps requests on the origin of `baseUrl` | accepted |
 | [0022](0022-cache-consistency.md) | What the cache stores, what it drops and the first response | accepted |
 | [0023](0023-timeouts-retries-requests.md) | A timeout while the body is read, retries of `Request` objects and waits a timer cannot hold | accepted |
+| [0024](0024-retry-plugin.md) | Retries move into the retry plugin | accepted |

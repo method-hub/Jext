@@ -69,7 +69,7 @@ describe('Delivery.send should send through XMLHttpRequest', () => {
         FakeXhr.last = null;
         const options = { onUploadProgress: vi.fn() };
 
-        await Delivery.send({ url: '/upload', init: { method: 'POST', body: 'x' } }, {}, pick('/upload', options));
+        await Delivery.send({ url: '/upload', init: { method: 'POST', body: 'x' } }, 0, pick('/upload', options));
 
         expect(FakeXhr.last).not.toBeNull();
         expect(fetch).not.toHaveBeenCalled();

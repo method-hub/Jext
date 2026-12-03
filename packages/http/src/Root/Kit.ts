@@ -8,6 +8,8 @@ import type { Transport } from '@Http/Contract/Transport';
 import type { Fetch } from '@Http/Contract/Fetch';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Result } from '@Http/Contract/Result';
+import type { Outgoing } from '@Http/Contract/Hooks';
+import type { Retry } from '@Http/Contract/RetryOptions';
 import HttpError from '@Http/Error/HttpError';
 import EmptyParser from '@Http/Parsers/EmptyParser';
 import Picker from '@Http/Root/Picker';
@@ -143,6 +145,20 @@ export default class Kit {
     }
 
     /**
+     * @summary Sends a request and repeats its failed attempts, with the retry plugin.
+     *
+     * @param request - The URL (or a `Request`) and its settings.
+     * @param retry - How failed attempts are repeated.
+     * @param transport - Sends each attempt, with its timeout.
+     * @returns The response of the last attempt.
+     * @throws {HttpError} When the retry plugin is not installed.
+     * @see tests/Unit/Root/Kit
+     */
+    public retry(request: Outgoing, retry: Retry, transport: Transport): Promise<Response> {
+        return this.part('retry', 'retry')(request, retry, transport);
+    }
+
+    /**
      * @summary Lets a URL go only to the origin of `baseUrl`, with the same-origin plugin.
      *
      * @param base - The `baseUrl` of the client, `undefined` when it has none.
@@ -170,14 +186,14 @@ export default class Kit {
 
     /**
      * @summary The part of the first installed plugin that adds it: the transport, the stream of server events, the
-     * stream of NDJSON, the check of the data or the guard of the URL.
+     * stream of NDJSON, the check of the data, the guard of the URL or the retries.
      *
      * @param key - The part.
      * @param feature - The feature the part gives, for the error.
      * @returns The part.
      * @throws {HttpError} When no installed plugin adds the part.
      */
-    private part<K extends 'transport' | 'open' | 'feed' | 'check' | 'guard'>(
+    private part<K extends 'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry'>(
         key: K,
         feature: string
     ): NonNullable<Extension[K]> {

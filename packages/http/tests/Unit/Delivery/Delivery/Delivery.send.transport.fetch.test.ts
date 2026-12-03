@@ -69,7 +69,7 @@ describe('Delivery.send should send through fetch', () => {
         FakeXhr.last = null;
         const options = { onDownloadProgress: vi.fn() };
 
-        await Delivery.send({ url: '/x', init: { method: 'POST', body: 'x' } }, {}, pick('/x', options));
+        await Delivery.send({ url: '/x', init: { method: 'POST', body: 'x' } }, 0, pick('/x', options));
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(FakeXhr.last).toBeNull();

@@ -70,7 +70,7 @@ describe('Delivery.send should send a Request object through fetch', () => {
         const request = new Request('https://api.example.com/upload', { method: 'POST', body: 'x' });
         const options = { onUploadProgress: vi.fn() };
 
-        await Delivery.send({ url: request, init: {} }, {}, pick(request, options));
+        await Delivery.send({ url: request, init: {} }, 0, pick(request, options));
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(FakeXhr.last).toBeNull();

@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Extension } from '@Http/Contract/Extension';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
 
@@ -62,7 +62,7 @@ class FakeXhr {
     }
 }
 
-describe('Delivery.send should report the upload of every attempt from the start', () => {
+describe('Retrying.send should report the upload of every attempt from the start', () => {
     let original: typeof XMLHttpRequest;
 
     beforeEach(() => {
@@ -73,11 +73,11 @@ describe('Delivery.send should report the upload of every attempt from the start
     it('when a PUT through XHR is repeated after a 503', async () => {
         FakeXhr.attempts = 0;
         const reports: Progress[] = [];
-        const options = { retry: { limit: 1, delay: 0 }, onUploadProgress: (p: Progress): number => reports.push(p) };
+        const options = { onUploadProgress: (p: Progress): number => reports.push(p) };
 
-        const response = await Delivery.send(
+        const response = await Retrying.send(
             { url: '/files/1', init: { method: 'PUT', body: 'x' } },
-            options,
+            { limit: 1, delay: 0 },
             pick('/files/1', options)
         );
 

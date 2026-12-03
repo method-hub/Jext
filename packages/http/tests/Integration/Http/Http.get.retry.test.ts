@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('Http.get should get the data from a local server after it recovers', () => {
     let hits: number;
@@ -30,7 +31,7 @@ describe('Http.get should get the data from a local server after it recovers', (
     });
 
     it('when the server answers 503 twice and then 200', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [retry] });
         const request = http.get<{ id: number }>(`${origin}/users/1`).retry({ limit: 2, delay: 0 });
 
         const result = await request;

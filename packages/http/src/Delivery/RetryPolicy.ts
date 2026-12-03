@@ -1,4 +1,5 @@
 import type { Retry } from '@Http/Contract/RetryOptions';
+import Delivery from '@Http/Delivery/Delivery';
 
 const METHODS = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'];
 const STATUSES = [408, 429, 500, 502, 503, 504];
@@ -50,7 +51,7 @@ export default class RetryPolicy {
      * @see tests/Unit/Delivery/RetryPolicy
      */
     public recovers(attempt: number, error: unknown): boolean {
-        const name = RetryPolicy.errorName(error);
+        const name = Delivery.errorName(error);
         // The caller or the timeout ended the attempt on purpose: repeating it would undo that
         const stopped = name === 'AbortError' || name === 'TimeoutError';
 
@@ -113,15 +114,5 @@ export default class RetryPolicy {
         const date = Date.parse(header);
 
         return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
-    }
-
-    /**
-     * @summary The `name` of an error from any realm: `instanceof` fails for a `DOMException` made by another one.
-     *
-     * @param error - Anything thrown or rejected.
-     * @returns The `name` of the error, `undefined` when it has none: callers compare it with a known name.
-     */
-    public static errorName(error: unknown): unknown {
-        return (error as { name?: unknown } | null)?.name;
     }
 }

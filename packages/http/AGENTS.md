@@ -11,7 +11,7 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
-request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `xml`, `csv`, `ndjson`, `html`,
+request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `xml`, `csv`, `ndjson`, `html`,
 `form`, `binary`, `all`) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
 `CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`
@@ -26,8 +26,8 @@ instances) instead of the chain; `.schema()` (schema plugin, `Validator`, ADR 00
 Standard Schema (`src/Contract/StandardSchema.ts`, no library imported) and returns `ValidationError` on issues (ADR 0006).
 `http.extend()` returns a new `Http` with shared `baseUrl`, `headers`, `timeout` and `retry`, applied in `send()`;
 `Delivery` (`src/Delivery/`) sends each attempt through an internal `Transport` (`src/Transport/`) that `Kit` picks: `fetch`, or
-the transport of the progress plugin (`XhrTransport` when the request has an upload listener), with a timeout per attempt and retries decided by
-`RetryPolicy` (ADR 0007, ADR 0008). Progress listeners get `{ loaded, total?, percent? }`.
+the transport of the progress plugin (`XhrTransport` when the request has an upload listener), with a timeout per attempt; the retry
+plugin repeats failed attempts through it with `Retrying` and `RetryPolicy` (ADR 0007, ADR 0008, ADR 0024). Progress listeners get `{ loaded, total?, percent? }`.
 `http.sse()` (sse plugin) returns an `EventStream` (`src/Request/EventStream.ts`); its `for await` calls
 `Subscription.stream()` (`src/Delivery/Subscription.ts`), which opens connections through `Http.exchange()`, reads them with `SseParser` and reconnects with `Reconnection`; errors are thrown
 from the loop (ADR 0009). `http.ndjson()` (ndjson plugin) returns an `NdjsonStream` (`src/Request/NdjsonStream.ts`)

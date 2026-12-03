@@ -22,7 +22,7 @@ describe('Delivery.send should reject with an AbortError', () => {
         const controller = new AbortController();
         const sending = Delivery.send(
             { url: 'https://api.example.com/slow', init: { signal: controller.signal } },
-            { timeout: 5000 },
+            5000,
             new FetchTransport()
         );
 

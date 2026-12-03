@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('Http.get should wait as long as Retry-After says before the repeat', () => {
     let times: number[];
@@ -30,7 +31,7 @@ describe('Http.get should wait as long as Retry-After says before the repeat', (
     });
 
     it('when the server answers 429 with Retry-After: 1', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [retry] });
         const request = http.get<string>(`${origin}/limited`).retry({ limit: 1, delay: 0 });
 
         const { data } = await request;

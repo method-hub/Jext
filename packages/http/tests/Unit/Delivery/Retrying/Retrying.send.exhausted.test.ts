@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should resolve with the last response', () => {
+describe('Retrying.send should resolve with the last response', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -12,9 +12,9 @@ describe('Delivery.send should resolve with the last response', () => {
     });
 
     it('when every attempt is answered with 503', async () => {
-        const response = await Delivery.send(
+        const response = await Retrying.send(
             { url: 'https://api.example.com/users', init: {} },
-            { retry: { limit: 2, delay: 0 } },
+            { limit: 2, delay: 0 },
             new FetchTransport()
         );
 

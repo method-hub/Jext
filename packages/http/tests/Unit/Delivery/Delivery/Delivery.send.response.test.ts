@@ -11,10 +11,10 @@ describe('Delivery.send should call fetch once with the same arguments', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
     });
 
-    it('when neither a timeout nor retries are given', async () => {
+    it('when no timeout is given', async () => {
         const init = { method: 'GET' };
 
-        const received = await Delivery.send({ url: 'https://api.example.com/users', init }, {}, new FetchTransport());
+        const received = await Delivery.send({ url: 'https://api.example.com/users', init }, 0, new FetchTransport());
 
         expect(received).toBe(response);
         expect(fetch).toHaveBeenCalledTimes(1);

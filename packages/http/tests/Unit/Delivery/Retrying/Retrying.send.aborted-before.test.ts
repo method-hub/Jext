@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should not repeat the request', () => {
+describe('Retrying.send should not repeat the request', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -16,9 +16,9 @@ describe('Delivery.send should not repeat the request', () => {
 
         controller.abort();
 
-        const sending = Delivery.send(
+        const sending = Retrying.send(
             { url: 'https://api.example.com/users', init: { signal: controller.signal } },
-            { retry: 2 },
+            2,
             new FetchTransport()
         );
 

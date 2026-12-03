@@ -28,7 +28,7 @@
 `ArrayBuffer`. Вызывающий код формат не указывает: он берётся из самого ответа (Content-Type,
 Content-Disposition, статус и тело, если Content-Type нет), если только вызывающий код не выбрал его сам через
 `.as(format)`. Схема, переданная в `.schema()`, проверяет разобранные данные в рантайме. `.timeout()` ограничивает каждую
-попытку, `.retry()` повторяет неудачную, а `extend()` создаёт клиент с общим базовым URL, заголовками, таймаутом и повторами.
+попытку, `.retry()` (плагин retry) повторяет неудачную, а `extend()` создаёт клиент с общим базовым URL, заголовками, таймаутом и повторами.
 `.onUploadProgress()` и `.onDownloadProgress()` сообщают прогресс тел. `http.sse()` читает Server-Sent Events
 через `for await` и переподключается после обрыва. Хуки клиента вызываются вокруг каждого запроса, а `.dedupe()`
 позволяет одинаковым запросам в полёте получить один общий ответ; опция `cache` хранит ответы GET в памяти. `send()` ничего не бросает, а возвращает
@@ -180,7 +180,11 @@ classDiagram
     }
 
     class Delivery {
-        +send(request, options, transport)$ Promise~Response~
+        +send(request, timeout, transport)$ Promise~Response~
+    }
+
+    class Retrying {
+        +send(request, retry, transport)$ Promise~Response~
     }
 
     class RetryPolicy {
@@ -257,8 +261,11 @@ classDiagram
     Kit o-- Picker
     Picker o-- "1..*" Decoder
     Bootstrap ..> Kit : builds the core
-    Http ..> Delivery : transport, timeout, retry
-    Delivery ..> RetryPolicy
+    Http ..> Delivery : transport, timeout
+    Http ..> Kit : retry, the retry plugin
+    Kit ..> Retrying
+    Retrying ..> Delivery : each attempt
+    Retrying ..> RetryPolicy
     Delivery ..> Transport : fetch, or the progress plugin
     Transport <|.. FetchTransport
     Transport <|.. XhrTransport
@@ -295,7 +302,8 @@ classDiagram
 | `src/Root/Root.ts` | цепочка: опрашивает декодеры по порядку, в конце `arrayBuffer()` (`null`, если он пуст) |
 | `src/Root/Picker.ts` | `.as(format)`: разбирает декодером выбранного формата |
 | `src/Request/BaseUrl.ts` | склеивает `baseUrl` клиента и относительный URL |
-| `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | каждая попытка через транспорт с таймаутом, и когда и сколько ждать перед повтором |
+| `src/Delivery/Delivery.ts` | одна попытка через транспорт с её таймаутом |
+| `src/Delivery/Retrying.ts`, `RetryPolicy.ts` | плагин retry: повторяет неудачные попытки, решает, когда и сколько ждать перед повтором |
 | `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | хуки клиента, одинаковые запросы в полёте (плагин dedupe), сохранённые ответы (плагин cache), состояние переподключений потока, соединения потока (плагин sse) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (для прогресса отправки) и `Meter` (числа прогресса) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
@@ -337,4 +345,4 @@ sequenceDiagram
 
 Это путь по умолчанию. `.as(format)` для ответа 2xx заменяет `Root` на `Picker`, а `.schema()` (плагин schema) добавляет проверку
 после разбора: см. [Выбор формата](formats.md#выбор-формата-as) и [Проверка данных](schema.md#проверка-данных-schema). `fetch` вызывается через `Delivery`, который
-добавляет таймаут и повторы: см. [Таймауты и повторы](reliability.md#таймауты-и-повторы-timeout-retry).
+добавляет таймаут; плагин retry повторяет неудачные попытки через него: см. [Таймауты и повторы](reliability.md#таймауты-и-повторы-timeout-retry).

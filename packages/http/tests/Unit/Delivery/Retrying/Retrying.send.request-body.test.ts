@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should send the body of a Request object again on a retry', () => {
+describe('Retrying.send should send the body of a Request object again on a retry', () => {
     const bodies: string[] = [];
 
     beforeEach(() => {
@@ -15,9 +15,9 @@ describe('Delivery.send should send the body of a Request object again on a retr
 
     it('when the first attempt got a 503', async () => {
         const request = new Request('https://api.example.com/orders/1', { method: 'PUT', body: 'x' });
-        const options = { retry: { limit: 1, delay: 0 } };
+        const options = { limit: 1, delay: 0 };
 
-        const response = await Delivery.send({ url: request, init: {} }, options, new FetchTransport());
+        const response = await Retrying.send({ url: request, init: {} }, options, new FetchTransport());
 
         expect(response.status).toBe(200);
         expect(bodies).toEqual(['x', 'x']);

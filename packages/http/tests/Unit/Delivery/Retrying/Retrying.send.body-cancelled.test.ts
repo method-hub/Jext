@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should release the body of a response it repeats', () => {
+describe('Retrying.send should release the body of a response it repeats', () => {
     let failed: Response;
 
     beforeEach(() => {
@@ -11,9 +11,9 @@ describe('Delivery.send should release the body of a response it repeats', () =>
     });
 
     it('when a 503 response is retried', async () => {
-        await Delivery.send(
+        await Retrying.send(
             { url: 'https://api.example.com/users', init: {} },
-            { retry: { limit: 1, delay: 0 } },
+            { limit: 1, delay: 0 },
             new FetchTransport()
         );
 

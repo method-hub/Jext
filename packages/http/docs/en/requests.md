@@ -261,7 +261,7 @@ The second argument of every helper has the same names as the chain methods:
 | `as` | `.as()` | `Format` |
 | `schema` | `.schema()` | `StandardSchema` |
 | `timeout` | `.timeout()` | `number` |
-| `retry` | `.retry()` | `Retry` (`number \| RetryOptions`) |
+| `retry` | `.retry()` (retry plugin) | `Retry` (`number \| RetryOptions`) |
 | `onDownloadProgress` | `.onDownloadProgress()` | `ProgressListener` |
 | `onUploadProgress` (post, put, patch only) | `.onUploadProgress()` | `ProgressListener` |
 | `body` (post, put, patch only) | `.body()` | `Payload` |

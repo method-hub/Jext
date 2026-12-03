@@ -26,8 +26,8 @@ export interface RequestOptions<F extends Feature = Feature> {
     init?: FetchInit;
     /** Same as `.timeout()`: the time one attempt may take, in ms; `0` turns off the timeout of the client. */
     timeout?: number;
-    /** Same as `.retry()`: how failed attempts are repeated; `0` turns off the retries of the client. */
-    retry?: Retry;
+    /** Same as `.retry()` (retry plugin): how failed attempts are repeated; `0` turns off the retries of the client. */
+    retry?: Installed<'retry', F, Retry>;
     /** Same as `.dedupe()`: share the response with an identical request in flight; `false` turns it off. */
     dedupe?: Installed<'dedupe', F, boolean>;
     /** Same as `.cache()`: answer a GET from memory while the stored response is fresh; `false` turns it off. */

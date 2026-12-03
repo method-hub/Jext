@@ -62,6 +62,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `dedupe` | `.dedupe()` and `dedupe: true` |
 | `schema` | `.schema()` and the `schema` option: any Standard Schema checks the data and gives it a type |
 | `cache` | `.cache()` and `cache: { ttl, stale }`: GET responses kept in memory, revalidated with `ETag`, dropped after a POST to their path |
+| `retry` | `.retry()` and the `retry` option: a 503, a 429 or a dropped connection repeated with backoff and `Retry-After` |
 | `same-origin` | `sameOrigin: true`: an absolute URL to another origin than `baseUrl` fails, so the client's token never leaves it |
 | `decoder` | `decoder({ name, accepts, read })`: a format of your app (YAML, TOML…) in the same chain, by Content-Type and in `.as(name)` |
 
@@ -74,10 +75,16 @@ const { data: user, error } = await api.get('/api/users/1').schema(User); // typ
 // error instanceof ValidationError → error.issues lists what did not match
 ```
 
-A client for one API, with a timeout per attempt and retries for transient failures:
+A client for one API, with a timeout per attempt and retries for transient failures (retry plugin):
 
 ```ts
-const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Authorization: `Bearer ${token}` } });
+import { retry } from '@metapraxis/jext-http/retry';
+
+const api = http.extend({
+    baseUrl: 'https://api.example.com/v2',
+    headers: { Authorization: `Bearer ${token}` },
+    use: [retry],
+});
 
 await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; repeats a 503 or a dropped connection
 ```
@@ -147,9 +154,9 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 ## Size and speed
 
-The core is 3.94 KB min + gzip (4033 bytes) of a 4 KB budget; with every plugin it is 8.94 KB of 10 KB. That is less
+The core is 3.33 KB min + gzip (3415 bytes) of a 4 KB budget; with every plugin it is 9.01 KB of 10 KB. That is less
 than ofetch 1.5 (3.95), ky (10.69) and axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
-alpha): they leave out retries, hooks or a fluent request. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+alpha): they leave out hooks, a fluent request or plugins. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

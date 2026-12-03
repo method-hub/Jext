@@ -6,6 +6,7 @@ import { form } from './form';
 import { html } from './html';
 import { ndjson } from './ndjson';
 import { progress } from './progress';
+import { retry } from './retry';
 import { schema } from './schema';
 import { sameOrigin } from './same-origin';
 import { sse } from './sse';
@@ -21,4 +22,18 @@ import { xml } from './xml';
  *
  * const api = http.extend({ use: all }); // sse(), progress, dedupe, cache, schema(), sameOrigin and every format of .as()
  */
-export const all = [sse, progress, dedupe, cache, schema, sameOrigin, xml, csv, ndjson, html, form, binary] as const;
+export const all = [
+    retry,
+    sse,
+    progress,
+    dedupe,
+    cache,
+    schema,
+    sameOrigin,
+    xml,
+    csv,
+    ndjson,
+    html,
+    form,
+    binary,
+] as const;

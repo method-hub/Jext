@@ -67,7 +67,10 @@ The [Array specification](spec/en/array/README.md) records Array methods and wri
    check that the original value is not mutated.
 4. Add the method to the return table in `docs/{en,ru}/returns.md` and to the README tables; give its JSDoc an
    `@example` with the result and `@see` with the folder of its tests.
-5. When a flagship library has the same function, add a case to `tests/Performance` (`npm run tests:performance`).
+5. When a flagship library has the same function, add a race to `tests/Performance` through `support/race.ts`
+   ([ADR 0010](adr/en/0010-performance-contract.md)): `functions` (jext function against bare library functions) and
+   `wrappers` (the jext wrapper against `_()`, remeda and ramda `pipe`; a write on the mutable wrapper). A library
+   without the method is left out. It must reach 0.9 of the best; `npm run tests:performance` fails otherwise.
 
 ## Adding a value type
 

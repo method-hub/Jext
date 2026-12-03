@@ -16,3 +16,4 @@ Decisions that affect only `@metapraxis/jext-collection`. Repository-wide decisi
 | [0007](0007-pipe-fork-and-empty-values.md)             | `pipe`, `fork`, empty values, iteration and JSON   | accepted |
 | [0008](0008-lazy-arrays-and-validate.md)               | Lazy arrays and `validate` with Standard Schema    | accepted |
 | [0009](0009-plugins.md)                                | Plugins through `collection.extend({ use })`, the core knows none of them | accepted |
+| [0010](0010-performance-contract.md)                   | Every method races the libraries, function against functions, wrapper against wrappers | accepted |

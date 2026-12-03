@@ -12,6 +12,10 @@ import { schema as httpSchema } from '@metapraxis/jext-http/schema';
 import { sameOrigin as httpSameOrigin } from '@metapraxis/jext-http/same-origin';
 import { retry as httpRetry } from '@metapraxis/jext-http/retry';
 import { hooks as httpHooks } from '@metapraxis/jext-http/hooks';
+import { auth as httpAuth } from '@metapraxis/jext-http/auth';
+import { queue as httpQueue } from '@metapraxis/jext-http/queue';
+import { paginate as httpPaginate } from '@metapraxis/jext-http/paginate';
+import { mock as httpMock } from '@metapraxis/jext-http/mock';
 import { progress as httpProgress } from '@metapraxis/jext-http/progress';
 import { sse as httpSse } from '@metapraxis/jext-http/sse';
 import { xml as httpXml } from '@metapraxis/jext-http/xml';
@@ -29,6 +33,10 @@ import { schema } from '../../../packages/jext/plugins/schema';
 import { sameOrigin } from '../../../packages/jext/plugins/same-origin';
 import { retry } from '../../../packages/jext/plugins/retry';
 import { hooks } from '../../../packages/jext/plugins/hooks';
+import { auth } from '../../../packages/jext/plugins/auth';
+import { queue } from '../../../packages/jext/plugins/queue';
+import { paginate } from '../../../packages/jext/plugins/paginate';
+import { mock } from '../../../packages/jext/plugins/mock';
 import { sse } from '../../../packages/jext/plugins/sse';
 import { xml } from '../../../packages/jext/plugins/xml';
 
@@ -42,6 +50,10 @@ describe('Jext.plugins should be the same objects as the plugins of http', () =>
         ['same-origin', sameOrigin, httpSameOrigin],
         ['retry', retry, httpRetry],
         ['hooks', hooks, httpHooks],
+        ['auth', auth, httpAuth],
+        ['queue', queue, httpQueue],
+        ['paginate', paginate, httpPaginate],
+        ['mock', mock, httpMock],
         ['xml', xml, httpXml],
         ['csv', csv, httpCsv],
         ['ndjson', ndjson, httpNdjson],

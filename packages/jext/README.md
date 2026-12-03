@@ -18,8 +18,8 @@ const tags = collection(user.tags);
 ```
 
 The http plugins come from the same package: `@metapraxis/jext/<name>` is `@metapraxis/jext-http/<name>` (`sse`,
-`progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `hooks`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`,
-`decoder`, `all`). An app that imports the xml plugin installs `fast-xml-parser`, an optional peer dependency.
+`progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `hooks`, `auth`, `queue`, `paginate`, `mock`, `xml`,
+`csv`, `ndjson`, `html`, `form`, `binary`, `decoder`, `all`). An app that imports the xml plugin installs `fast-xml-parser`, an optional peer dependency.
 
 ```ts
 import { http } from '@metapraxis/jext';

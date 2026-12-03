@@ -3,7 +3,7 @@
 [Русская версия](RUADME.md)
 
 HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.9 KB min + gzip,
-smaller than ofetch, ky and axios) reads JSON and text and has retries, timeouts and hooks; XML, HTML, forms, CSV,
+with a budget of 4 KB) reads JSON and text and has retries, timeouts and hooks; XML, HTML, forms, CSV,
 NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
 as a microkernel: a small core and plugins that fit a fixed set of extension points
 ([Plugins](docs/en/plugins.md#a-microkernel-with-a-fixed-set-of-extension-points)).
@@ -147,8 +147,9 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 ## Size and speed
 
-The core is 3.87 KB min + gzip (3960 bytes), smaller than ofetch (3.95, 4042 bytes), ky (10.69) and axios (22.04);
-with every plugin it is 8.86 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+The core is 3.87 KB min + gzip (3960 bytes) of a 4 KB budget; with every plugin it is 8.86 KB of 10 KB. That is less
+than ofetch 1.5 (3.95), ky (10.69) and axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
+alpha): they leave out retries, hooks or a fluent request. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

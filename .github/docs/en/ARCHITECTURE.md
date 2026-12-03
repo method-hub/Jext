@@ -149,8 +149,10 @@ browser tests have their own config.
 - **Performance**: measures and logs timings to compare versions. Not part of `npm run tests` and never a CI
   gate, because timings on shared runners are noisy.
 - **Size**: how much a package adds to an app, next to its competitors
-  ([ADR 0016](../adr/en/0016-size-tests.md)). A size test bundles an entry with esbuild the way an app does for the
-  browser (bundle, minify, ESM), gzips it at level 9 and fails when the package is not smaller than the competitor.
+  ([ADR 0016](../adr/en/0016-size-tests.md), [ADR 0018](../adr/en/0018-size-budgets.md)). A size test bundles an
+  entry with esbuild the way an app does for the browser (bundle, minify, ESM), gzips it at level 9 and fails when the
+  package is over the budget of its specification (http: the core 4096 B, a plugin 1536 B, everything 10240 B), or,
+  without a budget, when it is not smaller than the competitor.
   The package is built from source through its aliases, each competitor from `node_modules` with the import an app
   would write, so no build is needed. The file logs every size it measured as a table. A size is exact on any
   runner, so these tests gate CI (job `size`) and are part of `npm run tests`; `npm run tests:size` runs them alone,

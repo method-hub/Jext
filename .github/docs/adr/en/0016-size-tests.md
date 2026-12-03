@@ -2,7 +2,7 @@
 
 [Русская версия](../ru/0016-size-tests.md)
 
-- Status: accepted
+- Status: accepted, amended by [0018](0018-size-budgets.md)
 - Date: 2026-12-02
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Agent: Claude (Claude Code)

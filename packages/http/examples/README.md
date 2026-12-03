@@ -14,16 +14,23 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 ## Size
 
 Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-03: jext as it is published (the built `dist`),
-each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is not smaller than ofetch, ky and axios, or the core
-with every plugin is not smaller than ky and axios.
+each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is over its budget of 4096 bytes, a
+plugin adds more than 1536 bytes, or the core with every plugin is over 10240 bytes (HTTP-NFR-01). The other clients are
+for comparison: the Size tests log ofetch, ky and axios; the rest were measured the same way on the same day.
 
 | Package | min + gzip, KB |
 | --- | --- |
+| redaxios 0.5.1 (no retries, timeouts or hooks) | 0.92 |
+| up-fetch 2.6.3 (no `.get()`/`.post()` or fluent request) | 1.64 |
+| wretch 3.0.9, the core (retries are a middleware) | 1.74 |
+| ofetch 2.0.0-alpha.3 | 2.33 |
+| xior 0.8.5 | 3.18 |
 | **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.87** (3960 bytes) |
-| ofetch | 3.95 (4042 bytes) |
+| ofetch 1.5.1 | 3.95 (4042 bytes) |
+| @better-fetch/fetch 1.3.3 | 4.43 |
 | **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.86** |
-| ky | 10.69 |
-| axios | 22.04 |
+| ky 2.2.0 | 10.69 |
+| axios 1.22.0 | 22.04 |
 
 What each plugin adds to the core:
 

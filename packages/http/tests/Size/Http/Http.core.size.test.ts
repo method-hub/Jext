@@ -51,24 +51,29 @@ const competitors: Record<string, string> = {
     ofetch: "export { ofetch } from 'ofetch';",
 };
 
-describe('Http.core should be smaller than its competitors, minified and gzipped', () => {
+/** The budget of the core, min + gzip (HTTP-NFR-01). */
+const BUDGET = 4096;
+
+describe('Http.core should stay within its budget of 4 KB, minified and gzipped', () => {
     const sizes = new Map<string, number>();
     let dist: string;
 
-    // The built core, as npm publishes it, against the published competitors: the core reads JSON and text, the
-    // other formats, streams, progress and dedupe are plugins (HTTP-NFR-02)
+    // The built core, as npm publishes it; the competitors are measured only for the table: the budget gates CI, not
+    // them (ADR 0018)
     beforeAll(async () => {
         dist = await mkdtemp(path.join(tmpdir(), 'jext-http-size-'));
         await publish(dist);
         sizes.set('http core', await measure(`export { http } from '${dist}/index.mjs';`));
+
+        for (const [name, entry] of Object.entries(competitors)) {
+            sizes.set(name, await measure(entry));
+        }
     }, 60_000);
 
-    it.each(['ky', 'axios', 'ofetch'])('when compared with %s', async (name) => {
-        const entry = competitors[name];
+    it('when the core is built as it is published', () => {
+        const core = sizes.get('http core') as number;
 
-        sizes.set(name, await measure(entry));
-
-        expect(sizes.get('http core')).toBeLessThan(sizes.get(name) as number);
+        expect(core).toBeLessThanOrEqual(BUDGET);
     });
 
     afterAll(async () => {

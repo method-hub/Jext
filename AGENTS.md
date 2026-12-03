@@ -357,6 +357,9 @@ ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`, `0017-release-from
   the release pull request "chore(main): release packages" or the pull request `main` → `develop`: releasing is the
   maintainer's call.
 - Fill the pull request template, including the agent section: which agent wrote the change.
+- Write everything on GitHub in English, whatever language the person speaks to you: issues, pull request titles
+  and descriptions, commit messages, review comments and every reply in a thread. Only the Russian documents
+  (`ru/`, `RUADME.md`) are written in Russian.
 - A new module starts as a proposal, never as code (`.github/docs/en/CONTRIBUTING.md#-proposing-a-new-module`): one deep
   research report on the API (the research mode of a model, with sources; up to three when the discussion hits a
   dispute, each fed the earlier reports and the issue discussion), attached to the issue and the pull request and never

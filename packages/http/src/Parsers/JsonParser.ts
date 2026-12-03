@@ -11,14 +11,16 @@ import type { Data } from '@Http/Contract/Data';
  */
 export default class JsonParser<T> implements Decoder<T> {
     /**
-     * @summary Accepts `application/json` and `+json` types; without a Content-Type, a body that parses as JSON.
+     * @summary Accepts `application/json` and `+json` types, with or without parameters; without a Content-Type, a
+     * body that parses as JSON.
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
      * @see tests/Unit/Parsers/JsonParser
      */
     public parse({ response, contentType }: Data): boolean | Promise<boolean> {
-        const json = contentType.startsWith('application/json') || /\b\+json\b/.test(contentType);
+        // The whole media type before its parameters: application/jsonl and application/jsonlines are JSON Lines
+        const json = /^application\/json\s*(?:;|$)|\+json\s*(?:;|$)/u.test(contentType);
 
         if (json) {
             return true;

@@ -208,7 +208,7 @@ whatever plugins are installed and in what order. Without a plugin its boxes are
 | # | Decoder · rank · plugin | Accepts | Returns |
 | --- | --- | --- | --- |
 | 1 | `EmptyParser` · 0 · core | status 204, 205, 304, `Content-Length: 0`, no body (HEAD) | `null` |
-| 2 | `JsonParser` · 10 · core | `application/json`, `*+json`; a body that parses as JSON when Content-Type is missing | parsed JSON |
+| 2 | `JsonParser` · 10 · core | `application/json`, `*+json`, compared by the media type before `;` (`application/jsonl` and `application/jsonlines` are not JSON); a body that parses as JSON when Content-Type is missing | parsed JSON |
 | 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | plain object (`fast-xml-parser`, attributes dropped) |
 | 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
 | 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
@@ -217,7 +217,7 @@ whatever plugins are installed and in what order. Without a plugin its boxes are
 | 8 | `BlobParser` · 70 · `binary` | `Content-Disposition: attachment` with any type not matched above | `Blob` |
 | 9 | `NdjsonParser` · 80 · `ndjson` | `application/x-ndjson`, `application/ndjson`, `application/jsonlines`, `application/jsonl` | array, one item per line |
 | 10 | `CsvParser` · 90 · `csv` | `text/csv`, `application/csv`, `text/tab-separated-values` | `string[][]` (RFC 4180 quoting) |
-| 11 | `SseParser` · 100 · `sse` | `text/event-stream` | `AsyncIterable<ServerEvent>` |
+| 11 | `SseParser` · 100 · `sse` | `text/event-stream`, by the media type before `;` | `AsyncIterable<ServerEvent>` |
 | 12 | `MediaParser` · 110 · `binary` | `image/*`, `audio/*`, `video/*`, `font/*`, `application/pdf` | `Blob` |
 | 13 | `CustomParser` · 115 · `decoder()` | what `accepts()` of the application answers `true` to | what `read()` returns |
 | 14 | `TextParser` · 120 · core | `text/*`, `application/javascript`, `application/sql`; also XML, NDJSON and urlencoded when their plugin is not installed | `string` |

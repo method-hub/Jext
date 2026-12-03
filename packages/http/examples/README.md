@@ -21,7 +21,7 @@ with every plugin is not smaller than ky and axios.
 | --- | --- |
 | **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.87** (3960 bytes) |
 | ofetch | 3.95 (4042 bytes) |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.84** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.86** |
 | ky | 10.69 |
 | axios | 22.04 |
 
@@ -31,8 +31,8 @@ What each plugin adds to the core:
 | --- | --- |
 | `sse` | 1.44 |
 | `progress` | 0.93 |
-| `dedupe` | 0.55 |
-| `cache` | 1.27 |
+| `dedupe` | 0.57 |
+| `cache` | 1.29 |
 | `schema` | 0.28 |
 | `same-origin` | 0.18 |
 | `csv` | 0.28 |

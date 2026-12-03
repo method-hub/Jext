@@ -212,7 +212,7 @@ flowchart TD
 | # | Декодер · ранг · плагин | Принимает | Возвращает |
 | --- | --- | --- | --- |
 | 1 | `EmptyParser` · 0 · ядро | статус 204, 205, 304, `Content-Length: 0`, ответ без тела (HEAD) | `null` |
-| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`, по типу до `;` целиком (`application/jsonl` и `application/jsonlines` не JSON); тело, которое парсится как JSON, если Content-Type нет (копия читается один раз; `wrap()` отдаёт это значение, а не парсит снова) | разобранный JSON |
+| 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`, по типу до `;` целиком (`application/jsonl` и `application/jsonlines` не JSON); тело, которое парсится как JSON, если Content-Type нет: когда JSON последний декодер, который может взять такое тело, `readUntyped()` читает само тело один раз (не JSON: эти байты как `ArrayBuffer`); иначе копия читается один раз, и `wrap()` отдаёт это значение, а не парсит снова ([ADR 0031](../../adr/ru/0031-speed-for-core-bytes.md)) | разобранный JSON |
 | 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются) |
 | 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
 | 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
@@ -254,7 +254,9 @@ for await (const { event, data, id } of events) {
 [Плагины › Формат приложения](plugins.md#формат-приложения-decoder). Шаги ниже добавляют парсер в сам пакет.
 
 1. Создать `src/Parsers/<Name>Parser.ts`, реализующий `Decoder<T>`, по образцу существующего. `parse()` оставить
-   синхронным, если ему не нужно читать тело.
+   синхронным, если ему не нужно читать тело. Декодер, который никогда не берёт ответ без Content-Type, может задать
+   `requiresContentType = true`: `Kit` пропускает его, когда ищет последний декодер для тела без типа, и JSON перед ним
+   читает такое тело один раз через `readUntyped()`, а не пробует копию.
 2. Положить его в плагин: `plugins/<name>.ts` с `parsers: [{ decoder, rank, formats }]`, экспорт `Plugin<'<format>'>`
    с JSDoc и `@example`, строка в `plugins/all.ts`, `umd.ts`, `vite.config.ts` и в `exports` файла `package.json`.
    В ядро (`Bootstrap`) идёт только формат, нужный каждому приложению. Ранг выбрать осознанно: меньше, чем у всех

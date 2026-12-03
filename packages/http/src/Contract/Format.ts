@@ -32,6 +32,8 @@ export interface Formats<T = unknown> {
     arrayBuffer: ArrayBuffer;
     /** Server-Sent Events read one by one with `for await`. */
     sse: AsyncIterable<ServerEvent>;
+    /** The 2xx `Response` itself, its body not read: for a body the app reads on its own. */
+    response: Response;
 }
 
 /**
@@ -40,12 +42,12 @@ export interface Formats<T = unknown> {
 export type Format = keyof Formats;
 
 /**
- * @summary The names `.as()` accepts on a client with features `F`: the installed built-in formats and the names of
- * the formats added with `decoder()`.
+ * @summary The names `.as()` accepts on a client with features `F`: `'response'`, the installed built-in formats and
+ * the names of the formats added with `decoder()`.
  *
  * @template F - The features of the client.
  */
-export type FormatName<F> = Extract<F, Format> | Extract<F, CustomFormat>['~format'];
+export type FormatName<F> = 'response' | Extract<F, Format> | Extract<F, CustomFormat>['~format'];
 
 /**
  * @summary The type of the data `.as(K)` gives: the type of a built-in format, or the type a custom format reads.

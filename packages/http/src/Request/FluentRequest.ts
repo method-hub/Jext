@@ -12,8 +12,10 @@ import type { ProgressListener } from '@Http/Contract/Progress';
 import type { FetchInit } from '@Http/Contract/FetchInit';
 import type { Cache } from '@Http/Contract/Cache';
 import type { Pagination } from '@Http/Contract/Pagination';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import HttpError from '@Http/Error/HttpError';
 import Encoder from '@Http/Request/Encoder';
+import HeaderFields from '@Http/Request/HeaderFields';
 import QueryString from '@Http/Request/QueryString';
 
 /**
@@ -51,10 +53,9 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
-    public headers(headers: HeadersInit): FluentRequest<T, E> {
-        const merged = new Headers(this.target.options.headers);
-
-        new Headers(headers).forEach((value, name) => merged.set(name, value));
+    public headers(headers: HeadersInput): FluentRequest<T, E> {
+        // A plain object keeps a removed header (undefined) until the headers of the client are merged in send()
+        const merged = { ...HeaderFields.record(this.target.options.headers), ...HeaderFields.record(headers) };
 
         return this.with({ headers: merged });
     }
@@ -146,6 +147,17 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
+    public async unwrap(): Promise<T> {
+        const { data, error } = await this;
+
+        if (error) {
+            throw error;
+        }
+
+        return data;
+    }
+
+    /** @inheritDoc */
     public paginate(options: Pagination<T> = {}): AsyncIterable<Result<T, E>> {
         return this.sender.paginate<T, E>((url) => (url ? this.at(url) : this), options);
     }
@@ -229,7 +241,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
 
         // Headers are built only when there are any: a request without them skips the cost of a Headers object
         if (options.headers || contentType) {
-            const headers = new Headers(options.headers);
+            const headers = HeaderFields.apply(new Headers(), options.headers);
 
             if (contentType && !headers.has('Content-Type')) {
                 headers.set('Content-Type', contentType);

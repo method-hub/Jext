@@ -27,10 +27,10 @@ axios, остальные измерены тем же способом в то�
 | wretch 3.0.9, ядро (повторы в middleware) | 1,74 |
 | ofetch 2.0.0-alpha.3 | 2,33 |
 | xior 0.8.5 | 3,18 |
-| **`@metapraxis/jext-http`, ядро** (JSON, текст, таймауты) | **3,24** (3321 байт) |
+| **`@metapraxis/jext-http`, ядро** (JSON, текст, таймауты) | **3,40** (3478 байт) |
 | ofetch 1.5.1 | 3,95 (4042 байта) |
 | @better-fetch/fetch 1.3.3 | 4,43 |
-| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **9,98** |
+| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **10,17** |
 | ky 2.2.0 | 10,69 |
 | axios 1.22.0 | 22,04 |
 

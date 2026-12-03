@@ -16,3 +16,5 @@
 | [HTTP-REQ-08](HTTP-REQ-08.md) | `send()` — низкоуровневый вызов | `MUST` | `сделано` |
 | [HTTP-REQ-09](HTTP-REQ-09.md) | Опции fetch | `MUST` | `сделано` |
 | [HTTP-REQ-10](HTTP-REQ-10.md) | Страницы запроса | `SHOULD` | `сделано` |
+| [HTTP-REQ-11](HTTP-REQ-11.md) | Заголовок можно убрать | `SHOULD` | `сделано` |
+| [HTTP-REQ-12](HTTP-REQ-12.md) | Поля fetch, которые объявляет приложение | `SHOULD` | `сделано` |

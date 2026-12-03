@@ -23,6 +23,7 @@ await http.post<User>('/api/users', { headers: { Authorization: `Bearer ${token}
 | `src/Request/FluentRequest.ts` | класс | Хранит один запрос (`Target`: метод, URL, опции). Методы цепочки возвращают новый `FluentRequest`; `then()` собирает URL и `RequestInit` и отправляет их один раз. | его создают `Http.get/post/…` |
 | `src/Request/Encoder.ts` | класс, статический | Превращает значение из `.body()` в то, что отправит `fetch`, и говорит, какой нужен Content-Type. | `FluentRequest.init()` |
 | `src/Request/QueryString.ts` | класс, статический | Добавляет параметры запроса к строке URL. | `FluentRequest.url()` |
+| `src/Request/HeaderFields.ts` | класс, статический | `record()` хранит заголовки обычным объектом с именами в нижнем регистре, где `undefined` отмечает убранный заголовок; `apply()` ставит их в `Headers` и удаляет убранные. | `FluentRequest.headers()`, `FluentRequest.build()`, `Http.extend()`, `Http.prepare()` |
 | `src/Contract/HttpRequest.ts` | интерфейсы | `HttpRequest<T, E>` (headers, query, signal, keepalive, timeout, retry, onDownloadProgress, as, schema, then) и `BodyRequest<T, E>` (+ body, onUploadProgress): что разрешено видеть вызывающему коду. | возвращаемые типы `Http.get/post/…` |
 | `src/Contract/RequestOptions.ts` | интерфейсы | `RequestOptions` и `BodyRequestOptions`: объект опций с теми же именами, что у методов цепочки. | второй аргумент `Http.get/post/…` |
 | `src/Contract/Query.ts` | типы | `QueryValue` и `Query`: что принимает `.query()`. | `query()`, `QueryString` |
@@ -252,11 +253,11 @@ public then(onFulfilled, onRejected) {
 
 | Опция | То же, что | Тип |
 | --- | --- | --- |
-| `headers` | `.headers()` | `HeadersInit` |
+| `headers` | `.headers()` | `HeadersInput` (`HeadersInit` или объект, где `undefined` убирает заголовок) |
 | `query` | `.query()` | `Query` |
 | `signal` | `.signal()` | `AbortSignal` |
 | `keepalive` | `.keepalive()` | `boolean` |
-| `init` | `.init()` | `FetchInit` (`RequestInit` without method, body, headers, signal, keepalive) |
+| `init` | `.init()` | `FetchInit` (`RequestInit` без метода, тела, заголовков, сигнала и keepalive, с полями `ExtraRequestInit`) |
 | `as` | `.as()` | `Format` |
 | `schema` | `.schema()` | `StandardSchema` |
 | `timeout` | `.timeout()` | `number` |
@@ -317,6 +318,48 @@ public then(onFulfilled, onRejected) {
 `send(url, init, options)`, который реализует `Http`. Так зависимость идёт в одну сторону (`Http` → `FluentRequest`), а в
 unit-тестах вместо отправителя можно передать `vi.fn()` и посмотреть ровно те `url`, `init` и `options`, которые собрал
 запрос. На этапе с транспортом (XHR для прогресса отправки) он подключится за этим же интерфейсом.
+
+## Как убрать заголовок
+
+`.headers({ Authorization: undefined })` убирает заголовок, даже тот, что клиент задаёт для каждого запроса: публичный
+адрес API, чей клиент несёт токен, запрос к другому сервису через тот же клиент. `Headers` умеет хранить только
+значение, поэтому `FluentRequest` хранит заголовки обычным объектом с именами в нижнем регистре
+(`HeaderFields.record()`): `undefined` в нём остаётся. `build()` отправляет только заголовки со значением;
+`Http.prepare()` кладёт заголовки клиента под заголовки запроса и затем удаляет имена, которые запрос задал как
+`undefined` (`HeaderFields.apply()`).
+
+```ts
+const api = http.extend({ headers: { Authorization: `Bearer ${token}` } });
+
+await api.get('/public/stats').headers({ Authorization: undefined }); // уходит без Authorization
+await api.get('/public/stats', { headers: { authorization: undefined } }); // то же самое, регистр любой
+```
+
+## `unwrap()`: данные или throw
+
+`await request` никогда не отклоняется. Код, который отдаёт ошибки одному обработчику (loader маршрута, TanStack Query,
+SWR), просит throw через `.unwrap()`: он ждёт запрос, бросает его `HttpError` (или `ValidationError`), а иначе возвращает
+только данные с типом `T` без `null` ([ADR 0028](../../adr/ru/0028-request-dx.md)).
+
+```ts
+useQuery({ queryKey: ['user', id], queryFn: () => http.get<User>(`/api/users/${id}`).unwrap() });
+```
+
+## Поля `fetch`, которые добавляет среда: `ExtraRequestInit`
+
+Типы DOM знают только стандартные поля `RequestInit`. Объявите поля своей среды или фреймворка один раз, и `.init()` и
+`init` клиента их примут:
+
+```ts
+declare module '@metapraxis/jext-http' {
+    interface ExtraRequestInit {
+        dispatcher?: import('undici').Dispatcher; // Node: прокси или пул соединений
+        next?: { revalidate?: number | false; tags?: string[] }; // Next.js
+    }
+}
+
+await http.get('/api/posts').init({ next: { revalidate: 60 } });
+```
 
 ## Где это протестировано
 

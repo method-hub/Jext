@@ -35,7 +35,8 @@ export type {
     InferOutput,
 } from '@Http/Contract/StandardSchema';
 export type { ClientOptions } from '@Http/Contract/ClientOptions';
-export type { FetchInit } from '@Http/Contract/FetchInit';
+export type { FetchInit, ExtraRequestInit } from '@Http/Contract/FetchInit';
+export type { HeadersInput } from '@Http/Contract/HeadersInput';
 export type { Fetch } from '@Http/Contract/Fetch';
 export type { Cache } from '@Http/Contract/Cache';
 export type { Retry, RetryOptions } from '@Http/Contract/RetryOptions';

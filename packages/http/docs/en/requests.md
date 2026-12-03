@@ -23,6 +23,7 @@ await http.post<User>('/api/users', { headers: { Authorization: `Bearer ${token}
 | `src/Request/FluentRequest.ts` | class | Holds one request (`Target`: method, URL, options). Chain methods return a new `FluentRequest`; `then()` builds the URL and `RequestInit` and sends them once. | `Http.get/post/…` create it |
 | `src/Request/Encoder.ts` | class, static | Turns a `.body()` value into what `fetch` sends and says which Content-Type it needs. | `FluentRequest.init()` |
 | `src/Request/QueryString.ts` | class, static | Appends query parameters to a URL string. | `FluentRequest.url()` |
+| `src/Request/HeaderFields.ts` | class, static | `record()` keeps headers as a plain object with lower-case names, where `undefined` marks a removed header; `apply()` sets them on a `Headers` and deletes the removed ones. | `FluentRequest.headers()`, `FluentRequest.build()`, `Http.extend()`, `Http.prepare()` |
 | `src/Contract/HttpRequest.ts` | interfaces | `HttpRequest<T, E>` (headers, query, signal, keepalive, timeout, retry, onDownloadProgress, as, schema, then) and `BodyRequest<T, E>` (+ body, onUploadProgress): what the caller is allowed to see. | return types of `Http.get/post/…` |
 | `src/Contract/RequestOptions.ts` | interfaces | `RequestOptions` and `BodyRequestOptions`: the options object, named like the chain methods. | second argument of `Http.get/post/…` |
 | `src/Contract/Query.ts` | types | `QueryValue` and `Query`: what `.query()` accepts. | `query()`, `QueryString` |
@@ -253,11 +254,11 @@ The second argument of every helper has the same names as the chain methods:
 
 | Option | Same as | Type |
 | --- | --- | --- |
-| `headers` | `.headers()` | `HeadersInit` |
+| `headers` | `.headers()` | `HeadersInput` (`HeadersInit`, or an object whose `undefined` values remove a header) |
 | `query` | `.query()` | `Query` |
 | `signal` | `.signal()` | `AbortSignal` |
 | `keepalive` | `.keepalive()` | `boolean` |
-| `init` | `.init()` | `FetchInit` (`RequestInit` without method, body, headers, signal, keepalive) |
+| `init` | `.init()` | `FetchInit` (`RequestInit` without method, body, headers, signal, keepalive, with the fields of `ExtraRequestInit`) |
 | `as` | `.as()` | `Format` |
 | `schema` | `.schema()` | `StandardSchema` |
 | `timeout` | `.timeout()` | `number` |
@@ -321,6 +322,47 @@ Only `null` and `undefined` are dropped. `0`, `false` and `''` are real values a
 and lets unit tests pass a `vi.fn()` as the sender and look at the exact `url`, `init` and `options` the
 request produced.
 The transport stage (XHR for upload progress) will plug in behind the same interface.
+
+## Removing a header
+
+`.headers({ Authorization: undefined })` removes a header, even one the client sets for every request: a public
+endpoint of an API whose client carries a token, a request to another service through the same client. `Headers` can
+hold only a value, so `FluentRequest` keeps the headers as a plain object with lower-case names (`HeaderFields.record()`):
+`undefined` stays in it. `build()` sends only the headers with a value; `Http.prepare()` merges the headers of the client
+under those of the request and then deletes the names the request set to `undefined` (`HeaderFields.apply()`).
+
+```ts
+const api = http.extend({ headers: { Authorization: `Bearer ${token}` } });
+
+await api.get('/public/stats').headers({ Authorization: undefined }); // sent without Authorization
+await api.get('/public/stats', { headers: { authorization: undefined } }); // the same, any case
+```
+
+## `unwrap()`: the data or a throw
+
+`await request` never rejects. Code that hands errors to one handler (a route loader, TanStack Query, SWR) asks for a
+throw with `.unwrap()`: it awaits the request, throws its `HttpError` (or `ValidationError`) and otherwise returns the
+data alone, typed `T` without `null` ([ADR 0028](../../adr/en/0028-request-dx.md)).
+
+```ts
+useQuery({ queryKey: ['user', id], queryFn: () => http.get<User>(`/api/users/${id}`).unwrap() });
+```
+
+## Fields of `fetch` your runtime adds: `ExtraRequestInit`
+
+The DOM types know only the standard fields of `RequestInit`. Declare the fields of your runtime or framework once,
+and `.init()` and the `init` of a client accept them:
+
+```ts
+declare module '@metapraxis/jext-http' {
+    interface ExtraRequestInit {
+        dispatcher?: import('undici').Dispatcher; // Node: a proxy or a pool
+        next?: { revalidate?: number | false; tags?: string[] }; // Next.js
+    }
+}
+
+await http.get('/api/posts').init({ next: { revalidate: 60 } });
+```
 
 ## Where it is tested
 

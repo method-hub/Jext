@@ -25,10 +25,10 @@ for comparison: the Size tests log ofetch, ky and axios; the rest were measured 
 | wretch 3.0.9, the core (retries are a middleware) | 1.74 |
 | ofetch 2.0.0-alpha.3 | 2.33 |
 | xior 0.8.5 | 3.18 |
-| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.24** (3321 bytes) |
+| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.40** (3478 bytes) |
 | ofetch 1.5.1 | 3.95 (4042 bytes) |
 | @better-fetch/fetch 1.3.3 | 4.43 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **9.98** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **10.17** |
 | ky 2.2.0 | 10.69 |
 | axios 1.22.0 | 22.04 |
 

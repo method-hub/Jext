@@ -69,7 +69,7 @@ classDiagram
 | Setting | `extend()` on a client that already has it | A request that sets it too |
 | --- | --- | --- |
 | `baseUrl` | replaced | — (an absolute URL skips it) |
-| `headers` | merged; a header set again wins | merged; the header of the request wins |
+| `headers` | merged; a header set again wins, `undefined` removes it | merged; the header of the request wins, `undefined` removes the header of the client |
 | `timeout` | replaced | `.timeout(ms)` wins, `.timeout(0)` turns it off |
 | `retry` (retry plugin) | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
@@ -97,7 +97,8 @@ The settings are applied in `send()`, so the request object and the low-level `s
 1. `BaseUrl.resolve(baseUrl, url)` for a string or `URL`. A `Request` object is sent as it is, without `baseUrl`
    and the client headers (it already carries its own URL and headers); `timeout` and `retry` still apply.
 2. The `init` of the client (`credentials`, `cache`, `dispatcher` on Node…) goes under the `RequestInit` of the
-   request, then the client headers are copied into a new `Headers`, and the headers of `init` are set on top.
+   request, then the client headers are copied into a new `Headers`, the headers of `init` are set on top, and the
+   names the request set to `undefined` are deleted ([Removing a header](requests.md#removing-a-header)).
 3. The options of the request go over the options of the client in one spread, `{ ...client, ...request }`: `timeout`,
    `retry`, `dedupe`, `cache` of the request win, and the client's apply when the request does not have the key.
 4. The `beforeRequest` hooks get the result, the request goes out (through the sharings of dedupe and cache when they are installed), the

@@ -9,6 +9,7 @@ import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import type { FetchInit } from '@Http/Contract/FetchInit';
 import type { Pagination } from '@Http/Contract/Pagination';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 
 /**
  * @summary A request that is sent when it is awaited; every method returns a new request.
@@ -27,16 +28,19 @@ import type { Pagination } from '@Http/Contract/Pagination';
  */
 export interface RequestBase<T, E, F extends Feature, B extends boolean> extends PromiseLike<Result<T, E>> {
     /**
-     * @summary Adds headers; a header set again replaces the earlier value.
+     * @summary Adds headers; a header set again replaces the earlier value, `undefined` removes it.
      *
-     * @param headers - The headers to add, in any form `new Headers()` accepts.
+     * @description A header removed with `undefined` is not sent, even when the client sets it for every request.
+     *
+     * @param headers - The headers to add, in any form `new Headers()` accepts, or an object with `undefined` values.
      * @returns A new request with the headers.
      *
      * @example
      * await http.get('/api/me').headers({ Authorization: `Bearer ${token}` });
+     * await api.get('/public/stats').headers({ Authorization: undefined }); // without the token of the client
      * @see tests/Unit/Request/FluentRequest
      */
-    headers(headers: HeadersInit): Chained<T, E, F, B>;
+    headers(headers: HeadersInput): Chained<T, E, F, B>;
 
     /**
      * @summary Adds query parameters; a key set again replaces the earlier value.
@@ -113,7 +117,8 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      *
      * @description The data type follows the format (`'csv'` gives `string[][]`); `json`, `ndjson` and `xml` keep
      * the type given to the request. An error body is still detected from Content-Type. The core reads `json` and
-     * `text`; a plugin adds each other format, and only installed formats type-check.
+     * `text`, `'response'` gives the `Response` itself with its body not read; a plugin adds each other format, and
+     * only installed formats type-check.
      *
      * @param format - The name of the format: `'json'`, `'csv'`, `'blob'` and so on.
      * @returns A new request whose data has the type of the format.
@@ -123,6 +128,22 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @see tests/Unit/Request/FluentRequest
      */
     as<K extends FormatName<F>>(format: K): Chained<FormatData<F, K, T>, E, F, B>;
+
+    /**
+     * @summary Sends the request and gives the data alone; an error is thrown instead of returned.
+     *
+     * @description For code that lets errors fly to one handler (a route loader, a query library such as TanStack
+     * Query); everywhere else `await request` with `{ data, error }` keeps the error in sight.
+     *
+     * @returns The decoded body of a successful response.
+     * @throws {HttpError} The error `await request` would return in `error`: an error status, no response, an
+     * undecodable body, a failed schema (`ValidationError`).
+     *
+     * @example
+     * const user = await http.get<User>('/api/users/1').unwrap(); // throws HttpError on 404
+     * @see tests/Unit/Request/FluentRequest
+     */
+    unwrap(): Promise<T>;
 }
 
 /**

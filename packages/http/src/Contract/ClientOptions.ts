@@ -3,6 +3,7 @@ import type { DeliveryOptions } from '@Http/Contract/DeliveryOptions';
 import type { Hooks } from '@Http/Contract/Hooks';
 import type { FetchInit } from '@Http/Contract/FetchInit';
 import type { Fetch } from '@Http/Contract/Fetch';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { Auth } from '@Http/Contract/Auth';
 import type { QueueOptions } from '@Http/Contract/QueueOptions';
 
@@ -14,8 +15,8 @@ import type { QueueOptions } from '@Http/Contract/QueueOptions';
 export interface ClientOptions<F extends Feature = Feature> extends DeliveryOptions<F> {
     /** Prefixed to every relative URL: `baseUrl: 'https://api.example.com/v2'` + `'/users'`. */
     baseUrl?: string;
-    /** Sent with every request; a header set on the request replaces the same header here. */
-    headers?: HeadersInit;
+    /** Sent with every request; a header set on the request replaces the same header here, `undefined` removes one. */
+    headers?: HeadersInput;
     /** Called around every request (hooks plugin); `extend()` adds them after the hooks of the client it extends. */
     hooks?: Installed<'hooks', F, Hooks>;
     /** Options of `fetch` for every request (`credentials: 'include'`); a request's own `init` replaces a field. */

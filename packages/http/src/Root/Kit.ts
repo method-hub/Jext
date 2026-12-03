@@ -69,7 +69,8 @@ export default class Kit {
     }
 
     /**
-     * @summary Decodes a response with the decoder of the format given to `.as()`.
+     * @summary Decodes a response with the decoder of the format given to `.as()`; `'response'` gives the response
+     * itself, its body not read.
      *
      * @param response - The response.
      * @param format - The format.
@@ -78,6 +79,10 @@ export default class Kit {
      * @see tests/Unit/Root/Kit
      */
     public pick(response: Response, format: string): Promise<unknown> {
+        if (format === 'response') {
+            return Promise.resolve(response);
+        }
+
         if (!this.picker.has(format)) {
             throw Kit.missing(format);
         }

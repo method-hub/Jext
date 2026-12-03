@@ -96,6 +96,7 @@ Only three of the eleven keys of `Formats` are drawn; the full list is in the ta
 | `'blob'` | `MediaParser` | `Blob` |
 | `'arrayBuffer'` | `BinaryParser` | `ArrayBuffer` |
 | `'sse'` | `SseParser` | `AsyncIterable<ServerEvent>` |
+| `'response'` | none: `Kit.pick()` returns the response, in the core | `Response`, its body not read |
 
 `json`, `ndjson` and `xml` keep `T`, because only the caller knows what is inside. The others always decode to
 the same type, so `T` is replaced. That is what the return type `Chained<Formats<T>[K], E, F, B>` says: take the

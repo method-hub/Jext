@@ -7,6 +7,7 @@ import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import type { FetchInit } from '@Http/Contract/FetchInit';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 
 /**
  * @summary Options of any request, named exactly like the chain methods of `HttpRequest`.
@@ -14,8 +15,8 @@ import type { FetchInit } from '@Http/Contract/FetchInit';
  * @template F - The features of the client: an option of a plugin that is not installed has the type `never`.
  */
 export interface RequestOptions<F extends Feature = Feature> {
-    /** Same as `.headers()`: the headers of this request, over the headers of the client. */
-    headers?: HeadersInit;
+    /** Same as `.headers()`: the headers of this request, over the headers of the client; `undefined` removes one. */
+    headers?: HeadersInput;
     /** Same as `.query()`: query parameters added to the URL. */
     query?: Query;
     /** Same as `.signal()`: aborts the request, its retries and their waits. */

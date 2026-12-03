@@ -50,7 +50,8 @@ internal, so a new part is a change of the package and an ADR, not a plugin of a
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-03). The core is 3.24 KB (3321 bytes, budget 4096), the core with every plugin 9.98 KB.
+(measured on 2026-12-03). The core is 3.40 KB (3478 bytes, budget 4096), the core with every plugin 10.17 KB (over its budget of 10 KB since
+[ADR 0028](../../adr/en/0028-request-dx.md)).
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
@@ -71,7 +72,7 @@ Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Si
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.83 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
-| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 6.73 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 6.77 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | a format of the application: `decoder({ name, accepts, read })` makes a plugin, `.as(name)` ([below](#a-format-of-the-application-decoder)) | `CustomParser` · 115 | 0.15 |
 | `mock()` | `@metapraxis/jext-http/mock` | answers from routes instead of the network: `mock({ 'GET /users/:id': … })` makes a plugin, [Auth, queue, pages and mocks](auth-queue-pages.md#mock); not in `all` | — (a fetch) | 0.48 |
 

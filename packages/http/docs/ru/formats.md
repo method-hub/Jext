@@ -96,6 +96,7 @@ classDiagram
 | `'blob'` | `MediaParser` | `Blob` |
 | `'arrayBuffer'` | `BinaryParser` | `ArrayBuffer` |
 | `'sse'` | `SseParser` | `AsyncIterable<ServerEvent>` |
+| `'response'` | нет: `Kit.pick()` возвращает сам ответ, в ядре | `Response` с непрочитанным телом |
 
 `json`, `ndjson` и `xml` сохраняют `T`, потому что что внутри, знает только вызывающий код. Остальные всегда
 разбираются в один и тот же тип, поэтому `T` заменяется. Именно это и написано в возвращаемом типе

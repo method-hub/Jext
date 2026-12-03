@@ -50,7 +50,8 @@ ADR, а не плагин приложения.
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-03). Ядро весит 3,24 КБ (3321 байт, бюджет 4096), ядро со всеми плагинами 9,98 КБ.
+(замер 2026-12-03). Ядро весит 3,40 КБ (3478 байт, бюджет 4096), ядро со всеми плагинами 10,17 КБ (больше бюджета 10 КБ с
+[ADR 0028](../../adr/ru/0028-request-dx.md)).
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
@@ -71,7 +72,7 @@ ADR, а не плагин приложения.
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,83 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,07 |
-| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 6,73 |
+| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 6,77 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | формат приложения: `decoder({ name, accepts, read })` создаёт плагин, `.as(name)` ([ниже](#формат-приложения-decoder)) | `CustomParser` · 115 | 0,15 |
 | `mock()` | `@metapraxis/jext-http/mock` | ответы из маршрутов вместо сети: `mock({ 'GET /users/:id': … })` делает плагин, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#mock); не входит в `all` | — (fetch) | 0,48 |
 

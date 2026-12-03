@@ -41,5 +41,11 @@ render(data.name);
 Тело `error.response` к этому моменту уже прочитано. `ValidationError` наследует `HttpError`, поэтому
 `if (error)` ловит и его, а `error instanceof ValidationError` позволяет его отличить.
 
+`JSON.stringify(error)` через `toJSON()` даёт `{ name, message, status, url, data }`, для логов и трекеров ошибок;
+`ValidationError` добавляет `issues` и `value`. Ответ и причина не входят: ни то, ни другое не превращается в JSON.
+
+`.unwrap()` превращает результат в throw для кода, которому он нужен: возвращает данные и бросает ошибку
+([`unwrap()`](requests.md#unwrap-данные-или-throw)).
+
 `http.sse()` на клиенте без плагина sse бросает ту же `HttpError` вместо того, чтобы вернуть поток: результата, куда её
 положить, у него нет ([Плагины](plugins.md#возможность-без-своего-плагина)).

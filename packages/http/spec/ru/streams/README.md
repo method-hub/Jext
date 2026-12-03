@@ -14,3 +14,5 @@
 | [HTTP-STR-06](HTTP-STR-06.md) | Настройки клиента действуют на поток | `MUST` | `сделано` |
 | [HTTP-STR-07](HTTP-STR-07.md) | Поток NDJSON | `MUST` | `сделано` |
 | [HTTP-STR-08](HTTP-STR-08.md) | SSE — плагин | `MUST` | `сделано` |
+| [HTTP-STR-09](HTTP-STR-09.md) | id, retry и тип потока событий следуют формату WHATWG | `MUST` | `сделано` |
+| [HTTP-STR-10](HTTP-STR-10.md) | Цикл, остановленный раньше, закрывает соединение | `MUST` | `сделано` |

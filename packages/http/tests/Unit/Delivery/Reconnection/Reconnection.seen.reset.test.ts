@@ -7,7 +7,7 @@ describe('Reconnection.seen should reset the count of reconnects in a row', () =
 
         await reconnection.wait(null);
 
-        reconnection.seen({ event: 'message', data: 'a', id: '', retry: null });
+        reconnection.seen();
 
         expect(reconnection.allows()).toBe(true);
     });

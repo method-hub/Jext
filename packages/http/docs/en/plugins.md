@@ -25,7 +25,7 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-03). The core is 3.76 KB (3846 bytes, ofetch 4042), the core with every plugin 8.45 KB.
+(measured on 2026-12-03). The core is 3.81 KB (3901 bytes, ofetch 4042), the core with every plugin 8.67 KB.
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
@@ -34,14 +34,15 @@ Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Si
 | `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` and `dedupe: true` | — (a sharing) | 0.55 |
 | `cache` | `@metapraxis/jext-http/cache` | `.cache()`, `cache: { ttl, stale, limit }` and `clearCache()`: GET responses in memory, [Cache](cache.md) | — (a sharing) | 1.21 |
 | `schema` | `@metapraxis/jext-http/schema` | `.schema()` and the `schema` option: the data checked by a Standard Schema, [Validation](schema.md) | — (a check) | 0.28 |
+| `sameOrigin` | `@metapraxis/jext-http/same-origin` | the `sameOrigin` option: an absolute URL to another origin than `baseUrl` fails unsent, [Clients](client.md#an-absolute-url-and-the-headers-of-the-client-the-same-origin-plugin) | — (a guard) | 0.18 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.78 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |
-| `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.08 |
-| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 4.50 |
-| `decoder()` | `@metapraxis/jext-http/decoder` | a format of the application: `decoder({ name, accepts, read })` makes a plugin, `.as(name)` ([below](#a-format-of-the-application-decoder)) | `CustomParser` · 115 | 0.15 |
+| `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 4.86 |
+| `decoder()` | `@metapraxis/jext-http/decoder` | a format of the application: `decoder({ name, accepts, read })` makes a plugin, `.as(name)` ([below](#a-format-of-the-application-decoder)) | `CustomParser` · 115 | 0.14 |
 
 The core keeps `EmptyParser` (rank 0), `JsonParser` (10) and `TextParser` (120). `fast-xml-parser` is an optional
 peer dependency: an app that imports the xml plugin installs it. The UMD file (`index.umd.js`, for a `<script>`
@@ -68,6 +69,7 @@ classDiagram
         +share() Sharing
         +open(kernel, url, options) StreamRequest
         +check(data, schema, response) Promise~Result~
+        +guard(base, url) void
     }
 
     class Placed {
@@ -89,6 +91,7 @@ classDiagram
         +share() Sharing or null
         +open(kernel, url, options) StreamRequest
         +check(data, schema, response) Promise~Result~
+        +guard(base, url) void
         +missing(feature)$ HttpError
     }
 
@@ -130,8 +133,8 @@ classDiagram
 | File | What it does |
 | --- | --- |
 | `src/Contract/Plugin.ts` | `Plugin<F>`, the public type of a plugin. It has only a `name`: the features `F` live in the type (`'~features'` is never set), so the client returned by `extend()` knows what was installed. `Installs<P>` reads them back. |
-| `src/Contract/Extension.ts` | `Extension`, what a plugin is inside: its decoders with a rank and their formats, and optionally a transport (progress), a sharing (dedupe, cache: `share(next)` gets the sharing of the plugins installed before) a stream opener (sse) or a check of the decoded data (schema: `check(data, schema, response)`). Every plugin object is an `Extension` typed as a `Plugin`. |
-| `src/Contract/Feature.ts` | `Feature` (a format, `'progress'`, `'dedupe'`, `'cache'` or `'schema'`), `Core` (`'json' \| 'text'`) and `Installed<K, F, T>`, which gives an option its type only when the client has the feature. |
+| `src/Contract/Extension.ts` | `Extension`, what a plugin is inside: its decoders with a rank and their formats, and optionally a transport (progress), a sharing (dedupe, cache: `share(next)` gets the sharing of the plugins installed before) a stream opener (sse), a check of the decoded data (schema: `check(data, schema, response)`) or a guard of the URL before it is sent (same-origin: `guard(base, url)`). Every plugin object is an `Extension` typed as a `Plugin`. |
+| `src/Contract/Feature.ts` | `Feature` (a format, `'progress'`, `'dedupe'`, `'cache'`, `'schema'` or `'sameOrigin'`), `Core` (`'json' \| 'text'`) and `Installed<K, F, T>`, which gives an option its type only when the client has the feature. |
 | `src/Contract/Client.ts` | `Client<F>` and `Http<F>`, the public type of a client with the features `F`; `Streaming` adds `sse()` when `F` has `'sse'`. |
 | `src/Contract/Kernel.ts`, `Sharing.ts` | What a plugin may ask of the client (send one request through its hooks, build the error of an error status) and what the dedupe and cache plugins give back: a `Sharing` that passes a request on with its own option off, and whose `clear()` (called by `clearCache()`) passes on to `next` too. |
 | `src/Root/Kit.ts` | Everything one client can decode and do. Built from the core and the installed plugins; sorts every decoder by rank into `Root` and fills `Picker` with the formats. |
@@ -168,6 +171,7 @@ install instead of `undefined is not a function`:
 | `.onUploadProgress()`, `.onDownloadProgress()` | the methods do not exist; the options have type `never` | `{ data: null, error: HttpError('No plugin adds "progress": …') }`, nothing is sent |
 | `.dedupe()`, `dedupe: true` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, nothing is sent |
 | `.cache()`, `cache: { ttl }` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, nothing is sent |
+| `sameOrigin: true` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "sameOrigin": …') }`, nothing is sent |
 | a response in a format with no decoder | — | decoded by the core: `text/*`, XML, NDJSON and urlencoded as a string, anything else as an `ArrayBuffer` |
 
 `sse()` throws because it returns a stream object, not a result; its errors are thrown from the loop anyway

@@ -60,6 +60,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `dedupe` | `.dedupe()` и `dedupe: true` |
 | `schema` | `.schema()` и опция `schema`: любая Standard Schema проверяет данные и даёт им тип |
 | `cache` | `.cache()` и `cache: { ttl, stale }`: ответы GET в памяти, проверка через `ETag`, сброс после POST на их путь |
+| `same-origin` | `sameOrigin: true`: абсолютный URL на другой origin, чем у `baseUrl`, падает, и токен клиента не уходит наружу |
 | `decoder` | `decoder({ name, accepts, read })`: формат вашего приложения (YAML, TOML…) в той же цепочке, по Content-Type и в `.as(name)` |
 
 Формат берётся из Content-Type, если вы не выбрали его сами, а с плагином schema любая Standard Schema (Zod,
@@ -143,8 +144,8 @@ api.clearCache(); // при входе и выходе: ничего сохра�
 
 ## Размер и скорость
 
-Ядро весит 3,76 КБ min + gzip (3846 байт), меньше ofetch (3,95, 4042 байта), ky (10,69) и axios (22,04); со всеми
-плагинами 8,45 КБ.
+Ядро весит 3,81 КБ min + gzip (3901 байт), меньше ofetch (3,95, 4042 байта), ky (10,69) и axios (22,04); со всеми
+плагинами 8,67 КБ.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое

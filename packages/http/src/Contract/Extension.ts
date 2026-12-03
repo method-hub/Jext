@@ -36,6 +36,8 @@ export interface Extension {
     readonly open?: (kernel: Kernel, url: string, options: StreamOptions) => StreamRequest;
     /** Opens a stream of NDJSON values through the client. */
     readonly feed?: (kernel: Kernel, url: string, options: NdjsonOptions) => NdjsonRequest;
+    /** Refuses a URL before anything is sent: the same-origin plugin throws for another origin than `baseUrl`. */
+    readonly guard?: (base: string | undefined, url: string) => void;
     /** Validates the decoded data of a 2xx response with a Standard Schema. */
     readonly check?: (data: unknown, schema: StandardSchema, response: Response) => Promise<Result<unknown, unknown>>;
 }

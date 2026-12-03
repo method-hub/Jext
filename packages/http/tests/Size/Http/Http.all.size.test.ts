@@ -57,6 +57,7 @@ const plugins = [
     'dedupe',
     'cache',
     'schema',
+    'same-origin',
     'xml',
     'csv',
     'ndjson',
@@ -82,7 +83,12 @@ describe('Http.all should be smaller than the clients with the same features, mi
         sizes.set('http + all', await measure(all, ['fast-xml-parser']));
 
         for (const name of plugins) {
-            const entry = `export { http } from '${dist}/index.mjs'; export { ${name} } from '${dist}/plugins/${name}.mjs';`;
+            // The file is named in kebab case, its export in camel case: same-origin.mjs exports sameOrigin
+            const exported = name
+                .split('-')
+                .map((part, index) => (index ? part[0].toUpperCase() + part.slice(1) : part))
+                .join('');
+            const entry = `export { http } from '${dist}/index.mjs'; export { ${exported} } from '${dist}/plugins/${name}.mjs';`;
 
             sizes.set(`+ ${name}`, (await measure(entry, ['fast-xml-parser'])) - core);
         }

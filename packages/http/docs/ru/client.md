@@ -27,6 +27,7 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // сохраня�
 | `src/Http.ts` | класс | `extend(options)` вливает опции в настройки этого клиента и возвращает `new Http(kit, settings)`, с `kit.with(use)`, если переданы плагины. `send()` применяет настройки. | вызывающий код |
 | `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch? }`; `extend()` ещё принимает `use`, плагины для установки ([Плагины](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | класс, статический | `resolve(base, url)`: склеивает базу и относительный URL через один слеш, абсолютный URL оставляет как есть. | `Http.send()` |
+| `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | класс, статический; плагин | `guard(base, url)` бросает `HttpError` для абсолютного URL на другой origin; плагин отдаёт его `Kit` как свою часть `guard` | `Kit.guard()` из `Http.prepare()`, когда включён `sameOrigin` |
 
 ## Классы
 
@@ -136,11 +137,54 @@ const api = http.extend({ fetch: traced, init: { credentials: 'include' } });
 `https://api.example.com/users` и потерял бы `/v2`; `BaseUrl` так не делает. Query запроса к моменту склейки уже
 стоит в URL.
 
+## Абсолютный URL и заголовки клиента: плагин same-origin
+
+Абсолютный URL обходит `baseUrl`, а запрос всё равно получает заголовки, `init` и хуки клиента. Поэтому
+`Authorization` уходит туда, куда указывает URL, как в ky и axios. Для вызова другого своего API так и нужно, но если
+URL пришёл извне (ссылка в ответе, параметр запроса, ввод пользователя), токен может попасть на чужой сервер. Именно
+это axios исправил в 1.8.2 (CVE-2025-27152) опцией `allowAbsoluteUrls`.
+
+Плагин same-origin добавляет опцию `sameOrigin` ([ADR 0021](../../adr/ru/0021-same-origin-plugin.md),
+[HTTP-CLI-08](../../spec/ru/client/HTTP-CLI-08.md)):
+
+```ts
+import { sameOrigin } from '@metapraxis/jext-http/same-origin';
+
+const api = http.extend({
+    use: [sameOrigin],
+    baseUrl: 'https://api.example.com/v2',
+    headers: { Authorization: `Bearer ${token}` },
+    sameOrigin: true,
+});
+
+await api.get('/users'); // https://api.example.com/v2/users
+await api.get('https://api.example.com/v1/users'); // тот же origin: отправлен
+await api.get(link); // link = 'https://evil.example.com/x': HttpError, статус 0, ничего не отправлено
+```
+
+| `baseUrl` | URL | Результат |
+| --- | --- | --- |
+| `https://api.example.com/v2` | `/users`, `users` | отправлен: относительный URL не уходит от базы |
+| `https://api.example.com/v2` | `https://api.example.com/v1/users` | отправлен: та же схема, хост и порт |
+| `https://api.example.com/v2` | `https://evil.example.com/x`, `http://api.example.com/x`, `https://api.example.com:8443/x`, `//evil.example.com/x`, `data:…` | `HttpError` со статусом `0`, не отправлен |
+| `/api` или нет, в браузере | абсолютный URL | сравнивается с origin страницы |
+| `/api` или нет, вне браузера | абсолютный URL | отклонён: сравнить не с чем |
+
+- В отличие от `allowAbsoluteUrls: false` у axios, абсолютный URL на свой origin разрешён.
+- `Http.prepare()` спрашивает `Kit.guard()` до хуков, поэтому проверка ничего не стоит, когда опция выключена, и
+  касается и объекта `Request`, переданного в `send()`: заголовков клиента он не получает, но получает `init` клиента
+  (`credentials: 'include'`).
+- URL, который ставит хук `beforeRequest`, это код приложения, и он не проверяется.
+- Без плагина у `sameOrigin` тип `never`, а из JavaScript опция даёт `HttpError('No plugin adds "sameOrigin": …')` до
+  отправки.
+
 ## Где это протестировано
 
 | Что | Тесты |
 | --- | --- |
 | `BaseUrl` | `tests/Unit/Request/BaseUrl/`: относительный (таблица выше), абсолютный, без базы, пустой URL |
 | `Http.extend` | `tests/Unit/Http/Http.extend.*`: базовый URL, абсолютный URL, заголовки вместе с заголовками запроса, вложенный клиент, замена базового URL, исходный клиент не меняется, timeout и `timeout(0)`, retry и `retry(0)`; `Http.send.extend` для низкоуровневого вызова |
-| `http` против локального сервера | `tests/Feature/Http/Http.extend` |
+| `SameOrigin` | `tests/Unit/Request/SameOrigin/`: тот же origin, другой хост, схема, порт, URL без схемы, `data:`; без базы и с относительной базой вне браузера; origin страницы в jsdom; `guard` бросает ошибку со статусом `0` |
+| `Kit.guard` | `tests/Unit/Root/Kit/Kit.guard.*`: проверка плагина, ошибка без него |
+| `http` против локального сервера | `tests/Feature/Http/Http.extend`, `Http.same-origin` (другой origin: до сервера ничего не доходит), `.same` (свой origin), `.request` (объект `Request`), `.missing` (без плагина); типы: `Http.extend.use.types.same-origin` |
 | по сети | `tests/Integration/Http/Http.extend.base-url` (сервер видит путь и токен) |

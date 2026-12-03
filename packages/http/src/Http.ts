@@ -204,16 +204,21 @@ export default class Http implements Sender, Kernel {
      * @param url - The resource URL or a `Request`.
      * @param request - The settings of the request.
      * @returns The request as hooks see it.
+     * @throws {HttpError} When `sameOrigin` is on and the URL leads to another origin, or the plugin is missing.
      */
     private prepare(url: string | URL | Request, request: RequestInit): Outgoing {
+        const { baseUrl, sameOrigin } = this.defaults;
         // The options of fetch of the client go under those of the request
         const init = { ...this.defaults.init, ...request };
+        const target = url instanceof Request ? url.url : BaseUrl.resolve(baseUrl, String(url));
+
+        if (sameOrigin) {
+            this.kit.guard(baseUrl, target);
+        }
 
         if (url instanceof Request) {
             return { url, init };
         }
-
-        const target = BaseUrl.resolve(this.defaults.baseUrl, String(url));
 
         if (!this.defaults.headers) {
             return { url: target, init };

@@ -4,8 +4,8 @@ import Kit from '@Http/Root/Kit';
 
 describe('Kit.share should put the sharing of the last plugin in front of the earlier ones', () => {
     it('when two plugins add a sharing', () => {
-        const first: Sharing = { share: () => Promise.resolve(new Response()) };
-        const second: Sharing = { share: () => Promise.resolve(new Response()) };
+        const first: Sharing = { share: () => Promise.resolve(new Response()), clear: () => {} };
+        const second: Sharing = { share: () => Promise.resolve(new Response()), clear: () => {} };
         const makeSecond = vi.fn((_next: Sharing | null) => second);
         const kit = new Kit([]).with([
             { name: 'one', share: () => first },

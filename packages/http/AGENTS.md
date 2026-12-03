@@ -5,7 +5,7 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 ## What is inside
 
 `index.ts` exports a ready client `http` (the core: JSON and text), `HttpError`, `ValidationError` and the `Result`, `ServerEvent`, `Format`,
-`Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `ClientOptions`, `Retry`, `RetryOptions`,
+`Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `Caching`, `ClientOptions`, `Retry`, `RetryOptions`,
 `Progress`, `ProgressListener`, `Cache`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
 `Outgoing`, `BeforeRequest`, `AfterResponse`, `FetchInit`, `Fetch`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,

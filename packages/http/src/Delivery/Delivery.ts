@@ -29,8 +29,8 @@ export default class Delivery {
     /**
      * @summary Sends the request, repeating it while the retry policy allows.
      *
-     * @param request - The URL (or a `Request`) and its settings; the signal of the settings cancels the attempts
-     * and the waits.
+     * @param request - The URL (or a `Request`) and its settings; the signal of the settings, or else the signal of the
+     * `Request`, cancels the attempts and the waits.
      * @param options - The timeout and the retries.
      * @param transport - Sends each attempt.
      * @returns The response of the last attempt.
@@ -42,10 +42,13 @@ export default class Delivery {
             return transport.send(url, init);
         }
 
-        const method = init.method ?? (url instanceof Request ? url.method : 'GET');
+        const request = url instanceof Request ? url : null;
+        const method = init.method ?? request?.method ?? 'GET';
         const policy = new RetryPolicy(options.retry, method);
+        // The signal of a Request object cancels it as well: the timer of an attempt joins it instead of replacing it
+        const settings = { ...init, signal: init.signal ?? request?.signal };
 
-        return Delivery.attempt(url, init, { transport, policy, timeout: options.timeout ?? 0, number: 1 });
+        return Delivery.attempt(url, settings, { transport, policy, timeout: options.timeout ?? 0, number: 1 });
     }
 
     /**

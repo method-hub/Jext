@@ -152,6 +152,9 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 - `.signal()` вызывающего кода по-прежнему работает: он останавливает текущую попытку и паузу перед следующей, а
   результатом будет `HttpError` с `AbortError` в `cause`.
 - Без таймаута (`0` или не задан) `init` доходит до `fetch` без изменений.
+- Объект `Request`, переданный в `send()`, сохраняет свой сигнал: когда в `init` сигнала нет, таймер объединяется с
+  сигналом `Request`, а не заменяет его, поэтому отмена `Request` останавливает попытку и ожидания
+  ([ADR 0020](../../adr/ru/0020-isolation-and-cancellation.md)).
 - **Таймаут на весь запрос**, вместе с повторами и паузами, это сигнал вызывающего кода:
   `.timeout(5000).retry(3).signal(AbortSignal.timeout(30_000))`. Когда он срабатывает, сообщение
   `The request timed out` без числа: `Http.unanswered()` называет миллисекунды, только когда запрос оборвал таймаут
@@ -190,8 +193,8 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | Что | Тесты |
 | --- | --- |
 | `RetryPolicy` | `tests/Unit/Delivery/RetryPolicy/`: каждый повторяемый статус, другие статусы, лимит, POST и PATCH, идемпотентные методы, свои методы и статусы, выключено (`0`, не задано, отрицательное), сетевые ошибки, таймаут и отмена, сетевая ошибка у POST, backoff, `Retry-After` в секундах, датой, в прошлом, невалидный, без ответа |
-| `Delivery` | `tests/Unit/Delivery/Delivery/`: один вызов без опций, повторяемые статусы, исчерпанные повторы, сетевая ошибка, исчерпанные сетевые ошибки, POST не повторяется, метод из `Request`, пауза 300 мс и `Retry-After` (фейковые таймеры), отмена во время паузы и до неё, таймаут, таймаут не повторяется, отмена вызывающим кодом до таймаута, новый сигнал на каждую попытку, тело повторённого ответа освобождается |
+| `Delivery` | `tests/Unit/Delivery/Delivery/`: один вызов без опций, повторяемые статусы, исчерпанные повторы, сетевая ошибка, исчерпанные сетевые ошибки, POST не повторяется, метод из `Request`, пауза 300 мс и `Retry-After` (фейковые таймеры), отмена во время паузы и до неё, таймаут, таймаут не повторяется, отмена вызывающим кодом до таймаута, отмена `Request` до таймаута, новый сигнал на каждую попытку, тело повторённого ответа освобождается |
 | `Http.send` | `tests/Unit/Http/Http.send.timeout`, `Http.send.retry`, `Http.send.retry.exhausted` |
 | `FluentRequest` | `tests/Unit/Request/FluentRequest/FluentRequest.timeout.*`, `FluentRequest.retry`: что доходит до `send()`, исходный объект не меняется, опции = цепочка, `body()` остаётся после них, тип `retry()` |
-| `http` против локального сервера | `tests/Feature/Http/Http.retry`, `Http.retry.post`, `Http.timeout` |
+| `http` против локального сервера | `tests/Feature/Http/Http.retry`, `Http.retry.post`, `Http.timeout`, `Http.timeout.signal.request` (сигнал `Request` при таймауте клиента) |
 | по сети | `tests/Integration/Http/Http.get.timeout`, `Http.get.retry`, `Http.get.retry.retry-after` |

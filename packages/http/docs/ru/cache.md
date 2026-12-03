@@ -14,10 +14,13 @@ await api.get('/users'); // с сервера
 await api.get('/users'); // минуту из памяти, потом ещё пять минут сразу, пока запрос обновляет ответ
 await api.get('/users').cache(false); // с сервера, сохранённый ответ остаётся; то же, что { cache: false }
 await api.post('/users').body(user); // 2xx сбрасывает /users, /users?page=2 и /users/42
+api.clearCache(); // пользователь вышел: ничего сохранённого больше не вернётся
 ```
 
-Решения: [ADR 0018](../../adr/ru/0018-cache-plugin.md). Требования:
-[HTTP-REL-07](../../spec/ru/reliability/HTTP-REL-07.md), [HTTP-REL-08](../../spec/ru/reliability/HTTP-REL-08.md).
+Решения: [ADR 0018](../../adr/ru/0018-cache-plugin.md), [ADR 0020](../../adr/ru/0020-isolation-and-cancellation.md).
+Требования: [HTTP-REL-07](../../spec/ru/reliability/HTTP-REL-07.md),
+[HTTP-REL-08](../../spec/ru/reliability/HTTP-REL-08.md), [HTTP-REL-09](../../spec/ru/reliability/HTTP-REL-09.md),
+[HTTP-REL-10](../../spec/ru/reliability/HTTP-REL-10.md), [HTTP-REL-11](../../spec/ru/reliability/HTTP-REL-11.md).
 
 ## Файлы и что делает каждый
 
@@ -39,12 +42,15 @@ classDiagram
     class Sharing {
         <<interface>>
         +share(request, options, run) Promise~Response~
+        +clear() void
     }
     class Store {
         -entries Map~string, Entry~
         -flight Inflight
         -next Sharing
+        -generation number
         +share(request, options, run) Promise~Response~
+        +clear() void
         -answer(lookup) Promise~Response~
         -ask(lookup, signal) Promise~Response~
         -save(lookup, response) Promise~Response~
@@ -58,6 +64,7 @@ classDiagram
         -next Sharing
         +share(request, options, run) Promise~Response~
         +key(url, init)$ string
+        +clear() void
         +send(key, signal, start) Promise~Response~
     }
     class Kit {
@@ -65,6 +72,7 @@ classDiagram
     }
     class Http {
         -sharing Sharing
+        +clearCache() void
         -transmit(request, options) Promise~Response~
     }
     Sharing <|.. Store
@@ -103,8 +111,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["share(): GET, string URL,<br/>no progress, cache set"] --> K["key = Inflight.key(url, init)<br/>method, URL, headers"]
-    K --> E{"stored entry?"}
+    A["share(): GET, string URL,<br/>no progress, cache set"] --> K["key = Inflight.key(url, init)<br/>method, URL, headers,<br/>credentials, mode, cache, redirect"]
+    K --> X{"signal aborted?"}
+    X -->|yes| Y["the reason of the signal<br/>no copy, no request"]
+    X -->|no| E{"stored entry?"}
     E -->|"age < ttl"| F["copy of the entry<br/>no request"]
     E -->|"age < ttl + stale"| S["copy of the entry at once<br/>+ ask() in the background"]
     E -->|"older, or none"| W["ask() and wait"]
@@ -118,8 +128,10 @@ flowchart TD
 1. `share()` пропускает GET со строковым URL без слушателя прогресса, когда задан `cache`. HEAD, OPTIONS, объект
    `Request` или запрос со слушателем идут дальше без изменений; POST, PUT, PATCH или DELETE идут дальше и, получив 2xx,
    сбрасывают сохранённые ответы (ниже).
-2. Ключ — это `Inflight.key()`: метод, URL с query и заголовки после хуков `beforeRequest`, так что два пользователя с
-   разным `Authorization` никогда не получат один ответ.
+2. Ключ — это `Inflight.key()`: метод, URL с query, заголовки после хуков `beforeRequest` и `credentials`, `mode`,
+   `cache`, `redirect` у `fetch`, так что два пользователя с разным `Authorization`, или запрос с cookie и запрос без
+   них, никогда не получат один ответ. Запрос, сигнал которого уже отменён, сразу падает с причиной сигнала, даже
+   если есть свежий ответ: как и без кэша.
 3. Свежая запись (`age < ttl`) сразу даёт копию. Устаревшая (`age < ttl + stale`) сразу даёт копию и запускает `ask()`
    без сигнала вызывающего; неудачное обновление игнорируется, и запись остаётся.
 4. Иначе вызывающий ждёт `ask()`. Обновления одного ключа идут через `this.flight`, свой `Inflight` хранилища: сервер
@@ -151,10 +163,32 @@ POST, PUT, PATCH или DELETE, получивший 2xx, вызывает `drop
 | позже, с `ETag` или `Last-Modified` | запрос с `If-None-Match`, `If-Modified-Since`; `304` даёт сохранённое тело |
 | 201, 204, 404, 500 или 200 с `Cache-Control: no-store` | не хранится |
 | тот же URL с другими заголовками или query | другая запись |
+| тот же URL с другими `credentials`, `mode`, `cache` или `redirect` | другая запись |
+| сигнал уже отменён | `HttpError` со статусом `0` и причиной сигнала в `cause`, и при попадании тоже |
+| `api.clearCache()` | ничего сохранённого больше не вернётся; запрос в полёте ответит своему вызывающему, но не сохранится |
 | `.cache(false)` на запросе или без `cache` | сервер, сохранённый ответ остаётся |
 | HEAD, объект `Request`, слушатель прогресса | сервер, никогда не хранится |
 | два клиента из `extend()` | у каждого свой `Store` |
 | `cache` без плагина (JavaScript) | `HttpError('No plugin adds "cache": …')`, ничего не отправлено |
+
+## Вход и выход: `clearCache()`
+
+Ключ содержит заголовки, поэтому токен в `Authorization` разводит ответы двух пользователей. Cookie в ключе нет:
+браузер добавляет их после плагина, и плагин их не видит. Поэтому у клиента с плагином cache есть `api.clearCache()`,
+как `queryClient.clear()` у TanStack Query или `clearStore()` у Apollo:
+
+```ts
+const api = http.extend({ use: [cache], cache: { ttl: 60_000 }, init: { credentials: 'include' } });
+
+await signOut();
+api.clearCache(); // следующий api.get('/me') спросит сервер
+```
+
+- В браузере вызывайте его, когда пользователь входит или выходит.
+- На сервере не делите один клиент с кэшем между пользователями: создавайте его на каждый входящий запрос.
+- `clearCache()` вызывает `clear()` по цепочке sharing: `Store` удаляет записи, заменяет свой `Inflight` обновлений и
+  увеличивает `generation`, поэтому обновление, отправленное до вызова, ответит своему вызывающему, но не сохранится;
+  `Inflight` плагина dedupe забывает запросы в полёте.
 
 Хуки работают вокруг кэша: `beforeRequest` до того, как взят ключ, `afterResponse` на копии, которую получает
 вызывающий, в том числе из памяти. В браузере под плагином продолжает работать HTTP-кэш браузера: плагин экономит запрос
@@ -176,9 +210,9 @@ POST, PUT, PATCH или DELETE, получивший 2xx, вызывает `drop
 
 | Что | Тесты |
 | --- | --- |
-| `Store` | `tests/Unit/Delivery/Store/`: свежий, устаревший с обновлением в фоне, истёкший, `ETag` и `Last-Modified` с 304, не хранится (404, 201, `no-store`), выключен (нет `cache`, `false`, HEAD, `Request`, слушатель), изменение сбрасывает связанные пути, неудачное изменение их сохраняет, `limit`, одно обновление на два промаха, неудачное обновление сохраняет запись, `next` получает запрос без `cache`, `Store.path()` |
+| `Store` | `tests/Unit/Delivery/Store/`: свежий, устаревший с обновлением в фоне, истёкший, `ETag` и `Last-Modified` с 304, не хранится (404, 201, `no-store`), выключен (нет `cache`, `false`, HEAD, `Request`, слушатель), изменение сбрасывает связанные пути, неудачное изменение их сохраняет, `limit`, одно обновление на два промаха, неудачное обновление сохраняет запись, `next` получает запрос без `cache`, `Store.path()`, отменённый сигнал при попадании, `clear()`, обновление в полёте не сохраняется после `clear()`, `clear()` следующего sharing |
 | объект запроса | `FluentRequest.cache`, `.off`, `.immutable`; типы: `Http.extend.use.types.cache` |
 | `Kit` | `tests/Unit/Root/Kit/Kit.share.chain`: последний плагин впереди, с предыдущим как `next` |
 | `Inflight` | `tests/Unit/Delivery/Inflight/Inflight.share.*`: объединяет только при включённом `dedupe` |
-| `http` против локального сервера | `tests/Feature/Http/Http.cache` (один запрос на два), `.chain` (`.cache()`), `.etag` (304), `.stale`, `.change` (POST), `.off` (`cache: false`), `.dedupe` (оба плагина в любом порядке), `.dedupe.missing`, `Http.core.cache` (без плагина) |
+| `http` против локального сервера | `tests/Feature/Http/Http.cache` (один запрос на два), `.chain` (`.cache()`), `.etag` (304), `.stale`, `.change` (POST), `.off` (`cache: false`), `.dedupe` (оба плагина в любом порядке), `.dedupe.missing`, `.credentials` (с cookie и без), `.aborted` (попадание с отменённым сигналом), `.clear` (`clearCache()`), `Http.core.cache` (без плагина); типы: `Http.extend.use.types.clear-cache` |
 | урок | `tests/Feature/Examples/Examples.cache.ttl`: `[1, 1]` у всех шести инструментов |

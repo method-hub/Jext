@@ -34,9 +34,18 @@ Events with `for await` and reconnects after a drop. Hooks of a client run aroun
 lets identical requests in flight share one response; the `cache` option keeps GET responses in memory. `send()` never throws: it returns `{ data, error }`
 ([ADR 0004](../../adr/en/0004-result-instead-of-exceptions.md)).
 
-The core reads JSON and text; the other decoders, `http.sse()`, progress, dedupe and cache are plugins installed with
-`http.extend({ use: [...] })`, so an app bundles only what it imports
+The core reads JSON and text; the other decoders, `http.sse()`, progress, dedupe, cache, schema and same-origin are
+plugins installed with `http.extend({ use: [...] })`, so an app bundles only what it imports
 ([ADR 0012](../../adr/en/0012-plugins.md), [Plugins](plugins.md)).
+
+## Architecture: a microkernel
+
+The package is a microkernel with a fixed set of extension points. The core knows no plugin by name: `Kit` keeps the
+installed ones and gives the core the part it asks for, or fails with `No plugin adds "<feature>"`. Each plugin is one
+`Extension` object that fills only the parts it needs (`parsers`, `transport`, `share`, `open`, `feed`, `check`,
+`guard`), and its type adds its methods and options to the client. The set of parts belongs to the package:
+an application adds its own format with `decoder()`, the other parts are internal. The table of parts:
+[Plugins › A microkernel](plugins.md#a-microkernel-with-a-fixed-set-of-extension-points).
 
 ## Pattern: Chain of Responsibility
 

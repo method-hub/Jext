@@ -22,6 +22,26 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 `http` itself stays the core: `extend()` never changes a client, it returns a new one
 ([Shared settings](client.md)).
 
+## A microkernel with a fixed set of extension points
+
+The package is built as a microkernel: a small core and plugins. The core asks `Kit` for a part, and `Kit` gives the
+part of the first installed plugin that has it, or `Kit.missing(feature)`. Every plugin is one `Extension`
+(`src/Contract/Extension.ts`) that fills only the parts it needs:
+
+| Part | What it does | Who fills it | How the core reaches it |
+| --- | --- | --- | --- |
+| `parsers` | decoders for the chain and for `.as()` | xml, csv, html, form, binary, ndjson, sse, `decoder()` | `Kit` builds `Root` and `Picker` |
+| `transport` | sends a request with progress listeners | progress | `Kit.transport()` |
+| `share` | stands between the client and the network | dedupe, cache | `Kit.share()`, a chain |
+| `open`, `feed` | open a stream of events or of NDJSON lines | sse, ndjson | `Kit.open()`, `Kit.feed()` |
+| `check` | validates the decoded data | schema | `Kit.check()` |
+| `guard` | refuses a URL before it is sent | same-origin | `Kit.guard()` |
+
+An option (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `.schema()`) only turns on a part a plugin brought;
+its type is `never` without the plugin. The set of parts is fixed by the package: an application writes a plugin of its
+own only for a format, with `decoder()` ([below](#a-format-of-the-application-decoder)); `Extension` is internal, so a
+new part is a change of the package and an ADR, not a plugin of an application.
+
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`

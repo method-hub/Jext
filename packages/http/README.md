@@ -4,7 +4,9 @@
 
 HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.9 KB min + gzip,
 smaller than ofetch, ky and axios) reads JSON and text and has retries, timeouts and hooks; XML, HTML, forms, CSV,
-NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them.
+NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
+as a microkernel: a small core and plugins that fit a fixed set of extension points
+([Plugins](docs/en/plugins.md#a-microkernel-with-a-fixed-set-of-extension-points)).
 
 ```ts
 import { http } from '@metapraxis/jext-http';

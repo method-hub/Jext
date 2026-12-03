@@ -10,6 +10,8 @@ import type { Data } from '@Http/Contract/Data';
  * @template T - The type of the parsed document.
  */
 export default class XmlParser<T> implements Decoder<T> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `application/xml`, `text/xml`, `application/soap+xml` and any `+xml` type (SVG, XHTML).
      *

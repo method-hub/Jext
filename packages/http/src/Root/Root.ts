@@ -25,7 +25,8 @@ export default class Root<T> extends Hub<T> implements Chain<T> {
         const data = { response, contentType, disposition };
 
         for (const parser of this.parsers.values()) {
-            if (!contentType && parser === lastUntyped && parser.readUntyped) {
+            // A body with neither header goes to the last decoder that may take it, which reads it once
+            if (!contentType && !disposition && parser === lastUntyped && parser.readUntyped) {
                 return parser.readUntyped(response) as Promise<T>;
             }
 

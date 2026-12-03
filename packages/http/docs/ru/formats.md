@@ -254,8 +254,8 @@ for await (const { event, data, id } of events) {
 [Плагины › Формат приложения](plugins.md#формат-приложения-decoder). Шаги ниже добавляют парсер в сам пакет.
 
 1. Создать `src/Parsers/<Name>Parser.ts`, реализующий `Decoder<T>`, по образцу существующего. `parse()` оставить
-   синхронным, если ему не нужно читать тело. Декодер, который никогда не берёт ответ без Content-Type, может задать
-   `requiresContentType = true`: `Kit` пропускает его, когда ищет последний декодер для тела без типа, и JSON перед ним
+   синхронным, если ему не нужно читать тело. Декодер, который никогда не берёт ответ без Content-Type и Content-Disposition, задаёт
+   `requiresContentType = true` (так делают все декодеры плагинов): `Kit` пропускает его, когда ищет последний декодер для тела без типа, и JSON перед ним
    читает такое тело один раз через `readUntyped()`, а не пробует копию.
 2. Положить его в плагин: `plugins/<name>.ts` с `parsers: [{ decoder, rank, formats }]`, экспорт `Plugin<'<format>'>`
    с JSDoc и `@example`, строка в `plugins/all.ts`, `umd.ts`, `vite.config.ts` и в `exports` файла `package.json`.

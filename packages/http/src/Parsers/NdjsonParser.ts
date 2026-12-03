@@ -19,6 +19,8 @@ const NDJSON_TYPES = [
  * @template T - The type of one parsed line.
  */
 export default class NdjsonParser<T> implements Decoder<T[]> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `application/x-ndjson`, `application/ndjson`, `application/jsonlines`,
      * `application/x-jsonlines` and `application/jsonl`.

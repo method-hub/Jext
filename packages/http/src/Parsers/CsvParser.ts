@@ -11,6 +11,8 @@ const TSV_TYPE = 'text/tab-separated-values';
  * `text/tab-separated-values` uses a tab as the delimiter.
  */
 export default class CsvParser implements Decoder<string[][]> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `text/csv`, `application/csv` and `text/tab-separated-values`.
      *

@@ -24,6 +24,8 @@ interface Draft {
  * per blank-line-terminated block, following the WHATWG event stream format. Iterate it with `for await`.
  */
 export default class SseParser implements Decoder<AsyncIterable<ServerEvent>> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `text/event-stream`.
      *

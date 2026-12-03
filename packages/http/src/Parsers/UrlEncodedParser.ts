@@ -5,6 +5,8 @@ import type { Data } from '@Http/Contract/Data';
  * @summary Decoder for `application/x-www-form-urlencoded` content.
  */
 export default class UrlEncodedParser implements Decoder<URLSearchParams> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `application/x-www-form-urlencoded`.
      *

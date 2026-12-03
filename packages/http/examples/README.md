@@ -29,7 +29,7 @@ for comparison: the Size tests log ofetch, ky and axios; the rest were measured 
 | ofetch 1.5.1 | 3.95 (4042 bytes) |
 | @better-fetch/fetch 1.3.3 | 4.43 |
 | ky 2.2.0 | 10.69 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **11.08** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **11.1** |
 | axios 1.22.0 | 22.04 |
 
 What each plugin adds to the core:
@@ -38,8 +38,8 @@ What each plugin adds to the core:
 | --- | --- |
 | `sse` | 1.55 |
 | `progress` | 1.04 |
-| `dedupe` | 0.66 |
-| `cache` | 1.39 |
+| `dedupe` | 0.67 |
+| `cache` | 1.4 |
 | `schema` | 0.3 |
 | `same-origin` | 0.18 |
 | `retry` | 0.68 |
@@ -48,7 +48,7 @@ What each plugin adds to the core:
 | `queue` | 0.98 |
 | `paginate` | 0.23 |
 | `mock()`, answers for tests | 0.47 |
-| `csv` | 0.27 |
+| `csv` | 0.28 |
 | `binary` | 0.15 |
 | `xml` | 0.14 plus `fast-xml-parser` |
 | `ndjson` | 0.85 |

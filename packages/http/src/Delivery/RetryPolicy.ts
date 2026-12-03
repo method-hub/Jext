@@ -69,7 +69,6 @@ export default class RetryPolicy {
      */
     public wait(attempt: number, response: Response | null): number {
         const after = RetryPolicy.after(response?.headers.get('retry-after') ?? null);
-
         const backoff = 2 ** (attempt - 1);
 
         return after ?? this.delay * backoff;

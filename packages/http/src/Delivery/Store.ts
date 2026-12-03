@@ -108,6 +108,22 @@ export default class Store implements Sharing {
     }
 
     /**
+     * @summary The URL, made absolute against the page in a browser, without its query, fragment and trailing slash.
+     *
+     * @param url - The URL.
+     * @returns The path.
+     * @see tests/Unit/Delivery/Store
+     */
+    public static path(url: string): string {
+        // In a browser a relative URL and the absolute URL of a Request object name the same resource
+        const page = (globalThis as { location?: Location }).location?.href;
+        const absolute = page ? new URL(url, page).href : url;
+        const [path] = absolute.split(/[?#]/u, 1);
+
+        return path.replace(/\/+$/u, '');
+    }
+
+    /**
      * @summary Answers from memory while the stored response is fresh or stale, otherwise waits for the server.
      *
      * @description A request whose signal has already aborted fails as it does without the cache, even when a
@@ -264,22 +280,6 @@ export default class Store implements Sharing {
         }
 
         return headers;
-    }
-
-    /**
-     * @summary The URL, made absolute against the page in a browser, without its query, fragment and trailing slash.
-     *
-     * @param url - The URL.
-     * @returns The path.
-     * @see tests/Unit/Delivery/Store
-     */
-    public static path(url: string): string {
-        // In a browser a relative URL and the absolute URL of a Request object name the same resource
-        const page = (globalThis as { location?: Location }).location?.href;
-        const absolute = page ? new URL(url, page).href : url;
-        const [path] = absolute.split(/[?#]/u, 1);
-
-        return path.replace(/\/+$/u, '');
     }
 
     /**

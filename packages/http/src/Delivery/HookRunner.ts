@@ -9,6 +9,7 @@ import HttpError from '@Http/Error/HttpError';
  * response it got), and the error of the hook as `cause`.
  */
 export default class HookRunner {
+    private static readonly built = new WeakMap<readonly Hooks[], HookRunner>();
     private readonly before: ReadonlyArray<BeforeRequest>;
     private readonly after: ReadonlyArray<AfterResponse>;
 
@@ -32,14 +33,36 @@ export default class HookRunner {
         request: Outgoing,
         send: (request: Outgoing) => Promise<Response>
     ): Promise<Response> {
-        const runner = new HookRunner({
-            beforeRequest: hooks.flatMap((layer) => layer.beforeRequest ?? []),
-            afterResponse: hooks.flatMap((layer) => layer.afterResponse ?? []),
-        });
+        const runner = HookRunner.of(hooks);
         const outgoing = await runner.request(request);
         const response = await send(outgoing);
 
         return runner.response(response, outgoing);
+    }
+
+    /**
+     * @summary The runner of a client: its hooks are joined once, at its first request, not for every request.
+     *
+     * @description A client keeps its list of layers from `extend()` on, so the list is the key; a hook added to a
+     * layer after the first request does not run.
+     * @param hooks - The hooks of each `extend()`, the oldest first.
+     * @returns The runner.
+     */
+    private static of(hooks: readonly Hooks[]): HookRunner {
+        const built = HookRunner.built.get(hooks);
+
+        if (built) {
+            return built;
+        }
+
+        const runner = new HookRunner({
+            beforeRequest: hooks.flatMap((layer) => layer.beforeRequest ?? []),
+            afterResponse: hooks.flatMap((layer) => layer.afterResponse ?? []),
+        });
+
+        HookRunner.built.set(hooks, runner);
+
+        return runner;
     }
 
     /**
@@ -55,7 +78,10 @@ export default class HookRunner {
 
         try {
             for (const hook of this.before) {
-                current = (await hook(current)) ?? current;
+                const next = hook(current);
+
+                // A hook that returns at once is not awaited: every await is one more turn of the event loop
+                current = (HookRunner.pending(next) ? await next : next) ?? current;
             }
         } catch (cause: unknown) {
             throw new HttpError('A beforeRequest hook failed', { status: 0, response: null, data: null, cause });
@@ -78,7 +104,9 @@ export default class HookRunner {
 
         try {
             for (const hook of this.after) {
-                current = HookRunner.replace(current, await hook(current, request));
+                const next = hook(current, request);
+
+                current = HookRunner.replace(current, HookRunner.pending(next) ? await next : next);
             }
         } catch (cause: unknown) {
             const failure = { status: current.status, response: current, data: null, cause };
@@ -103,5 +131,15 @@ export default class HookRunner {
         }
 
         return next ?? current;
+    }
+
+    /**
+     * @summary Whether a hook returned a promise or another thenable, which has to be awaited.
+     *
+     * @param value - What the hook returned.
+     * @returns `true` for a thenable; not `instanceof Promise`, which misses a promise of another realm.
+     */
+    private static pending<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
+        return typeof (value as PromiseLike<T> | null)?.then === 'function';
     }
 }

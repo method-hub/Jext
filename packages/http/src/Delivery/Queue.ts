@@ -17,6 +17,8 @@ export default class Queue implements Sharing {
     private readonly waiting: Array<() => void> = [];
     private readonly starts: number[] = [];
     private active = 0;
+    // One timer for the whole queue: the requests held back by the rate wait for the same moment
+    private timer: ReturnType<typeof setTimeout> | null = null;
 
     /**
      * @summary Creates the queue of one client.
@@ -133,7 +135,10 @@ export default class Queue implements Sharing {
             const delay = rate && this.starts.length >= rate.count ? this.starts[0] + rate.per - now : 0;
 
             if (delay > 0) {
-                setTimeout(() => this.pump({ limit, rate }), delay);
+                this.timer ??= setTimeout(() => {
+                    this.timer = null;
+                    this.pump({ limit, rate });
+                }, delay);
 
                 return;
             }

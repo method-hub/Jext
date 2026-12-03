@@ -2,6 +2,7 @@ import type { Outgoing } from '@Http/Contract/Hooks';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { Transport } from '@Http/Contract/Transport';
 import RetryPolicy from '@Http/Delivery/RetryPolicy';
+import Abort from '@Http/Delivery/Abort';
 
 /**
  * @summary What every attempt of one request shares.
@@ -92,7 +93,7 @@ export default class Retrying {
         return new Promise<void>((resolve, reject) => {
             const abort = (): void => {
                 clearTimeout(timer);
-                reject(Retrying.reason(signal));
+                reject(Abort.reason(signal));
             };
             const timer = setTimeout(() => {
                 signal?.removeEventListener('abort', abort);
@@ -106,20 +107,5 @@ export default class Retrying {
                 signal?.addEventListener('abort', abort);
             }
         });
-    }
-
-    /**
-     * @summary The error an aborted wait rejects with: the reason of the signal, or an `AbortError`.
-     *
-     * @param signal - The aborted signal.
-     * @returns The error.
-     */
-    private static reason(signal: AbortSignal | null): Error {
-        const reason: unknown = signal?.reason;
-
-        // Not instanceof Error: a reason made by AbortSignal.timeout() may come from another realm
-        return typeof reason === 'object' && reason !== null
-            ? (reason as Error)
-            : new DOMException('The operation was aborted', 'AbortError');
     }
 }

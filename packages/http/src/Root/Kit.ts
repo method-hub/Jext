@@ -1,15 +1,8 @@
 import type { Extension, Placed } from '@Http/Contract/Extension';
-import type { Kernel } from '@Http/Contract/Kernel';
 import type { ProgressOptions } from '@Http/Contract/Progress';
 import type { Sharing } from '@Http/Contract/Sharing';
-import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
-import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Transport } from '@Http/Contract/Transport';
 import type { Fetch } from '@Http/Contract/Fetch';
-import type { StandardSchema } from '@Http/Contract/StandardSchema';
-import type { Result } from '@Http/Contract/Result';
-import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
-import type { Retry } from '@Http/Contract/RetryOptions';
 import HttpError from '@Http/Error/HttpError';
 import EmptyParser from '@Http/Parsers/EmptyParser';
 import Picker from '@Http/Root/Picker';
@@ -142,97 +135,11 @@ export default class Kit {
     }
 
     /**
-     * @summary Opens a stream of server events through the client.
-     *
-     * @param kernel - The client.
-     * @param url - The URL of the stream.
-     * @param options - The settings of the stream.
-     * @returns The stream.
-     * @throws {HttpError} When the sse plugin is not installed.
-     * @see tests/Unit/Root/Kit
-     */
-    public open(kernel: Kernel, url: string, options: StreamOptions): StreamRequest {
-        return this.part('open', 'sse')(kernel, url, options);
-    }
-
-    /**
-     * @summary Validates the decoded data of a 2xx response with the schema plugin.
-     *
-     * @param data - The decoded data.
-     * @param schema - The schema given to `.schema()`.
-     * @param response - The response, for the result and the error.
-     * @returns The validated data, a `ValidationError` with the issues, or an `HttpError` when the schema throws.
-     * @throws {HttpError} When the schema plugin is not installed.
-     * @see tests/Unit/Root/Kit
-     */
-    public check(data: unknown, schema: StandardSchema, response: Response): Promise<Result<unknown, unknown>> {
-        return this.part('check', 'schema')(data, schema, response);
-    }
-
-    /**
-     * @summary Sends a request and repeats its failed attempts, with the retry plugin.
-     *
-     * @param request - The URL (or a `Request`) and its settings.
-     * @param retry - How failed attempts are repeated.
-     * @param transport - Sends each attempt, with its timeout.
-     * @returns The response of the last attempt.
-     * @throws {HttpError} When the retry plugin is not installed.
-     * @see tests/Unit/Root/Kit
-     */
-    public retry(request: Outgoing, retry: Retry, transport: Transport): Promise<Response> {
-        return this.part('retry', 'retry')(request, retry, transport);
-    }
-
-    /**
-     * @summary Runs the hooks of a client around one request, with the hooks plugin.
-     *
-     * @param hooks - The hooks of each `extend()`, the oldest first.
-     * @param request - The request before the hooks.
-     * @param send - Sends the request the `beforeRequest` hooks return.
-     * @returns The response after the `afterResponse` hooks.
-     * @throws {HttpError} When the hooks plugin is not installed.
-     * @see tests/Unit/Root/Kit
-     */
-    public hook(
-        hooks: readonly Hooks[],
-        request: Outgoing,
-        send: (request: Outgoing) => Promise<Response>
-    ): Promise<Response> {
-        return this.part('hook', 'hooks')(hooks, request, send);
-    }
-
-    /**
-     * @summary Lets a URL go only to the origin of `baseUrl`, with the same-origin plugin.
-     *
-     * @param base - The `baseUrl` of the client, `undefined` when it has none.
-     * @param url - The URL to send, after `baseUrl` is applied.
-     * @throws {HttpError} When the URL leads to another origin, or the same-origin plugin is not installed.
-     * @see tests/Unit/Root/Kit
-     */
-    public guard(base: string | undefined, url: string): void {
-        this.part('guard', 'sameOrigin')(base, url);
-    }
-
-    /**
-     * @summary Opens a stream of NDJSON values through the client.
-     *
-     * @param kernel - The client.
-     * @param url - The URL of the stream.
-     * @param options - The settings of the stream.
-     * @returns The stream.
-     * @throws {HttpError} When the ndjson plugin is not installed.
-     * @see tests/Unit/Root/Kit
-     */
-    public feed(kernel: Kernel, url: string, options: NdjsonOptions): NdjsonRequest {
-        return this.part('feed', 'ndjson')(kernel, url, options);
-    }
-
-    /**
      * @summary The part of the first installed plugin that adds it: the transport, the stream of server events, the
      * stream of NDJSON, the check of the data, the guard of the URL, the retries, the hooks, the token or the pages.
      *
-     * @description `Http` calls the parts of the auth and paginate plugins through it directly: a method of their own
-     * here would only pass the arguments on and cost bytes in the core.
+     * @description `Http` calls every part through it directly: a method per part here would only pass the arguments
+     * on and cost bytes in the core.
      * @param key - The part.
      * @param feature - The feature the part gives, for the error.
      * @returns The part.

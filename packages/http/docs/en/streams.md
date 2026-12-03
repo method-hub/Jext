@@ -50,8 +50,8 @@ adds the reconnects, the JSON and a shorter loop.
 | `src/Contract/Streamer.ts` | interface | `stream(url, init, settings)`: whatever opens the stream; `StreamSettings { reconnect?, json? }` | `EventStream` calls it, `Subscription` implements it |
 | `src/Contract/ServerEvent.ts` | interface | `ServerEvent<T = string> { event, data: T, id, retry }` | `SseParser`, `Http`, the caller |
 | `src/Request/EventStream.ts` | class | The stream object: lazy and immutable; `[Symbol.asyncIterator]()` builds the URL and `RequestInit` with `StreamInit` and asks the `Streamer` | `Http.sse()` |
-| `plugins/sse.ts` | plugin | Adds `SseParser` (rank 100) and `open()`: `new EventStream(new Subscription(kernel), url, options)` | `Kit.open()` |
-| `src/Http.ts` | class | `sse()` asks `Kit.open()` for the stream; `exchange()` sends one connection through `baseUrl`, the client headers and the hooks; `failure()` builds the `HttpError` of an error status | the caller, `Subscription` |
+| `plugins/sse.ts` | plugin | Adds `SseParser` (rank 100) and `open()`: `new EventStream(new Subscription(kernel), url, options)` | `Kit.part('open')` |
+| `src/Http.ts` | class | `sse()` asks `Kit.part('open')` for the stream; `exchange()` sends one connection through `baseUrl`, the client headers and the hooks; `failure()` builds the `HttpError` of an error status | the caller, `Subscription` |
 | `src/Contract/Kernel.ts` | interface | `exchange()` and `failure()`: what a plugin may ask of the client | `Subscription` |
 | `src/Delivery/Subscription.ts` | class | `stream()` opens connections, checks the answer, parses `data`, reconnects | `EventStream` |
 | `src/Delivery/Reconnection.ts` | class | The reconnect state of one loop: the last id, the wait, the count of reconnects in a row | `Subscription.stream()` |
@@ -308,7 +308,7 @@ for await (const row of api.ndjson<Row>('/api/export').body({ from: '2026-01-01'
 | `src/Request/NdjsonStream.ts` | class | The stream object: lazy and immutable; `[Symbol.asyncIterator]()` builds the URL and `RequestInit` and asks `Feed` | `Http.ndjson()` |
 | `src/Delivery/Feed.ts` | class | `read()` sends the request through `Kernel.exchange()`, turns an error status into the client's `HttpError`, yields the values, closes the connection in `finally` | `NdjsonStream` |
 | `src/Parsers/NdjsonParser.ts` | class | `values()` splits the body into lines as the chunks arrive and parses each one; `wrap()` still reads the whole body into an array | `Feed`, the chain |
-| `plugins/ndjson.ts` | plugin | Adds `NdjsonParser` (rank 80) and `feed()`: `new NdjsonStream(new Feed(kernel), url, options)` | `Kit.feed()` |
+| `plugins/ndjson.ts` | plugin | Adds `NdjsonParser` (rank 80) and `feed()`: `new NdjsonStream(new Feed(kernel), url, options)` | `Kit.part('feed')` |
 
 ```mermaid
 classDiagram
@@ -363,7 +363,7 @@ and the server writes `{"id":1}\n{"id"` and then `:2}\n`:
 
 | Step | What happens |
 | --- | --- |
-| 1 | `Http.ndjson()` asks `Kit.feed()`, which calls the `feed()` of the plugin: a new `NdjsonStream`, nothing is sent |
+| 1 | `Http.ndjson()` asks `Kit.part('feed')`, which calls the `feed()` of the plugin: a new `NdjsonStream`, nothing is sent |
 | 2 | `for await` starts: `StreamInit.init()` builds `POST`, `Content-Type: application/json`, `Accept: application/x-ndjson`, body `{"from":1}` |
 | 3 | `Feed.read()` joins the signal of the caller with its own and sends the request through `Kernel.exchange()`: `baseUrl`, the client headers and the hooks apply |
 | 4 | 200: `NdjsonParser.values()` decodes the first chunk; `{"id":1}` is a whole line and goes to the loop, `{"id"` waits |
@@ -387,5 +387,5 @@ signal close the connection without an error, as for `http.sse()`.
 | over the wire | `tests/Integration/Http/Http.sse` (small chunks), `Http.sse.post` (body and token), `Http.sse.reconnect` (the server drops, `Last-Event-ID`), `Http.sse.break` (the server sees the close) |
 | NDJSON: reading lines | `tests/Unit/Parsers/NdjsonParser/NdjsonParser.values.*`: a line split across chunks, CRLF and a two-byte character, the last line without a break and blank lines, no body, a line that is not JSON |
 | NDJSON: the stream object | `tests/Unit/Request/NdjsonStream/`: GET with `Accept: application/x-ndjson` and the query, immutable, GET with a body |
-| NDJSON: reading through the client | `tests/Unit/Delivery/Feed/`: the error of the status, no response, aborted by the caller; `tests/Unit/Root/Kit/Kit.feed.missing`; `tests/Unit/Http/Http.ndjson.types` (only with the plugin, no `reconnect` and `json`) |
+| NDJSON: reading through the client | `tests/Unit/Delivery/Feed/`: the error of the status, no response, aborted by the caller; `tests/Unit/Root/Kit/Kit.part.missing`; `tests/Unit/Http/Http.ndjson.types` (only with the plugin, no `reconnect` and `json`) |
 | NDJSON against a local server | `tests/Feature/Http/Http.ndjson.stream.*`: lines while the response arrives, POST with query and headers, error status, a broken line, a dropped connection, `break` closes the connection, abort; `Http.core.ndjson` (without the plugin); the lesson [83.ndjson.stream](../../examples/83.ndjson.stream/en.md) |

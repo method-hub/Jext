@@ -36,8 +36,8 @@ plugin ([Plugins](plugins.md)). Without them `hooks` and `.dedupe()` are not in 
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
 | `src/Contract/Hooks.ts` | interfaces, types | `Outgoing { url, init }`, `BeforeRequest`, `AfterResponse`, `Hooks { beforeRequest?, afterResponse? }` | `ClientOptions`, `HookRunner` |
-| `plugins/hooks.ts` | plugin | `hook(hooks, request, send)` calls `HookRunner.run()` | `Kit.hook()` |
-| `src/Delivery/HookRunner.ts` | class, plugin | `run(hooks, request, send)` joins the hooks of every `extend()` (the oldest first), runs the `beforeRequest` hooks, `send` and the `afterResponse` hooks; a failed hook becomes an `HttpError` | the hooks plugin |
+| `plugins/hooks.ts` | plugin | `hook(hooks, request, send)` calls `HookRunner.run()` | `Kit.part('hook')` |
+| `src/Delivery/HookRunner.ts` | class, plugin | `run(hooks, request, send)` runs the `beforeRequest` hooks of every `extend()` (the oldest first), `send` and the `afterResponse` hooks, joining the layers once per client, at its first request; a hook that returns at once is not awaited; a failed hook becomes an `HttpError` | the hooks plugin |
 | `plugins/dedupe.ts` | plugin | `share()` gives each client its own `Inflight` | `Kit.share()` |
 | `src/Contract/Sharing.ts` | interface | `share(request, options, run)`: runs the request alone or joins an identical one | `Http` |
 | `src/Delivery/Inflight.ts` | class | `share()` decides whether a request may be shared and adds `timeout` and `retry` to the key; the requests in flight by key; joins a caller, gives each a `clone()`, aborts when every caller left | `Http`, through `Sharing` |
@@ -58,15 +58,17 @@ classDiagram
         +extend(options) Http
         +send(url, init, options) Promise~Result~
         -deliver(url, init, options) Promise~Response~
-        -hook(outgoing, send) Promise~Response~
+        -hooked(outgoing, send) Promise~Response~
         -prepare(url, init) Outgoing
         -transmit(request, options) Promise~Response~
     }
 
     class HookRunner {
+        -WeakMap built$
         -BeforeRequest[] before
         -AfterResponse[] after
         +run(hooks, request, send)$ Promise~Response~
+        -of(hooks)$ HookRunner
         +request(request) Promise~Outgoing~
         +response(response, request) Promise~Response~
     }
@@ -112,7 +114,7 @@ classDiagram
 flowchart LR
     A["send(url, init, options)"] --> P["prepare()<br/>baseUrl, client headers"]
     P --> H{"the client has hooks?"}
-    H -->|"yes: Kit.hook()"| B["HookRunner.run()<br/>beforeRequest hooks"]
+    H -->|"yes: Kit.part('hook')"| B["HookRunner.run()<br/>beforeRequest hooks"]
     H -->|"no: Http.hook()<br/>skips both hook steps"| S
     B --> S{"a sharing installed?<br/>Inflight.share() with dedupe on:<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
@@ -124,11 +126,14 @@ flowchart LR
     C --> Res["{ data, error }"]
 ```
 
-A client without hooks skips them altogether: `Http.hook()` sees an empty list and hands the request to `transmit()`
+A client without hooks skips them altogether: `Http.hooked()` sees an empty list and hands the request to `transmit()`
 at once, so a plain client neither needs the plugin nor pays the awaits of the hook steps (the Performance tests,
-[HTTP-NFR-03](../../spec/en/quality/HTTP-NFR-03.md)). With hooks, `Kit.hook()` gives the request to the plugin, and
-`HookRunner.run()` runs both steps around `transmit()`. `Http.exchange()` (a connection of `http.sse()` or
-`http.ndjson()`) goes through the same `Http.hook()`.
+[HTTP-NFR-03](../../spec/en/quality/HTTP-NFR-03.md)). With hooks, `Kit.part('hook')` gives the request to the plugin, and
+`HookRunner.run()` runs both steps around `transmit()`. It joins the hooks of every `extend()` once per client, at its
+first request (`HookRunner.of()`, a `WeakMap` keyed by the list of layers, which a client never changes; a hook added
+to a layer later does not run), and awaits only a hook that returns a promise (of any realm): each `await` is one more turn
+of the event loop. `Http.exchange()` (a connection of `http.sse()` or
+`http.ndjson()`) goes through the same `Http.hooked()`.
 
 ## Hooks
 
@@ -142,7 +147,8 @@ at once, so a plain client neither needs the plugin nor pays the awaits of the h
 | throws | `send()` returns `HttpError('A beforeRequest hook failed')`, status `0`, `cause` = the error; nothing is sent | `send()` returns `HttpError('An afterResponse hook failed')` with the status and the response |
 
 Hooks are set only on a client: `extend({ hooks })`. `extend()` appends, so a client made from `api` runs the hooks
-of `api` and then its own. A `Request` object given to `send()` reaches the hooks as `url`, with the `init` given
+of `api` and then its own. A client reads its hooks once, at its first request: add a hook with `extend()`, not by
+pushing it into an array given before. A `Request` object given to `send()` reaches the hooks as `url`, with the `init` given
 next to it.
 
 Refreshing an expired token is an `afterResponse` hook that sends the request again:
@@ -246,7 +252,7 @@ Two components ask for `/me` with `extend({ dedupe: true, hooks: { beforeRequest
 
 | What | Tests |
 | --- | --- |
-| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: no hooks, order, nothing returned, async, throws, rejects and stops the next hooks, a new response, the arguments, an `afterResponse` that throws, `run`: the hooks of the older client first, the request the hooks return is sent; `Kit.hook.plugin`, `Kit.hook.missing`, `Feature/Http/Http.hooks.missing` |
+| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: no hooks, order, nothing returned, async, throws, rejects and stops the next hooks, a new response, the arguments, an `afterResponse` that throws, `run`: the hooks of the older client first, the request the hooks return is sent, layers with sync, async and silent hooks, the hooks joined once; a promise of another realm; `Kit.part.plugin`, `Kit.part.missing`, `Feature/Http/Http.hooks.missing` |
 | `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` shares a GET with `dedupe` on and runs a GET without it, a POST, a `Request` and a request with a listener alone; the key ignores order and case, differs by method, header, URL, `credentials`, `mode`, `cache` and `redirect`; shared, other keys, one after another, a failed request, one caller aborts, every caller aborts, a new request after that, aborted before, one of two aborts after the headers, the only caller aborts after the headers, the signals released after the body, `clear()` and the next sharing |
 | the facade | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: shared, off, different headers, POST, progress, one caller aborted, the client setting and `.dedupe(false)`, hooks change the request and the response, failed hooks, hooks once with retries, the order of parent and child, the parent unchanged |
 | the request object | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |

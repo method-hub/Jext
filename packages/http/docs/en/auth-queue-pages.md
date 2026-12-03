@@ -225,7 +225,8 @@ also passes `Queue.hold()` of the group, which keeps the starts within the windo
 `FluentRequest.dispatch(signal)`, which adds the signal of the group to the one the request already has, so either
 cancels it; any other object of the group gets `.signal()`. Once the group has its result, `finish()` aborts that
 signal: the requests still in flight end with status `0`, and the workers take no more requests. A request that throws
-instead of returning a result counts as an `HttpError` with status `0` ("The grouped request failed").
+instead of returning a result, or one cancelled while it waited for the rate, ends as `send()` ends a request
+cancelled on its way: an `HttpError` with status `0`, "The request got no response" or "The request timed out".
 
 ## paginate
 

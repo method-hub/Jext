@@ -30,7 +30,7 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // keeps baseUrl, 
 | `src/Http.ts` | class | `extend(options)` merges the options into the settings of this client and returns `new Http(kit, settings)`, with `kit.with(use)` when plugins are given. `send()` applies the settings. | the caller |
 | `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch? }`; `extend()` also takes `use`, the plugins to install ([Plugins](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | class, static | `resolve(base, url)`: joins the base and a relative URL with one slash, leaves an absolute URL as it is. | `Http.send()` |
-| `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | class, static; plugin | `guard(base, url)` throws an `HttpError` for an absolute URL to another origin; the plugin gives it to `Kit` as its `guard` part | `Kit.guard()` from `Http.prepare()` when `sameOrigin` is on |
+| `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | class, static; plugin | `guard(base, url)` throws an `HttpError` for an absolute URL to another origin; the plugin gives it to `Kit` as its `guard` part | `Kit.part('guard')` from `Http.prepare()` when `sameOrigin` is on |
 
 ## Classes
 
@@ -176,7 +176,7 @@ await api.get(link); // link = 'https://evil.example.com/x': HttpError, status 0
 | `/api` or none, outside a browser | an absolute URL | refused: there is no origin to compare it with |
 
 - Unlike `allowAbsoluteUrls: false` of axios, an absolute URL on the own origin stays allowed.
-- `Http.prepare()` asks `Kit.guard()` before the hooks run, so the check costs nothing when the option is off, and it
+- `Http.prepare()` asks `Kit.part('guard')` before the hooks run, so the check costs nothing when the option is off, and it
   covers a `Request` object given to `send()` too: such a request gets no client headers, but it gets the `init` of the
   client (`credentials: 'include'`).
 - A URL that a `beforeRequest` hook sets is the code of the app and is not checked.
@@ -190,6 +190,6 @@ await api.get(link); // link = 'https://evil.example.com/x': HttpError, status 0
 | `BaseUrl` | `tests/Unit/Request/BaseUrl/`: relative (the table above), absolute, no base, an empty URL |
 | `Http.extend` | `tests/Unit/Http/Http.extend.*`: base URL, absolute URL, headers merged with the request, nested, replaced base URL, the original unchanged, timeout and `timeout(0)`, retry and `retry(0)`; `Http.send.extend` for the low-level call |
 | `SameOrigin` | `tests/Unit/Request/SameOrigin/`: the same origin, other host, scheme, port, protocol-relative, `data:`; no base and a relative base outside a browser; the origin of the page in jsdom; `guard` throws with status `0` |
-| `Kit.guard` | `tests/Unit/Root/Kit/Kit.guard.*`: the guard of the plugin, the error without it |
+| `Kit.part` | `tests/Unit/Root/Kit/Kit.part.*`: the guard of the plugin, the error without it |
 | `http` against a local server | `tests/Feature/Http/Http.extend`, `Http.same-origin` (another origin: nothing reaches the server), `.same` (the own origin), `.request` (a `Request` object), `.missing` (no plugin); the types: `Http.extend.use.types.same-origin` |
 | over the wire | `tests/Integration/Http/Http.extend.base-url` (the server sees the path and the token) |

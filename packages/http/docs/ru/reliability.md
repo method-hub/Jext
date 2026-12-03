@@ -27,7 +27,8 @@ http.extend({ use: [plugin] })`.
 | --- | --- | --- | --- |
 | `src/Delivery/Delivery.ts` | класс, статический, ядро | `send({ url, init }, timeout, transport)`: отправляет одну попытку через транспорт, выбранный клиентом (`fetch` или транспорт плагина progress, см. [Транспорты и прогресс](progress.md#транспорты-и-прогресс-onuploadprogress-ondownloadprogress)) с её таймаутом. Без таймаута возвращает промис транспорта как есть, без таймера. `errorName(error)` читает имя ошибки из любого realm. | `Http.transmit()`, `Retrying` |
 | `plugins/retry.ts` | плагин | `retry`: `Extension`, чья часть `retry(request, retry, transport)` вызывает `Retrying.send()`. | `http.extend({ use: [retry] })` |
-| `src/Delivery/Retrying.ts` | класс, статический, плагин | `send({ url, init }, retry, transport)`: отправляет каждую попытку через транспорт, который даёт `Http` (транспорт клиента, обёрнутый таймаутом), и повторяет неудачные, пока разрешает политика. Отдаёт последний `Response` или отклоняется последней ошибкой. | `Kit.retry()` |
+| `src/Delivery/Abort.ts` | класс, статический | `reason(signal)`: причина прерванного сигнала или `AbortError`, если это не объект; общая для `Retrying`, `Inflight` и `XhrTransport` | плагины retry, dedupe и progress |
+| `src/Delivery/Retrying.ts` | класс, статический, плагин | `send({ url, init }, retry, transport)`: отправляет каждую попытку через транспорт, который даёт `Http` (транспорт клиента, обёрнутый таймаутом), и повторяет неудачные, пока разрешает политика. Отдаёт последний `Response` или отклоняется последней ошибкой. | `Kit.part('retry')` |
 | `src/Delivery/RetryPolicy.ts` | класс, плагин | Создаётся на каждый запрос из `retry` и метода. `retries(attempt, response)` и `recovers(attempt, error)` говорят, повторять ли, `wait(attempt, response)` сколько ждать. | `Retrying` |
 | `src/Contract/RetryOptions.ts` | интерфейс, тип | `RetryOptions { limit, methods?, statuses?, delay? }` и `Retry = number \| RetryOptions`. | `.retry()`, `ClientOptions` |
 | `src/Contract/DeliveryOptions.ts` | интерфейс | `{ timeout?, retry? }`. | `SendOptions`, `ClientOptions` |
@@ -52,7 +53,7 @@ classDiagram
     }
 
     class Kit {
-        +retry(request, retry, transport) Promise~Response~
+        +part(key, feature) part
     }
 
     class Retrying {
@@ -110,7 +111,7 @@ sequenceDiagram
     participant D as Delivery
     participant F as fetch
 
-    H->>R: kit.retry(request, 2, timed transport)
+    H->>R: kit.part('retry')(request, 2, timed transport)
     R->>P: new RetryPolicy(2, 'GET')
     R->>D: attempt 1
     D->>F: signal = any(caller, timeout(5000))
@@ -223,7 +224,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | Шаг | Что происходит |
 | --- | --- |
 | 1 | `FluentRequest` передаёт `{ timeout: 1000, retry: 2 }` в `Http.send()` |
-| 2 | `Http.transmit()` оборачивает транспорт в `Delivery.send(…, 1000, transport)` и вызывает `Kit.retry()`; `Retrying` из плагина создаёт `RetryPolicy(2, 'GET')`: `limit 2`, GET разрешён |
+| 2 | `Http.transmit()` оборачивает транспорт в `Delivery.send(…, 1000, transport)` и вызывает `Kit.part('retry')`; `Retrying` из плагина создаёт `RetryPolicy(2, 'GET')`: `limit 2`, GET разрешён |
 | 3 | попытка 1 с `AbortSignal.timeout(1000)`: 503 |
 | 4 | `retries(1, 503)` даёт true; тело отменяется; `wait(1)` это 300 мс |
 | 5 | попытка 2 с новым `AbortSignal.timeout(1000)`: ответа нет, через 1 с `fetch` отклоняется с `TimeoutError` |
@@ -237,7 +238,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | `RetryPolicy` | `tests/Unit/Delivery/RetryPolicy/`: каждый повторяемый статус, другие статусы, лимит, POST и PATCH, идемпотентные методы, свои методы и статусы, выключено (`0`, не задано, отрицательное), сетевые ошибки, таймаут и отмена, сетевая ошибка у POST, backoff, `Retry-After` в секундах, датой, в прошлом, невалидный, без ответа |
 | `Delivery` | `tests/Unit/Delivery/Delivery/`: один вызов без таймаута, ответ как есть, таймаут, отмена вызывающим кодом до таймаута, отмена `Request` до таймаута, транспорты |
 | `Retrying` | `tests/Unit/Delivery/Retrying/`: повторяемые статусы, исчерпанные повторы, сетевая ошибка, исчерпанные сетевые ошибки, POST не повторяется, метод и тело из `Request`, пауза 300 мс и `Retry-After` (фейковые таймеры), отмена во время паузы и до неё, таймаут не повторяется, новый сигнал на каждую попытку, тело повторённого ответа освобождается, прогресс каждой попытки |
-| `Kit.retry` | `tests/Unit/Root/Kit/Kit.retry.plugin`, `Kit.retry.missing` |
+| `Kit.part` | `tests/Unit/Root/Kit/Kit.part.plugin`, `Kit.part.missing` |
 | `Http.send` | `tests/Unit/Http/Http.send.timeout`, `Http.send.retry`, `Http.send.retry.exhausted` |
 | `FluentRequest` | `tests/Unit/Request/FluentRequest/FluentRequest.timeout.*`, `FluentRequest.retry`: что доходит до `send()`, исходный объект не меняется, опции = цепочка, `body()` остаётся после них, тип `retry()` |
 | `http` против локального сервера | `tests/Feature/Http/Http.retry`, `Http.retry.missing` (ошибка без плагина), `Http.retry.post`, `Http.timeout`, `Http.timeout.signal.request` (сигнал `Request` при таймауте клиента) |

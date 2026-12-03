@@ -67,12 +67,12 @@ export default class Http implements Sender, Kernel {
             this.defaults.headers || options.headers
                 ? HeaderFields.apply(HeaderFields.apply(new Headers(), this.defaults.headers), options.headers)
                 : void 0;
+        const { use = [], ...settings } = options;
         const hooks = options.hooks ? [...this.hooks, options.hooks] : this.hooks;
-        const kit = this.kit.with(options.use ?? []);
-
+        const kit = this.kit.with(use);
         const init = { ...this.defaults.init, ...options.init };
 
-        return new Http(kit, { ...this.defaults, ...options, headers, init }, hooks);
+        return new Http(kit, { ...this.defaults, ...settings, headers, init }, hooks);
     }
 
     /** @inheritDoc */
@@ -82,12 +82,12 @@ export default class Http implements Sender, Kernel {
 
     /** @inheritDoc */
     public sse(url: string | URL, options: StreamOptions = {}): StreamRequest {
-        return this.kit.open(this, String(url), options);
+        return this.kit.part('open', 'sse')(this, String(url), options);
     }
 
     /** @inheritDoc */
     public ndjson<T = unknown>(url: string | URL, options: NdjsonOptions = {}): NdjsonRequest<T> {
-        return this.kit.feed(this, String(url), options) as NdjsonRequest<T>;
+        return this.kit.part('feed', 'ndjson')(this, String(url), options) as NdjsonRequest<T>;
     }
 
     /** @inheritDoc */
@@ -249,7 +249,7 @@ export default class Http implements Sender, Kernel {
      */
     private hooked(outgoing: Outgoing, send: (request: Outgoing) => Promise<Response>): Promise<Response> {
         // Without hooks the core needs no plugin, and the response goes straight back
-        return this.hooks.length === 0 ? send(outgoing) : this.kit.hook(this.hooks, outgoing, send);
+        return this.hooks.length === 0 ? send(outgoing) : this.kit.part('hook', 'hooks')(this.hooks, outgoing, send);
     }
 
     /**
@@ -270,7 +270,7 @@ export default class Http implements Sender, Kernel {
         const target = isRequest ? url.url : BaseUrl.resolve(baseUrl, String(url));
 
         if (sameOrigin) {
-            this.kit.guard(baseUrl, target);
+            this.kit.part('guard', 'sameOrigin')(baseUrl, target);
         }
 
         if (isRequest) {
@@ -317,7 +317,7 @@ export default class Http implements Sender, Kernel {
                 return Delivery.send({ url: request.url, init }, options.timeout, transport);
             }
 
-            return this.kit.retry({ url: request.url, init }, options.retry, {
+            return this.kit.part('retry', 'retry')({ url: request.url, init }, options.retry, {
                 send: (url, settings) => Delivery.send({ url, init: settings }, options.timeout, transport),
             });
         };
@@ -387,7 +387,7 @@ export default class Http implements Sender, Kernel {
 
             if (schema) {
                 // The check of the plugin never throws: only a missing plugin lands in the catch
-                return (await this.kit.check(data, schema, response)) as Result<T, E>;
+                return (await this.kit.part('check', 'schema')(data, schema, response)) as Result<T, E>;
             }
         } catch (cause: unknown) {
             if (cause instanceof HttpError) {

@@ -170,11 +170,10 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      */
     public dispatch(group?: AbortSignal): Promise<Result<T, E>> {
         try {
-            // The settings that went into the URL and RequestInit go along too: the sender reads only its own
             const { options } = this.target;
-
             const init = this.build(group);
 
+            // The settings that went into the URL and RequestInit go along too: the sender reads only its own
             if ('as' in options) {
                 const { as: format, ...rest } = options;
 
@@ -191,6 +190,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
 
     /**
      * @summary Combines cancellation of this execution with the signal already on the request.
+     *
      * @param signal - The additional signal.
      * @returns The signal to pass to fetch.
      */

@@ -3,6 +3,7 @@ import type { GroupMode, GroupOptions, Grouped, Requests } from '@Http/Contract/
 import HttpError from '@Http/Error/HttpError';
 import FluentRequest from '@Http/Request/FluentRequest';
 import Queue from '@Http/Delivery/Queue';
+import Delivery from '@Http/Delivery/Delivery';
 
 /**
  * @summary Sends a group of requests at once and ends it like `Promise.all`, `allSettled`, `any` or `race`
@@ -17,13 +18,13 @@ export default class Group {
     private readonly mode: GroupMode;
     private readonly requests: Grouped[];
     private readonly keys?: string[];
-    private next = 0;
     private readonly options: GroupOptions;
     private readonly results: Array<Result<unknown>> = [];
     private readonly total: number;
     private readonly controller = new AbortController();
     private resolve: (value: unknown) => void = () => void 0;
     private done = 0;
+    private next = 0;
 
     /**
      * @summary Prepares one group.
@@ -84,6 +85,7 @@ export default class Group {
 
     /**
      * @summary Takes the next request after the previous one settles, until the group has its result.
+     *
      * @param queue - The rate limiter, when configured.
      * @param group - The signal shared by the group.
      * @returns When this worker has finished.
@@ -91,28 +93,35 @@ export default class Group {
     private async work(queue: Queue | null, group: AbortSignal): Promise<void> {
         while (this.next < this.total && this.done < this.total) {
             const index = this.next;
-
-            this.next += 1;
+            const request = this.requests[index];
+            const send = (): PromiseLike<Result<unknown>> =>
+                request instanceof FluentRequest ? request.dispatch(group) : request.signal(group);
             let result: Result<unknown>;
 
-            try {
-                const request = this.requests[index];
-                const send = () => (request instanceof FluentRequest ? request.dispatch(group) : request.signal(group));
+            this.next += 1;
 
+            try {
                 result = await (queue ? queue.hold(this.options, group, send) : send());
             } catch (cause: unknown) {
-                const error = new HttpError('The grouped request failed', {
-                    status: 0,
-                    response: null,
-                    data: null,
-                    cause,
-                });
-
-                result = { data: null, error };
+                result = { data: null, error: Group.failure(cause) };
             }
 
             this.settle(index, result);
         }
+    }
+
+    /**
+     * @summary The error of a request that threw instead of returning a result: a request cancelled while it waited
+     * for the rate says what `send()` says of a request cancelled on its way.
+     *
+     * @param cause - What the request threw.
+     * @returns The error.
+     */
+    private static failure(cause: unknown): HttpError {
+        const timedOut = Delivery.errorName(cause) === 'TimeoutError';
+        const message = timedOut ? 'The request timed out' : 'The request got no response';
+
+        return new HttpError(message, { status: 0, response: null, data: null, cause });
     }
 
     /**

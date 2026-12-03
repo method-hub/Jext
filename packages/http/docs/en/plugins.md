@@ -33,11 +33,11 @@ part of the first installed plugin that has it, or `Kit.missing(feature)`. Every
 | `parsers` | decoders for the chain and for `.as()` | xml, csv, html, form, binary, ndjson, sse, `decoder()` | `Kit` builds `Root` and `Picker` |
 | `transport` | sends a request with progress listeners | progress | `Kit.transport()` |
 | `share` | stands between the client and the network | dedupe, cache, queue | `Kit.share()`, a chain |
-| `open`, `feed` | open a stream of events or of NDJSON lines | sse, ndjson | `Kit.open()`, `Kit.feed()` |
-| `check` | validates the decoded data | schema | `Kit.check()` |
-| `guard` | refuses a URL before it is sent | same-origin | `Kit.guard()` |
-| `retry` | repeats failed attempts, each through the transport with its timeout | retry | `Kit.retry()` |
-| `hook` | runs the hooks of a client around a request | hooks | `Kit.hook()` |
+| `open`, `feed` | open a stream of events or of NDJSON lines | sse, ndjson | `Kit.part('open')`, `Kit.part('feed')` |
+| `check` | validates the decoded data | schema | `Kit.part('check')` |
+| `guard` | refuses a URL before it is sent | same-origin | `Kit.part('guard')` |
+| `retry` | repeats failed attempts, each through the transport with its timeout | retry | `Kit.part('retry')` |
+| `hook` | runs the hooks of a client around a request | hooks | `Kit.part('hook')` |
 | `authorize` | signs a request with a token and renews it once after a 401 | auth | `Kit.part('authorize', 'auth')` |
 | `paginate` | walks the pages of a request | paginate | `Kit.part('paginate', 'paginate')` |
 | `fetch` | answers every request instead of the network | `mock()` | `Kit.fetch()` |
@@ -126,7 +126,7 @@ classDiagram
         +pick(response, format) Promise~unknown~
         +transport(url, options) Transport
         +share() Sharing or null
-        +open(kernel, url, options) StreamRequest
+        +part(key, feature) part
         +check(data, schema, response) Promise~Result~
         +guard(base, url) void
         +retry(request, retry, transport) Promise~Response~

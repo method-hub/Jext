@@ -30,7 +30,7 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // сохраня�
 | `src/Http.ts` | класс | `extend(options)` вливает опции в настройки этого клиента и возвращает `new Http(kit, settings)`, с `kit.with(use)`, если переданы плагины. `send()` применяет настройки. | вызывающий код |
 | `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch? }`; `extend()` ещё принимает `use`, плагины для установки ([Плагины](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | класс, статический | `resolve(base, url)`: склеивает базу и относительный URL через один слеш, абсолютный URL оставляет как есть. | `Http.send()` |
-| `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | класс, статический; плагин | `guard(base, url)` бросает `HttpError` для абсолютного URL на другой origin; плагин отдаёт его `Kit` как свою часть `guard` | `Kit.guard()` из `Http.prepare()`, когда включён `sameOrigin` |
+| `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | класс, статический; плагин | `guard(base, url)` бросает `HttpError` для абсолютного URL на другой origin; плагин отдаёт его `Kit` как свою часть `guard` | `Kit.part('guard')` из `Http.prepare()`, когда включён `sameOrigin` |
 
 ## Классы
 
@@ -175,7 +175,7 @@ await api.get(link); // link = 'https://evil.example.com/x': HttpError, стат
 | `/api` или нет, вне браузера | абсолютный URL | отклонён: сравнить не с чем |
 
 - В отличие от `allowAbsoluteUrls: false` у axios, абсолютный URL на свой origin разрешён.
-- `Http.prepare()` спрашивает `Kit.guard()` до хуков, поэтому проверка ничего не стоит, когда опция выключена, и
+- `Http.prepare()` спрашивает `Kit.part('guard')` до хуков, поэтому проверка ничего не стоит, когда опция выключена, и
   касается и объекта `Request`, переданного в `send()`: заголовков клиента он не получает, но получает `init` клиента
   (`credentials: 'include'`).
 - URL, который ставит хук `beforeRequest`, это код приложения, и он не проверяется.
@@ -189,6 +189,6 @@ await api.get(link); // link = 'https://evil.example.com/x': HttpError, стат
 | `BaseUrl` | `tests/Unit/Request/BaseUrl/`: относительный (таблица выше), абсолютный, без базы, пустой URL |
 | `Http.extend` | `tests/Unit/Http/Http.extend.*`: базовый URL, абсолютный URL, заголовки вместе с заголовками запроса, вложенный клиент, замена базового URL, исходный клиент не меняется, timeout и `timeout(0)`, retry и `retry(0)`; `Http.send.extend` для низкоуровневого вызова |
 | `SameOrigin` | `tests/Unit/Request/SameOrigin/`: тот же origin, другой хост, схема, порт, URL без схемы, `data:`; без базы и с относительной базой вне браузера; origin страницы в jsdom; `guard` бросает ошибку со статусом `0` |
-| `Kit.guard` | `tests/Unit/Root/Kit/Kit.guard.*`: проверка плагина, ошибка без него |
+| `Kit.part` | `tests/Unit/Root/Kit/Kit.part.*`: проверка плагина, ошибка без него |
 | `http` против локального сервера | `tests/Feature/Http/Http.extend`, `Http.same-origin` (другой origin: до сервера ничего не доходит), `.same` (свой origin), `.request` (объект `Request`), `.missing` (без плагина); типы: `Http.extend.use.types.same-origin` |
 | по сети | `tests/Integration/Http/Http.extend.base-url` (сервер видит путь и токен) |

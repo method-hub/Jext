@@ -36,8 +36,8 @@ await api.get('/api/users').dedupe(); // или для одного запрос
 | Файл | Что это | Что делает | Кто использует |
 | --- | --- | --- | --- |
 | `src/Contract/Hooks.ts` | интерфейсы, типы | `Outgoing { url, init }`, `BeforeRequest`, `AfterResponse`, `Hooks { beforeRequest?, afterResponse? }` | `ClientOptions`, `HookRunner` |
-| `plugins/hooks.ts` | плагин | `hook(hooks, request, send)` вызывает `HookRunner.run()` | `Kit.hook()` |
-| `src/Delivery/HookRunner.ts` | класс, плагин | `run(hooks, request, send)` объединяет хуки каждого `extend()` (сначала самые старые), вызывает хуки `beforeRequest`, `send` и хуки `afterResponse`; упавший хук превращается в `HttpError` | плагин hooks |
+| `plugins/hooks.ts` | плагин | `hook(hooks, request, send)` вызывает `HookRunner.run()` | `Kit.part('hook')` |
+| `src/Delivery/HookRunner.ts` | класс, плагин | `run(hooks, request, send)` вызывает хуки `beforeRequest` каждого `extend()` (сначала самые старые), `send` и хуки `afterResponse`, объединяя слои один раз на клиента, при его первом запросе; хук, который вернул значение сразу, не ждёт `await`; упавший хук превращается в `HttpError` | плагин hooks |
 | `plugins/dedupe.ts` | плагин | `share()` даёт каждому клиенту свой `Inflight` | `Kit.share()` |
 | `src/Contract/Sharing.ts` | интерфейс | `share(request, options, run)`: выполняет запрос отдельно или присоединяет к такому же | `Http` |
 | `src/Delivery/Inflight.ts` | класс | `share()` решает, можно ли делить запрос, и добавляет `timeout` и `retry` в ключ; запросы в полёте по ключу; присоединяет вызывающий код, каждому отдаёт `clone()`, отменяет, когда ушли все | `Http`, через `Sharing` |
@@ -58,15 +58,17 @@ classDiagram
         +extend(options) Http
         +send(url, init, options) Promise~Result~
         -deliver(url, init, options) Promise~Response~
-        -hook(outgoing, send) Promise~Response~
+        -hooked(outgoing, send) Promise~Response~
         -prepare(url, init) Outgoing
         -transmit(request, options) Promise~Response~
     }
 
     class HookRunner {
+        -WeakMap built$
         -BeforeRequest[] before
         -AfterResponse[] after
         +run(hooks, request, send)$ Promise~Response~
+        -of(hooks)$ HookRunner
         +request(request) Promise~Outgoing~
         +response(response, request) Promise~Response~
     }
@@ -112,7 +114,7 @@ classDiagram
 flowchart LR
     A["send(url, init, options)"] --> P["prepare()<br/>baseUrl, client headers"]
     P --> H{"the client has hooks?"}
-    H -->|"yes: Kit.hook()"| B["HookRunner.run()<br/>beforeRequest hooks"]
+    H -->|"yes: Kit.part('hook')"| B["HookRunner.run()<br/>beforeRequest hooks"]
     H -->|"no: Http.hook()<br/>skips both hook steps"| S
     B --> S{"a sharing installed?<br/>Inflight.share() with dedupe on:<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
@@ -124,11 +126,13 @@ flowchart LR
     C --> Res["{ data, error }"]
 ```
 
-Клиент без хуков обходит их целиком: `Http.hook()` видит пустой список и сразу отдаёт запрос в `transmit()`, поэтому
+Клиент без хуков обходит их целиком: `Http.hooked()` видит пустой список и сразу отдаёт запрос в `transmit()`, поэтому
 простому клиенту не нужен плагин и не нужны `await` шагов хуков (Performance-тесты,
-[HTTP-NFR-03](../../spec/ru/quality/HTTP-NFR-03.md)). С хуками `Kit.hook()` отдаёт запрос плагину, и `HookRunner.run()`
-выполняет оба шага вокруг `transmit()`. `Http.exchange()` (соединение `http.sse()` или `http.ndjson()`) идёт через тот
-же `Http.hook()`.
+[HTTP-NFR-03](../../spec/ru/quality/HTTP-NFR-03.md)). С хуками `Kit.part('hook')` отдаёт запрос плагину, и `HookRunner.run()`
+выполняет оба шага вокруг `transmit()`. Он объединяет хуки всех `extend()` один раз на клиента, при первом
+запросе (`HookRunner.of()`, `WeakMap` по списку слоёв, который клиент не меняет; хук, добавленный в слой позже, не
+вызывается), и ждёт только хук, который вернул промис (из любого realm): каждый `await` это ещё один оборот цикла событий. `Http.exchange()` (соединение `http.sse()` или `http.ndjson()`) идёт через тот
+же `Http.hooked()`.
 
 ## Хуки
 
@@ -142,7 +146,8 @@ flowchart LR
 | ошибка | `send()` возвращает `HttpError('A beforeRequest hook failed')`, статус `0`, `cause` = ошибка; ничего не отправляется | `send()` возвращает `HttpError('An afterResponse hook failed')` со статусом и ответом |
 
 Хуки задаются только у клиента: `extend({ hooks })`. `extend()` добавляет их в конец, поэтому клиент, созданный из
-`api`, вызывает хуки `api`, а потом свои. Объект `Request`, переданный в `send()`, попадает в хуки как `url`, вместе с
+`api`, вызывает хуки `api`, а потом свои. Клиент читает свои хуки один раз, при первом запросе: новый хук добавляют
+через `extend()`, а не в уже переданный массив. Объект `Request`, переданный в `send()`, попадает в хуки как `url`, вместе с
 `init`, переданным рядом.
 
 Обновление истёкшего токена это хук `afterResponse`, который отправляет запрос ещё раз:
@@ -245,7 +250,7 @@ sequenceDiagram
 
 | Что | Тесты |
 | --- | --- |
-| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: без хуков, порядок, хук ничего не вернул, асинхронный, ошибка, отклонённый промис и остановка следующих хуков, новый ответ, аргументы, `afterResponse` с ошибкой, `run`: сначала хуки старшего клиента, отправляется запрос, который вернули хуки; `Kit.hook.plugin`, `Kit.hook.missing`, `Feature/Http/Http.hooks.missing` |
+| `HookRunner` | `tests/Unit/Delivery/HookRunner/`: без хуков, порядок, хук ничего не вернул, асинхронный, ошибка, отклонённый промис и остановка следующих хуков, новый ответ, аргументы, `afterResponse` с ошибкой, `run`: сначала хуки старшего клиента, отправляется запрос, который вернули хуки, слои с синхронными, асинхронными и молчащими хуками, хуки объединяются один раз; промис из другого realm; `Kit.part.plugin`, `Kit.part.missing`, `Feature/Http/Http.hooks.missing` |
 | `Inflight` | `tests/Unit/Delivery/Inflight/`: `share` делит GET с включённым `dedupe` и выполняет отдельно GET без него, POST, `Request` и запрос со слушателем; ключ не зависит от порядка и регистра, различается по методу, заголовку, URL, `credentials`, `mode`, `cache` и `redirect`; общий запрос, другие ключи, один за другим, упавший запрос, отменил один, отменили все, новый запрос после этого, отменён заранее, один из двух отменил после заголовков, единственный отменил после заголовков, сигналы отпущены после тела, `clear()` и следующий sharing |
 | фасад | `tests/Unit/Http/Http.get.dedupe.*`, `Http.post.dedupe`, `Http.extend.dedupe.*`, `Http.send.hooks.*`, `Http.extend.hooks.*`: общий запрос, выключено, разные заголовки, POST, прогресс, отмена одного, настройка клиента и `.dedupe(false)`, хуки меняют запрос и ответ, упавшие хуки, хуки один раз при повторах, порядок родителя и потомка, родитель не меняется |
 | объект запроса | `FluentRequest.dedupe`, `.off`, `.immutable`, `.options` |

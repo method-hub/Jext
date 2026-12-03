@@ -33,11 +33,11 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 | `parsers` | декодеры для цепочки и для `.as()` | xml, csv, html, form, binary, ndjson, sse, `decoder()` | `Kit` строит `Root` и `Picker` |
 | `transport` | отправляет запрос со слушателями прогресса | progress | `Kit.transport()` |
 | `share` | стоит между клиентом и сетью | dedupe, cache, queue | `Kit.share()`, цепочка |
-| `open`, `feed` | открывают поток событий или строк NDJSON | sse, ndjson | `Kit.open()`, `Kit.feed()` |
-| `check` | проверяет декодированные данные | schema | `Kit.check()` |
-| `guard` | отклоняет URL до отправки | same-origin | `Kit.guard()` |
-| `retry` | повторяет неудачные попытки, каждую через транспорт с её таймаутом | retry | `Kit.retry()` |
-| `hook` | вызывает хуки клиента вокруг запроса | hooks | `Kit.hook()` |
+| `open`, `feed` | открывают поток событий или строк NDJSON | sse, ndjson | `Kit.part('open')`, `Kit.part('feed')` |
+| `check` | проверяет декодированные данные | schema | `Kit.part('check')` |
+| `guard` | отклоняет URL до отправки | same-origin | `Kit.part('guard')` |
+| `retry` | повторяет неудачные попытки, каждую через транспорт с её таймаутом | retry | `Kit.part('retry')` |
+| `hook` | вызывает хуки клиента вокруг запроса | hooks | `Kit.part('hook')` |
 | `authorize` | подписывает запрос токеном и один раз обновляет его после 401 | auth | `Kit.part('authorize', 'auth')` |
 | `paginate` | обходит страницы запроса | paginate | `Kit.part('paginate', 'paginate')` |
 | `fetch` | отвечает на каждый запрос вместо сети | `mock()` | `Kit.fetch()` |
@@ -126,7 +126,7 @@ classDiagram
         +pick(response, format) Promise~unknown~
         +transport(url, options) Transport
         +share() Sharing or null
-        +open(kernel, url, options) StreamRequest
+        +part(key, feature) part
         +check(data, schema, response) Promise~Result~
         +guard(base, url) void
         +retry(request, retry, transport) Promise~Response~

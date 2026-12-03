@@ -93,7 +93,7 @@ classDiagram
         +pick(response, format) Promise~unknown~
         +transport(url, options) Transport
         +share() Sharing or null
-        +open(kernel, url, options) StreamRequest
+        +part(key, feature) part
         +missing(feature)$ HttpError
     }
 
@@ -202,7 +202,6 @@ classDiagram
     class Chain~T~ {
         <<interface>>
         +add(parser) this
-        +remove(parser) this
         +decode(response) Promise~T~
     }
 
@@ -210,7 +209,6 @@ classDiagram
         <<abstract>>
         -Map parsers
         +add(parser) this
-        +remove(parser) this
         +parsers Map
     }
 

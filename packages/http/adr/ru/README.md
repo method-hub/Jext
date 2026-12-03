@@ -26,3 +26,4 @@
 | [0018](0018-cache-plugin.md) | Плагин cache и цепочка sharing | принято |
 | [0019](0019-schema-plugin.md) | Проверка данных переходит в плагин schema | принято |
 | [0020](0020-isolation-and-cancellation.md) | Ключ общих запросов, `clearCache()` и отмена на любом пути | принято |
+| [0021](0021-same-origin-plugin.md) | Плагин same-origin держит запросы на origin `baseUrl` | принято |

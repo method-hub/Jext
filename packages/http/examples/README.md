@@ -19,9 +19,9 @@ with every plugin is not smaller than ky and axios.
 
 | Package | min + gzip, KB |
 | --- | --- |
-| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.76** (3846 bytes) |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.81** (3901 bytes) |
 | ofetch | 3.95 (4042 bytes) |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.45** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.67** |
 | ky | 10.69 |
 | axios | 22.04 |
 
@@ -34,13 +34,14 @@ What each plugin adds to the core:
 | `dedupe` | 0.55 |
 | `cache` | 1.21 |
 | `schema` | 0.28 |
+| `same-origin` | 0.18 |
 | `csv` | 0.28 |
 | `binary` | 0.15 |
 | `xml` | 0.14, plus `fast-xml-parser` |
 | `ndjson` | 0.78 |
 | `form` | 0.09 |
-| `html` | 0.08 |
-| `decoder()`, your own format | 0.15 |
+| `html` | 0.07 |
+| `decoder()`, your own format | 0.14 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
 bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.

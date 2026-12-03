@@ -11,7 +11,7 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
-request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `xml`, `csv`, `ndjson`, `html`,
+request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `xml`, `csv`, `ndjson`, `html`,
 `form`, `binary`, `all`) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
 `CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`

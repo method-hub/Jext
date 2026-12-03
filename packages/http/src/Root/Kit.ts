@@ -143,6 +143,18 @@ export default class Kit {
     }
 
     /**
+     * @summary Lets a URL go only to the origin of `baseUrl`, with the same-origin plugin.
+     *
+     * @param base - The `baseUrl` of the client, `undefined` when it has none.
+     * @param url - The URL to send, after `baseUrl` is applied.
+     * @throws {HttpError} When the URL leads to another origin, or the same-origin plugin is not installed.
+     * @see tests/Unit/Root/Kit
+     */
+    public guard(base: string | undefined, url: string): void {
+        this.part('guard', 'sameOrigin')(base, url);
+    }
+
+    /**
      * @summary Opens a stream of NDJSON values through the client.
      *
      * @param kernel - The client.
@@ -157,15 +169,15 @@ export default class Kit {
     }
 
     /**
-     * @summary The part of the first installed plugin that adds it: the transport, the stream of server events or
-     * the stream of NDJSON.
+     * @summary The part of the first installed plugin that adds it: the transport, the stream of server events, the
+     * stream of NDJSON, the check of the data or the guard of the URL.
      *
      * @param key - The part.
      * @param feature - The feature the part gives, for the error.
      * @returns The part.
      * @throws {HttpError} When no installed plugin adds the part.
      */
-    private part<K extends 'transport' | 'open' | 'feed' | 'check'>(
+    private part<K extends 'transport' | 'open' | 'feed' | 'check' | 'guard'>(
         key: K,
         feature: string
     ): NonNullable<Extension[K]> {

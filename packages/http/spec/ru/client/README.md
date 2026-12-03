@@ -13,3 +13,4 @@
 | [HTTP-CLI-05](HTTP-CLI-05.md) | Хуки | `MUST` | `сделано` |
 | [HTTP-CLI-06](HTTP-CLI-06.md) | Плагины через `use` | `MUST` | `сделано` |
 | [HTTP-CLI-07](HTTP-CLI-07.md) | Свой `fetch` | `SHOULD` | `сделано` |
+| [HTTP-CLI-08](HTTP-CLI-08.md) | Запросы не уходят с origin `baseUrl` | `SHOULD` | `сделано` |

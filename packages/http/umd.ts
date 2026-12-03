@@ -8,6 +8,7 @@ export { progress } from './plugins/progress';
 export { dedupe } from './plugins/dedupe';
 export { cache } from './plugins/cache';
 export { schema } from './plugins/schema';
+export { sameOrigin } from './plugins/same-origin';
 export { xml } from './plugins/xml';
 export { csv } from './plugins/csv';
 export { ndjson } from './plugins/ndjson';

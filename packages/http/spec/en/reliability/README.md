@@ -19,3 +19,4 @@ What keeps a request from hanging, recovers transient failures and avoids duplic
 | [HTTP-REL-11](HTTP-REL-11.md) | An abort works on every path | `MUST` | `done` |
 | [HTTP-REL-12](HTTP-REL-12.md) | A change drops the cache however it is sent | `SHOULD` | `done` |
 | [HTTP-REL-13](HTTP-REL-13.md) | The first caller gets the real response | `SHOULD` | `done` |
+| [HTTP-REL-14](HTTP-REL-14.md) | Retries are a plugin | `SHOULD` | `done` |

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('http should decode the answer of the repeated request', () => {
     let server: Server;
@@ -24,7 +25,8 @@ describe('http should decode the answer of the repeated request', () => {
     });
 
     it('when the first answer is 503 and retry is on', async () => {
-        const request = http.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
+        const client = http.extend({ use: [retry] });
+        const request = client.get<Array<{ id: number }>>(`${origin}/users`).retry({ limit: 1, delay: 0 });
 
         const result = await request;
 

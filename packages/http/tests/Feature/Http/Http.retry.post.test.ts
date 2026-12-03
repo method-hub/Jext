@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('http should return the 503 of a POST without repeating it', () => {
     let server: Server;
@@ -21,7 +22,8 @@ describe('http should return the 503 of a POST without repeating it', () => {
     });
 
     it('when retry is on for a POST', async () => {
-        const request = http
+        const client = http.extend({ use: [retry] });
+        const request = client
             .post<unknown, { message: string }>(`${origin}/orders`)
             .body({ sum: 100 })
             .retry({ limit: 2, delay: 0 });

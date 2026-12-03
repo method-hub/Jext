@@ -47,7 +47,7 @@ when someone listens to its upload, and through `fetch` otherwise.
 | `src/Contract/Progress.ts` | interfaces, type | `Progress { loaded, total?, percent? }`, `ProgressListener`, `ProgressOptions { onUploadProgress?, onDownloadProgress? }`. | `FluentRequest`, `SendOptions`, transports |
 | `plugins/progress.ts` | plugin | `transport(url, options)` picks the transport by the table above. | `Kit.transport()` |
 | `src/Root/Kit.ts` | class | `transport(url, options)`: plain `fetch` without listeners, the transport of the progress plugin with them, `HttpError` when the plugin is not installed. | `Http.send()` |
-| `src/Delivery/Delivery.ts` | class, static | `send(request, options, transport)` sends every attempt through the transport it is given. | `Http.send()` |
+| `src/Delivery/Delivery.ts` | class, static | `send(request, timeout, transport)` sends one attempt through the transport it is given; the retry plugin (`Retrying`) sends every attempt through it. | `Http.send()`, `Retrying` |
 
 ## Classes
 
@@ -56,8 +56,7 @@ classDiagram
     direction LR
 
     class Delivery {
-        +send(request, options, transport)$ Promise~Response~
-        -attempt(url, init, state)$ Promise~Response~
+        +send(request, timeout, transport)$ Promise~Response~
     }
 
     class Kit {
@@ -214,8 +213,8 @@ size of the body.
 
 ## With timeouts and retries
 
-`Delivery` builds one transport per request and sends every attempt through it, so `.timeout()` and `.retry()` work
-with both:
+`Http` picks one transport per request and sends every attempt through it (with `.retry()`, through the retry plugin),
+so `.timeout()` and `.retry()` work with both:
 
 - the timeout signal reaches XHR as `init.signal` and aborts it;
 - every attempt reports its progress from zero: a repeated upload starts again at 0%;
@@ -242,7 +241,7 @@ with both:
 | `Meter` | `tests/Unit/Transport/Meter/`: percent from a known total, unknown total, empty body, more bytes than the total, `Content-Length`, missing or invalid, compressed, counting chunks, lazy, cancel, an error of the source |
 | `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: no listener, download with and without `Content-Length`, nothing before the body is read, no body, status and headers kept, `fetch` rejected, the `fetch` of the client (`client-fetch`; `tests/Feature/Http/Http.fetch.progress`) |
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` with a fake `XMLHttpRequest`: what is opened and sent, credentials, the `Response`, 204, upload with a known total, total from the body and the 100% at the end, unknown total, download, network error, abort, aborted before, a stream body |
-| choosing the transport | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` without listeners, the error without the plugin), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` with the transport of the plugin: XHR for an upload listener, `fetch` for a download listener, no XHR (Node), a `Request` object, retries report each attempt |
+| choosing the transport | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` without listeners, the error without the plugin), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` with the transport of the plugin: XHR for an upload listener, `fetch` for a download listener, no XHR (Node), a `Request` object; `tests/Unit/Delivery/Retrying/Retrying.send.transport.progress`: retries report each attempt |
 | the request object | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (the compile-time check); `Http.send.download-progress` |
 | `http` against a local server | `tests/Feature/Http/Http.download-progress`, `Http.upload-progress` |
 | over the wire | `tests/Integration/Http/Http.get.download-progress`, `Http.get.download-progress.unknown`, `Http.post.upload-progress` (jsdom's XHR to a local server) |

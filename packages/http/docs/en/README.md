@@ -27,7 +27,7 @@ How `http.send()` turns a `Response` into a value, why it is built this way and 
 question, "is this response mine?", and the first one that says yes decodes it. If nobody does, the result is an
 `ArrayBuffer`. The caller never names the format: it comes from the response (Content-Type, Content-Disposition,
 status, and the body when Content-Type is missing), unless the caller chooses it with `.as(format)`. A schema
-given to `.schema()` checks the decoded data at runtime. `.timeout()` limits each attempt, `.retry()` repeats a
+given to `.schema()` checks the decoded data at runtime. `.timeout()` limits each attempt, `.retry()` (retry plugin) repeats a
 failed one, and `extend()` makes a client that shares a base URL, headers, a timeout and retries.
 `.onUploadProgress()` and `.onDownloadProgress()` report the progress of the bodies. `http.sse()` reads Server-Sent
 Events with `for await` and reconnects after a drop. Hooks of a client run around every request, and `.dedupe()`
@@ -180,7 +180,11 @@ classDiagram
     }
 
     class Delivery {
-        +send(request, options, transport)$ Promise~Response~
+        +send(request, timeout, transport)$ Promise~Response~
+    }
+
+    class Retrying {
+        +send(request, retry, transport)$ Promise~Response~
     }
 
     class RetryPolicy {
@@ -257,8 +261,11 @@ classDiagram
     Kit o-- Picker
     Picker o-- "1..*" Decoder
     Bootstrap ..> Kit : builds the core
-    Http ..> Delivery : transport, timeout, retry
-    Delivery ..> RetryPolicy
+    Http ..> Delivery : transport, timeout
+    Http ..> Kit : retry, the retry plugin
+    Kit ..> Retrying
+    Retrying ..> Delivery : each attempt
+    Retrying ..> RetryPolicy
     Delivery ..> Transport : fetch, or the progress plugin
     Transport <|.. FetchTransport
     Transport <|.. XhrTransport
@@ -295,7 +302,8 @@ the others come with plugins.
 | `src/Root/Root.ts` | the chain: asks decoders in order, falls back to `arrayBuffer()` (`null` when it is empty) |
 | `src/Root/Picker.ts` | `.as(format)`: decodes with the decoder of the chosen format |
 | `src/Request/BaseUrl.ts` | joins the `baseUrl` of a client and a relative URL |
-| `src/Delivery/Delivery.ts`, `RetryPolicy.ts` | each attempt through a transport with a timeout, and when and how long to wait before a repeat |
+| `src/Delivery/Delivery.ts` | one attempt through a transport with its timeout |
+| `src/Delivery/Retrying.ts`, `RetryPolicy.ts` | the retry plugin: repeats failed attempts, and when and how long to wait before a repeat |
 | `src/Delivery/HookRunner.ts`, `Inflight.ts`, `Store.ts`, `Reconnection.ts`, `Subscription.ts` | the hooks of a client, identical requests in flight (dedupe plugin), the stored responses (cache plugin), the reconnect state of a stream, the connections of a stream (sse plugin) |
 | `src/Transport/` | `FetchTransport`, `XhrTransport` (for upload progress) and `Meter` (progress numbers) |
 | `src/Contract/` | `Chain`, `Decoder`, `Data`, `ServerEvent`, `Result`, `Failure`, `Sender`, `HttpRequest`, `BodyRequest`, `RequestOptions`, `Query`, `Payload`, `Format`, `Formats`, `Decoding`, `StandardSchema`, `SendOptions`, `DeliveryOptions`, `RetryOptions`, `ClientOptions`, `Progress`, `Transport`, `Hooks`, `StreamRequest`, `StreamOptions`, `Streamer`, `Reconnect`, `Client`, `Http`, `Plugin`, `Feature`, `Extension`, `Kernel`, `Sharing` |
@@ -337,5 +345,5 @@ sequenceDiagram
 
 This is the default path. `.as(format)` replaces `Root` with `Picker` for a 2xx response, and `.schema()` (schema plugin) adds a
 validation step after decoding: see [Choosing the format](formats.md#choosing-the-format-as) and
-[Validating the data](schema.md#validating-the-data-schema). `fetch` is called through `Delivery`, which adds the timeout and
-the retries: see [Timeouts and retries](reliability.md#timeouts-and-retries-timeout-retry).
+[Validating the data](schema.md#validating-the-data-schema). `fetch` is called through `Delivery`, which adds the timeout; the
+retry plugin repeats failed attempts through it: see [Timeouts and retries](reliability.md#timeouts-and-retries-timeout-retry).

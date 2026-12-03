@@ -8,6 +8,7 @@ import type { Outgoing } from '@Http/Contract/Hooks';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { Plugin } from '@Http/Contract/Plugin';
 import type { Run, Sharing } from '@Http/Contract/Sharing';
+import type { Transport } from '@Http/Contract/Transport';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import HttpError from '@Http/Error/HttpError';
@@ -15,7 +16,6 @@ import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
 import BaseUrl from '@Http/Request/BaseUrl';
 import Delivery from '@Http/Delivery/Delivery';
-import RetryPolicy from '@Http/Delivery/RetryPolicy';
 import HookRunner from '@Http/Delivery/HookRunner';
 
 /**
@@ -256,7 +256,14 @@ export default class Http implements Sender, Kernel {
                 throw Kit.missing(left);
             }
 
-            return Delivery.send({ url: request.url, init }, options, transport);
+            // Each attempt gets the timeout; the retry plugin repeats the failed ones
+            const timed: Transport = {
+                send: (url, settings) => Delivery.send({ url, init: settings }, options.timeout, transport),
+            };
+
+            return options.retry
+                ? this.kit.retry({ url: request.url, init }, options.retry, timed)
+                : timed.send(request.url, init);
         };
 
         return this.sharing ? this.sharing.share(request, options, run) : run(request.init, options);
@@ -278,7 +285,7 @@ export default class Http implements Sender, Kernel {
         timeout: number | undefined,
         signal: AbortSignal | null | undefined
     ): string | null {
-        if (RetryPolicy.errorName(cause) !== 'TimeoutError') {
+        if (Delivery.errorName(cause) !== 'TimeoutError') {
             return null;
         }
 

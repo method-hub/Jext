@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should take the method from a Request object', () => {
+describe('Retrying.send should not repeat a POST', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -11,11 +11,16 @@ describe('Delivery.send should take the method from a Request object', () => {
             .mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
     });
 
-    it('when a POST Request is given without init.method', async () => {
-        const request = new Request('https://api.example.com/orders', { method: 'POST' });
+    it('when the server answers 503 and retries are on', async () => {
+        const init = { method: 'POST', body: '{}' };
 
-        await Delivery.send({ url: request, init: {} }, { retry: { limit: 2, delay: 0 } }, new FetchTransport());
+        const response = await Retrying.send(
+            { url: 'https://api.example.com/orders', init },
+            { limit: 2, delay: 0 },
+            new FetchTransport()
+        );
 
+        expect(response.status).toBe(503);
         expect(fetch).toHaveBeenCalledTimes(1);
     });
 

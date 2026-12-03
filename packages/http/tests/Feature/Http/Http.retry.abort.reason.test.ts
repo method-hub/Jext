@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('http should not repeat a request the caller aborted', () => {
     let server: Server;
@@ -19,8 +20,9 @@ describe('http should not repeat a request the caller aborted', () => {
     });
 
     it('when the reason of the abort is a string, not an Error', async () => {
+        const client = http.extend({ use: [retry] });
         const controller = new AbortController();
-        const request = http.get(`${origin}/slow`).retry({ limit: 2, delay: 0 }).signal(controller.signal);
+        const request = client.get(`${origin}/slow`).retry({ limit: 2, delay: 0 }).signal(controller.signal);
 
         setTimeout(() => controller.abort('user-cancel'), 50);
 

@@ -7,11 +7,14 @@ API вызывают с одним и тем же базовым URL и одни
 ([ADR 0007](../../adr/ru/0007-extend-timeout-retry.md)).
 
 ```ts
+import { retry } from '@metapraxis/jext-http/retry';
+
 const api = http.extend({
     baseUrl: 'https://api.example.com/v2',
     headers: { Authorization: `Bearer ${token}` },
     timeout: 10_000,
-    retry: 2,
+    retry: 2, // опцию retry даёт плагин retry
+    use: [retry],
 });
 
 await api.get<User[]>('/users'); // GET https://api.example.com/v2/users с токеном, 10 с на попытку, 2 повтора
@@ -40,7 +43,7 @@ classDiagram
         -ClientOptions defaults
         +extend(options) Http
         +send(url, init, options) Promise~Result~
-        -deliver(url, init, options) Promise~Response~
+        -transmit(request, options) Promise~Response~
     }
 
     class ClientOptions {
@@ -68,7 +71,7 @@ classDiagram
 | `baseUrl` | заменяется | — (абсолютный URL её пропускает) |
 | `headers` | сливаются; заданный ещё раз заголовок побеждает | сливаются; побеждает заголовок запроса |
 | `timeout` | заменяется | побеждает `.timeout(ms)`, `.timeout(0)` выключает |
-| `retry` | заменяется | побеждает `.retry(n)`, `.retry(0)` выключает |
+| `retry` (плагин retry) | заменяется | побеждает `.retry(n)`, `.retry(0)` выключает |
 | `dedupe` | заменяется | побеждает `.dedupe()`, `.dedupe(false)` выключает |
 | `cache` | заменяется | побеждает `.cache()`, `.cache(false)` выключает |
 | `hooks` | добавляются в конец: сначала хуки клиента, потом новые | — (хуки задаются только у клиента) |

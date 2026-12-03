@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('http should give the error status without repeating the request', () => {
     let server: Server;
@@ -19,7 +20,8 @@ describe('http should give the error status without repeating the request', () =
     });
 
     it('when Retry-After asks to wait longer than a timer holds', async () => {
-        const request = http.get(`${origin}/busy`).retry(1);
+        const client = http.extend({ use: [retry] });
+        const request = client.get(`${origin}/busy`).retry(1);
 
         const { error } = await request;
 

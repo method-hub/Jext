@@ -62,6 +62,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `dedupe` | `.dedupe()` и `dedupe: true` |
 | `schema` | `.schema()` и опция `schema`: любая Standard Schema проверяет данные и даёт им тип |
 | `cache` | `.cache()` и `cache: { ttl, stale }`: ответы GET в памяти, проверка через `ETag`, сброс после POST на их путь |
+| `retry` | `.retry()` и опция `retry`: 503, 429 или оборванное соединение повторяются с backoff и `Retry-After` |
 | `same-origin` | `sameOrigin: true`: абсолютный URL на другой origin, чем у `baseUrl`, падает, и токен клиента не уходит наружу |
 | `decoder` | `decoder({ name, accepts, read })`: формат вашего приложения (YAML, TOML…) в той же цепочке, по Content-Type и в `.as(name)` |
 
@@ -74,10 +75,16 @@ const { data: user, error } = await api.get('/api/users/1').schema(User); // т�
 // error instanceof ValidationError → в error.issues перечислено, что не совпало
 ```
 
-Клиент для одного API, с таймаутом на попытку и повторами при временных сбоях:
+Клиент для одного API, с таймаутом на попытку и повторами при временных сбоях (плагин retry):
 
 ```ts
-const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Authorization: `Bearer ${token}` } });
+import { retry } from '@metapraxis/jext-http/retry';
+
+const api = http.extend({
+    baseUrl: 'https://api.example.com/v2',
+    headers: { Authorization: `Bearer ${token}` },
+    use: [retry],
+});
 
 await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; повторяет 503 и оборванное соединение
 ```
@@ -146,9 +153,9 @@ api.clearCache(); // при входе и выходе: ничего сохра�
 
 ## Размер и скорость
 
-Ядро весит 3,94 КБ min + gzip (4033 байта) при бюджете 4 КБ; со всеми плагинами 8,94 КБ из 10 КБ. Это меньше ofetch 1.5
+Ядро весит 3,33 КБ min + gzip (3415 байт) при бюджете 4 КБ; со всеми плагинами 9,01 КБ из 10 КБ. Это меньше ofetch 1.5
 (3,95), ky (10,69) и axios (22,04). Есть клиенты и меньше (redaxios, up-fetch, wretch, ofetch 2 alpha): в них нет
-повторов, хуков или fluent-запроса.
+хуков, fluent-запроса или плагинов.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое

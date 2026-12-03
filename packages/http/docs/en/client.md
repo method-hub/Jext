@@ -7,11 +7,14 @@ client whose every request carries these settings, and leaves the client it was 
 ([ADR 0007](../../adr/en/0007-extend-timeout-retry.md)).
 
 ```ts
+import { retry } from '@metapraxis/jext-http/retry';
+
 const api = http.extend({
     baseUrl: 'https://api.example.com/v2',
     headers: { Authorization: `Bearer ${token}` },
     timeout: 10_000,
-    retry: 2,
+    retry: 2, // the retry plugin gives the retry option
+    use: [retry],
 });
 
 await api.get<User[]>('/users'); // GET https://api.example.com/v2/users with the token, 10 s per attempt, 2 retries
@@ -40,7 +43,7 @@ classDiagram
         -ClientOptions defaults
         +extend(options) Http
         +send(url, init, options) Promise~Result~
-        -deliver(url, init, options) Promise~Response~
+        -transmit(request, options) Promise~Response~
     }
 
     class ClientOptions {
@@ -68,7 +71,7 @@ classDiagram
 | `baseUrl` | replaced | — (an absolute URL skips it) |
 | `headers` | merged; a header set again wins | merged; the header of the request wins |
 | `timeout` | replaced | `.timeout(ms)` wins, `.timeout(0)` turns it off |
-| `retry` | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
+| `retry` (retry plugin) | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
 | `cache` | replaced | `.cache()` wins, `.cache(false)` turns it off |
 | `hooks` | appended: the hooks of the client first, then the new ones | — (hooks are set only on a client) |

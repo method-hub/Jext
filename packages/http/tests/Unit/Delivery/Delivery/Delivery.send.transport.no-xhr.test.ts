@@ -18,7 +18,7 @@ describe('Delivery.send should fall back to fetch without calling the upload lis
         const upload = vi.fn();
         const options = { onUploadProgress: upload };
 
-        await Delivery.send({ url: '/upload', init: { method: 'POST', body: 'x' } }, {}, pick('/upload', options));
+        await Delivery.send({ url: '/upload', init: { method: 'POST', body: 'x' } }, 0, pick('/upload', options));
 
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(upload).not.toHaveBeenCalled();

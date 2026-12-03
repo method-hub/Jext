@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should reject with the last error', () => {
+describe('Retrying.send should reject with the last error', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -10,9 +10,9 @@ describe('Delivery.send should reject with the last error', () => {
     });
 
     it('when every attempt fails with a network error', async () => {
-        const sending = Delivery.send(
+        const sending = Retrying.send(
             { url: 'https://api.example.com/users', init: {} },
-            { retry: { limit: 2, delay: 0 } },
+            { limit: 2, delay: 0 },
             new FetchTransport()
         );
 

@@ -113,7 +113,7 @@ flowchart LR
     H -->|"yes: Http.deliver()<br/>skips both hook steps"| S
     B --> S{"a sharing installed?<br/>Inflight.share() with dedupe on:<br/>GET or HEAD, string URL,<br/>no progress"}
     S -->|yes| I["Inflight.send()<br/>join or start"]
-    S -->|no| D["Delivery.send()<br/>transport, timeout, retry"]
+    S -->|no| D["Delivery.send() or the retry plugin<br/>transport, timeout, retry"]
     I --> D
     D -->|hooks| R["HookRunner.response()<br/>afterResponse hooks"]
     D -->|no hooks| C

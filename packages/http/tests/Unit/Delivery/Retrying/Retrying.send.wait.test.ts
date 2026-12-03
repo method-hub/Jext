@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should wait before the repeat', () => {
+describe('Retrying.send should wait before the repeat', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -14,11 +14,7 @@ describe('Delivery.send should wait before the repeat', () => {
     });
 
     it('when the default delay of 300 ms applies', async () => {
-        const sending = Delivery.send(
-            { url: 'https://api.example.com/users', init: {} },
-            { retry: 1 },
-            new FetchTransport()
-        );
+        const sending = Retrying.send({ url: 'https://api.example.com/users', init: {} }, 1, new FetchTransport());
 
         await vi.advanceTimersByTimeAsync(299);
         const before = fetch.mock.calls.length;

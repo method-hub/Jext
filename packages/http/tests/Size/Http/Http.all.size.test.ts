@@ -58,6 +58,7 @@ const plugins = [
     'cache',
     'schema',
     'same-origin',
+    'retry',
     'xml',
     'csv',
     'ndjson',

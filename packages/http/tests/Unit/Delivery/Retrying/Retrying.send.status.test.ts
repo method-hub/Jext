@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import Delivery from '@Http/Delivery/Delivery';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should repeat the request until a response is not retried', () => {
+describe('Retrying.send should repeat the request until a response is not retried', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -14,9 +14,9 @@ describe('Delivery.send should repeat the request until a response is not retrie
     });
 
     it('when the server answers 503 and 502 before 200', async () => {
-        const response = await Delivery.send(
+        const response = await Retrying.send(
             { url: 'https://api.example.com/users', init: {} },
-            { retry: { limit: 2, delay: 0 } },
+            { limit: 2, delay: 0 },
             new FetchTransport()
         );
 

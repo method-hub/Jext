@@ -18,7 +18,7 @@ Raising a budget is a decision with an ADR of the package; a feature that does n
 competitors are measured and logged next to the package, but they do not fail the tests.
 
 Measured on 2026-12-03 on the built package (`vite build`, private names shortened, [ADR 0013](../../../adr/en/0013-private-names.md)):
-the core 4033 bytes (3.94 KB), the largest plugin `sse` 1.43 KB, the core with every plugin 8.94 KB. The competitors
+the core 3415 bytes (3.33 KB), the largest plugin `sse` 1.50 KB, the core with every plugin 9.01 KB. The competitors
 measured the same way: redaxios 0.5.1 937 bytes, up-fetch 2.6.3 1680, wretch 3.0.9 1779, ofetch 2.0.0-alpha.3 2386,
 xior 0.8.5 3255, ofetch 1.5.1 4042, @better-fetch/fetch 1.3.3 4539, ky 2.2.0 10947, axios 1.22.0 22574.
 

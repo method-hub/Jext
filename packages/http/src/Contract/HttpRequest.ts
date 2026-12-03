@@ -14,7 +14,7 @@ import type { FetchInit } from '@Http/Contract/FetchInit';
  *
  * @description Nothing is sent until the request is awaited, and awaiting it again does not send it again. A chain
  * method leaves the request it was called on as it was, so a prepared request can be reused. The methods of a plugin
- * (`.dedupe()`, `.onDownloadProgress()`, `.onUploadProgress()`) exist only on a client that installed it.
+ * (`.retry()`, `.dedupe()`, `.onDownloadProgress()`, `.onUploadProgress()`) exist only on a client that installed it.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
@@ -108,23 +108,6 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
     timeout(ms: number): Chained<T, E, F, B>;
 
     /**
-     * @summary Repeats the request on a network error or a 408, 429, 500, 502, 503, 504 response.
-     *
-     * @description Only GET, HEAD, PUT, DELETE and OPTIONS are repeated by default, with a wait of 300 ms doubled
-     * each time, or as long as `Retry-After` says. A number is the count of repeats; an object also sets the
-     * methods, statuses and the first wait. `0` turns off the retries set by `http.extend()`.
-     *
-     * @param retry - The number of repeats or the full options.
-     * @returns A new request with the retries.
-     *
-     * @example
-     * await http.get('/api/users').retry(2);
-     * await http.get('/api/users').retry({ limit: 3, statuses: [503], delay: 1000 });
-     * @see tests/Unit/Request/FluentRequest
-     */
-    retry(retry: Retry): Chained<T, E, F, B>;
-
-    /**
      * @summary Decodes a 2xx body as `format` instead of detecting it from Content-Type.
      *
      * @description The data type follows the format (`'csv'` gives `string[][]`); `json`, `ndjson` and `xml` keep
@@ -168,6 +151,37 @@ export interface RequestSchema<E, F extends Feature, B extends boolean> {
      * @see tests/Unit/Request/FluentRequest
      */
     schema<S extends StandardSchema>(schema: S): Chained<InferOutput<S>, E, F, B>;
+}
+
+/**
+ * @summary The method the retry plugin adds to a request.
+ *
+ * @template T - The type of the decoded body of a successful response.
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * await http.extend({ use: [retry] }).get('/api/users').retry(2);
+ */
+export interface RequestRetry<T, E, F extends Feature, B extends boolean> {
+    /**
+     * @summary Repeats the request on a network error or a 408, 429, 500, 502, 503, 504 response.
+     *
+     * @description Only GET, HEAD, PUT, DELETE and OPTIONS are repeated by default, with a wait of 300 ms doubled
+     * each time, or as long as `Retry-After` says. A number is the count of repeats; an object also sets the
+     * methods, statuses and the first wait. `0` turns off the retries set by `http.extend()`.
+     *
+     * @param retry - The number of repeats or the full options.
+     * @returns A new request with the retries.
+     *
+     * @example
+     * const api = http.extend({ use: [retry] });
+     * await api.get('/api/users').retry(2);
+     * await api.get('/api/users').retry({ limit: 3, statuses: [503], delay: 1000 });
+     * @see tests/Unit/Request/FluentRequest
+     */
+    retry(retry: Retry): Chained<T, E, F, B>;
 }
 
 /**
@@ -334,6 +348,7 @@ export interface RequestBody<T, E, F extends Feature, B extends boolean> {
  */
 export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T, E, F, B> &
     ('schema' extends F ? RequestSchema<E, F, B> : unknown) &
+    ('retry' extends F ? RequestRetry<T, E, F, B> : unknown) &
     ('dedupe' extends F ? RequestDedupe<T, E, F, B> : unknown) &
     ('cache' extends F ? RequestCache<T, E, F, B> : unknown) &
     ('progress' extends F ? RequestDownload<T, E, F, B> : unknown) &

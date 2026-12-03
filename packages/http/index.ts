@@ -12,6 +12,7 @@ export type {
     RequestDedupe,
     RequestCache,
     RequestSchema,
+    RequestRetry,
     RequestDownload,
     RequestUpload,
 } from '@Http/Contract/HttpRequest';
@@ -63,4 +64,5 @@ export type { Data } from '@Http/Contract/Data';
  *
  * const { data: user, error } = await http.get<User>('/api/users/1');
  */
-export const http = new Bootstrap().init();
+// Pure: a bundle that imports only a type or HttpError drops the client
+export const http = /* @__PURE__ */ new Bootstrap().init();

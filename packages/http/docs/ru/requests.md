@@ -260,7 +260,7 @@ public then(onFulfilled, onRejected) {
 | `as` | `.as()` | `Format` |
 | `schema` | `.schema()` | `StandardSchema` |
 | `timeout` | `.timeout()` | `number` |
-| `retry` | `.retry()` | `Retry` (`number \| RetryOptions`) |
+| `retry` | `.retry()` (плагин retry) | `Retry` (`number \| RetryOptions`) |
 | `onDownloadProgress` | `.onDownloadProgress()` | `ProgressListener` |
 | `onUploadProgress` (post, put, patch only) | `.onUploadProgress()` | `ProgressListener` |
 | `body` (только post, put, patch) | `.body()` | `Payload` |

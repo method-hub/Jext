@@ -21,7 +21,7 @@ describe('Delivery.send should reject with an AbortError', () => {
     it('when the signal of a Request object aborts before the timeout', async () => {
         const controller = new AbortController();
         const request = new Request('https://api.example.com/slow', { signal: controller.signal });
-        const sending = Delivery.send({ url: request, init: {} }, { timeout: 5000 }, new FetchTransport());
+        const sending = Delivery.send({ url: request, init: {} }, 5000, new FetchTransport());
 
         controller.abort();
 

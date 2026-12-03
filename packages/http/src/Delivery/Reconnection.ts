@@ -75,12 +75,6 @@ export default class Reconnection {
         this.failures += 1;
 
         return new Promise<boolean>((resolve) => {
-            if (signal?.aborted) {
-                resolve(false);
-
-                return;
-            }
-
             const abort = (): void => {
                 clearTimeout(timer);
                 resolve(false);
@@ -90,7 +84,12 @@ export default class Reconnection {
                 resolve(true);
             }, this.cursor.retry ?? this.delay);
 
-            signal?.addEventListener('abort', abort, { once: true });
+            // A signal aborts once: its listener needs no `once`, and an aborted one would never call it
+            if (signal?.aborted) {
+                abort();
+            } else {
+                signal?.addEventListener('abort', abort);
+            }
         });
     }
 }

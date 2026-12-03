@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('Http.send should run each hook once', () => {
     beforeEach(() => {
@@ -13,7 +14,7 @@ describe('Http.send should run each hook once', () => {
     it('when the request is retried once', async () => {
         const before = vi.fn();
         const after = vi.fn();
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [retry])).extend({
             hooks: { beforeRequest: [before], afterResponse: [after] },
         });
         const request = http.get<string>('https://api.example.com/users').retry({ limit: 1, delay: 0 });

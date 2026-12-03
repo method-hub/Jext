@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import Http from '@Http/Http';
 import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('Http.extend should apply its retries to every request', () => {
     let fetch: MockInstance;
@@ -14,7 +15,7 @@ describe('Http.extend should apply its retries to every request', () => {
     });
 
     it('when the first attempt is answered with 503', async () => {
-        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [retry]));
         const api = http.extend({ retry: { limit: 1, delay: 0 } });
 
         const result = await api.get<string>('/users');

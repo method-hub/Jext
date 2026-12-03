@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('http should repeat a Request object with its body', () => {
     let server: Server;
@@ -26,9 +27,10 @@ describe('http should repeat a Request object with its body', () => {
     });
 
     it('when the first attempt got a 503', async () => {
+        const client = http.extend({ use: [retry] });
         const request = new Request(`${origin}/orders/1`, { method: 'PUT', body: '{"id":1}' });
 
-        const { data, error } = await http.send<{ saved: boolean }>(request, {}, { retry: { limit: 1, delay: 0 } });
+        const { data, error } = await client.send<{ saved: boolean }>(request, {}, { retry: { limit: 1, delay: 0 } });
 
         expect(error).toBeNull();
         expect(data).toEqual({ saved: true });

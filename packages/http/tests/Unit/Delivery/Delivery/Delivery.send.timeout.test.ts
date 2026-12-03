@@ -21,11 +21,7 @@ describe('Delivery.send should reject with a TimeoutError', () => {
     });
 
     it('when the attempt takes longer than the timeout', async () => {
-        const sending = Delivery.send(
-            { url: 'https://api.example.com/slow', init: {} },
-            { timeout: 20 },
-            new FetchTransport()
-        );
+        const sending = Delivery.send({ url: 'https://api.example.com/slow', init: {} }, 20, new FetchTransport());
 
         await expect(sending).rejects.toHaveProperty('name', 'TimeoutError');
         expect(fetch).toHaveBeenCalledTimes(1);

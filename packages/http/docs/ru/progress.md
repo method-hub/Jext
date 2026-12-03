@@ -47,7 +47,7 @@ http.get('/api/report').onUploadProgress(render); // не скомпилируе
 | `src/Contract/Progress.ts` | интерфейсы, тип | `Progress { loaded, total?, percent? }`, `ProgressListener`, `ProgressOptions { onUploadProgress?, onDownloadProgress? }`. | `FluentRequest`, `SendOptions`, транспорты |
 | `plugins/progress.ts` | плагин | `transport(url, options)` выбирает транспорт по таблице выше. | `Kit.transport()` |
 | `src/Root/Kit.ts` | класс | `transport(url, options)`: простой `fetch` без слушателей, транспорт плагина progress со слушателями, `HttpError`, если плагин не стоит. | `Http.send()` |
-| `src/Delivery/Delivery.ts` | класс, статический | `send(request, options, transport)` отправляет каждую попытку через переданный транспорт. | `Http.send()` |
+| `src/Delivery/Delivery.ts` | класс, статический | `send(request, timeout, transport)` отправляет одну попытку через переданный транспорт; плагин retry (`Retrying`) отправляет через него каждую попытку. | `Http.send()`, `Retrying` |
 
 ## Классы
 
@@ -56,8 +56,7 @@ classDiagram
     direction LR
 
     class Delivery {
-        +send(request, options, transport)$ Promise~Response~
-        -attempt(url, init, state)$ Promise~Response~
+        +send(request, timeout, transport)$ Promise~Response~
     }
 
     class Kit {
@@ -213,8 +212,8 @@ sequenceDiagram
 
 ## Вместе с таймаутами и повторами
 
-`Delivery` создаёт один транспорт на запрос и отправляет через него каждую попытку, поэтому `.timeout()` и
-`.retry()` работают с обоими:
+`Http` выбирает один транспорт на запрос и отправляет через него каждую попытку (с `.retry()` через плагин retry),
+поэтому `.timeout()` и `.retry()` работают с обоими:
 
 - сигнал таймаута доходит до XHR как `init.signal` и отменяет его;
 - каждая попытка сообщает прогресс с нуля: повторная отправка снова начинается с 0%;
@@ -241,7 +240,7 @@ sequenceDiagram
 | `Meter` | `tests/Unit/Transport/Meter/`: процент от известного размера, неизвестный размер, пустое тело, байт больше размера, `Content-Length`, его нет или он невалидный, сжатое тело, подсчёт кусков, ленивость, отмена, ошибка источника |
 | `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: без слушателя, загрузка с `Content-Length` и без, ничего до чтения тела, нет тела, статус и заголовки сохраняются, `fetch` отклонён, `fetch` клиента (`client-fetch`; `tests/Feature/Http/Http.fetch.progress`) |
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` с фейковым `XMLHttpRequest`: что открывается и отправляется, credentials, `Response`, 204, отправка с известным размером, размер из тела и 100% в конце, неизвестный размер, загрузка, сетевая ошибка, отмена, отменён заранее, потоковое тело |
-| выбор транспорта | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` без слушателей, ошибка без плагина), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` с транспортом плагина: XHR для слушателя отправки, `fetch` для слушателя загрузки, нет XHR (Node), объект `Request`, повторы сообщают каждую попытку |
+| выбор транспорта | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` без слушателей, ошибка без плагина), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` с транспортом плагина: XHR для слушателя отправки, `fetch` для слушателя загрузки, нет XHR (Node), объект `Request`; `tests/Unit/Delivery/Retrying/Retrying.send.transport.progress`: повторы сообщают каждую попытку |
 | объект запроса | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (проверка на этапе компиляции); `Http.send.download-progress` |
 | `http` против локального сервера | `tests/Feature/Http/Http.download-progress`, `Http.upload-progress` |
 | по сети | `tests/Integration/Http/Http.get.download-progress`, `Http.get.download-progress.unknown`, `Http.post.upload-progress` (XHR из jsdom к локальному серверу) |

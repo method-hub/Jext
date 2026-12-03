@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Delivery from '@Http/Delivery/Delivery';
+import type { Transport } from '@Http/Contract/Transport';
+import Retrying from '@Http/Delivery/Retrying';
 import FetchTransport from '@Http/Transport/FetchTransport';
 
-describe('Delivery.send should give every attempt its own signal', () => {
+describe('Retrying.send should give every attempt its own signal', () => {
     let fetch: MockInstance;
 
     beforeEach(() => {
@@ -13,11 +15,9 @@ describe('Delivery.send should give every attempt its own signal', () => {
     });
 
     it('when a request with a timeout is repeated', async () => {
-        await Delivery.send(
-            { url: 'https://api.example.com/users', init: {} },
-            { timeout: 1000, retry: { limit: 1, delay: 0 } },
-            new FetchTransport()
-        );
+        const timed: Transport = { send: (url, init) => Delivery.send({ url, init }, 1000, new FetchTransport()) };
+
+        await Retrying.send({ url: 'https://api.example.com/users', init: {} }, { limit: 1, delay: 0 }, timed);
 
         const [[, first], [, second]] = fetch.mock.calls as Array<[string, RequestInit]>;
 

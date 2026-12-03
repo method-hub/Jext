@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('http should return the 503 of a POST with a streamed body without repeating it', () => {
     let server: Server;
@@ -21,13 +22,14 @@ describe('http should return the 503 of a POST with a streamed body without repe
     });
 
     it('when retry allows POST but the stream cannot be read again', async () => {
+        const client = http.extend({ use: [retry] });
         const body = new ReadableStream<Uint8Array>({
             start(controller) {
                 controller.enqueue(new TextEncoder().encode('{"sum":100}'));
                 controller.close();
             },
         });
-        const request = http
+        const request = client
             .post<unknown, { message: string }>(`${origin}/orders`)
             .body(body)
             .retry({ limit: 2, delay: 0, methods: ['POST'] });

@@ -68,6 +68,11 @@
       "import": "./dist/plugins/same-origin.mjs",
       "require": "./dist/plugins/same-origin.cjs"
     },
+    "./retry": {
+      "types": "./dist/types/plugins/retry.d.ts",
+      "import": "./dist/plugins/retry.mjs",
+      "require": "./dist/plugins/retry.cjs"
+    },
     "./xml": {
       "types": "./dist/types/plugins/xml.d.ts",
       "import": "./dist/plugins/xml.mjs",

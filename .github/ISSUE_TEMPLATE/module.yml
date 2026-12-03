@@ -17,6 +17,13 @@ body:
     validations:
       required: true
   - type: textarea
+    id: research
+    attributes:
+      label: Deep research
+      description: The report of a deep research on the API, as a file or a link (the research mode of a model, not a chat answer; it lists its sources). Up to two more come later, when the discussion hits a dispute; each gets the earlier reports and this discussion as its input.
+    validations:
+      required: true
+  - type: textarea
     id: api
     attributes:
       label: The API and its specification
@@ -89,6 +96,8 @@ body:
         - label: I checked the open issues, and this module is not proposed yet.
           required: true
         - label: Every claim about the API is checked against its specification or MDN.
+          required: true
+        - label: The deep research report is attached, with its sources; it is not committed to the repository.
           required: true
         - label: After the discussion I will open a pull request with the spec, an ADR, the architecture and the interfaces, without the implementation.
           required: true

@@ -312,7 +312,14 @@ architecture and your vision of how to build it. A module starts as a discussion
 applies) differ, its pitfalls, and the libraries people use for it today. This expertise is what we ask for, and the
 proposal has to show it.
 
+**0. Research the API.** Before the issue, run one deep research on the API: the research mode of a model (Gemini
+Deep Research, ChatGPT deep research, Claude Research…), not a chat answer. The report lists its sources; an answer
+without sources does not count. Check every claim you take from it against the specification or MDN. The report is
+attached to the issue and later to the pull request; it is not stored in the repository.
+
 **1. Open a "Module proposal" issue.** The template asks for:
+
+- the deep research report, as a file or a link;
 
 - the API and links to its specification (WHATWG, W3C, TC39) and to MDN;
 - what the module adds over the native API: less code, a new capability, or the same behaviour in every browser.
@@ -323,11 +330,14 @@ proposal has to show it.
 - the public API you propose, as TypeScript interfaces, and one task written with the native API and with the module;
 - your experience with this API.
 
-**2. Discuss it.** The maintainers and the community ask questions and argue; your agent helps you answer and
-rework the design. The maintainer decides whether the module is accepted and with which API.
+**2. Discuss it.** The maintainers, the community and the agents discuss the architecture of the module from the
+report: they ask questions and argue, and your agent helps you answer and rework the design. When the discussion runs
+into a conflict or a dispute that the report does not settle, run another deep research, up to three in all. Each new
+research gets, as its input, the earlier reports and the discussion of the issue, of people and of agents alike, and
+its report is attached to the issue too. The maintainer decides whether the module is accepted and with which API.
 
 **3. Open the proposal pull request.** It holds the design and the code at the level of interfaces, without the
-implementation:
+implementation, and its description links the research reports of the issue:
 
 - `packages/<name>/` with `AGENTS.md`, `README.md` and `RUADME.md` (how the module will be used);
 - `spec/{en,ru}/` with the requirements, all `planned` ([ADR 0013](../adr/en/0013-specifications.md));

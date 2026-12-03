@@ -59,8 +59,8 @@ Details: [Development with AI Agents](.github/docs/en/CONTRIBUTING.md#-developme
 ## Proposing a new module
 
 Know a JavaScript or Web API well? Take a module that is not built yet from the
-[issues](https://github.com/method-hub/Jext/issues), or suggest one with the "Module proposal" template: the API and
-its specification, what the module adds over the native one, browser support, pitfalls, a comparison with other
+[issues](https://github.com/method-hub/Jext/issues), or suggest one with the "Module proposal" template: a deep
+research report on the API (the research mode of a model, with sources), the API and its specification, what the module adds over the native one, browser support, pitfalls, a comparison with other
 libraries and the interfaces you propose. After the discussion comes a pull request with the spec, an ADR, the
 architecture and the interfaces, without the implementation. The maintainer decides. Details:
 [Proposing a new module](.github/docs/en/CONTRIBUTING.md#-proposing-a-new-module).

@@ -11,6 +11,7 @@ const plugins = [
   'dedupe',
   'cache',
   'schema',
+  'same-origin',
   'xml',
   'csv',
   'ndjson',

@@ -24,7 +24,8 @@ template [0000-template.md](0000-template.md).
 | [0013](0013-specifications.md) | Every package has a specification: numbered requirements with a status and their proof | accepted |
 | [0014](0014-feature-tests-without-mocks.md) | Feature tests run a whole slice without mocks | accepted |
 | [0015](0015-work-scopes.md) | Every task has a work scope, and CI checks it | accepted |
-| [0016](0016-size-tests.md) | Size tests compare each package with its competitors and gate CI | accepted |
+| [0016](0016-size-tests.md) | Size tests compare each package with its competitors and gate CI | accepted, amended by 0018 |
 | [0017](0017-release-from-main.md) | The release pull request is opened from main | accepted |
+| [0018](0018-size-budgets.md) | A package may set a size budget instead of its competitors | accepted |
 
 Package decisions: [collection](../../../../packages/collection/adr/en/README.md), [http](../../../../packages/http/adr/en/README.md).

@@ -2,7 +2,7 @@
 
 [English version](../en/0016-size-tests.md)
 
-- Статус: принято
+- Статус: принято, дополнено [0018](0018-size-budgets.md)
 - Дата: 2026-12-02
 - Ответственный: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Агент: Claude (Claude Code)

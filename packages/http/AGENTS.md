@@ -66,7 +66,7 @@ ADR 0012; the UMD file bundles it.
 - A new or reordered parser updates the table and diagrams in `docs/{en,ru}/formats.md` and `README.md`; a changed return
   type also needs an ADR in `adr/en/` and `adr/ru/`. A parser that should be reachable through `.as()` also gets a key in
   `Formats` (`src/Contract/Format.ts`) and `formats` in its plugin. A new parser goes into a plugin, not into the core
-  (`Bootstrap`), unless every app needs it: the core must stay smaller than ofetch (HTTP-NFR-01).
+  (`Bootstrap`), unless every app needs it: the core must stay within 4096 B (HTTP-NFR-01).
 - A feature of a plugin is typed by the features of the client: a method goes into an interface added to `Chained` or
   `Http` only when `F` has the feature, an option uses `Installed<'<feature>', F, T>`. Without the plugin the call
   must give `Kit.missing('<feature>')`, never `undefined is not a function`.

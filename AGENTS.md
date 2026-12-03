@@ -29,9 +29,11 @@ at once, and prove it:
   It must be no slower than before and no slower than them; put the numbers in the pull request. In collection
   every method with an analogue races them (collection ADR 0010): the function against their functions, the wrapper
   against their wrappers and pipes, a write on the mutable wrapper; the test fails locally below 0.9 of the best.
-- **Size** (Size tests, ADR 0016): the package, bundled for the browser, minified and gzipped, must be smaller than
-  its competitors (http: ky, axios, ofetch). `packages/<pkg>/tests/Size` checks it and fails CI; put the numbers in
-  the pull request. A feature not every app needs goes into a plugin in a subpath export, not into the core.
+- **Size** (Size tests, ADR 0016, ADR 0018): the package, bundled for the browser, minified and gzipped, must stay
+  within the budget its specification sets (http, HTTP-NFR-01: the core 4096 B, a plugin 1536 B, everything 10240 B),
+  or, without a budget, be smaller than its competitors. The competitors are logged next to it either way.
+  `packages/<pkg>/tests/Size` checks it and fails CI; put the numbers in the pull request. A feature not every app
+  needs goes into a plugin in a subpath export, not into the core.
 - **Developer experience** (a principle, not measured): the API must take less code and read more clearly than the
   alternatives for the same task. For http the lessons in `examples/` show it next to fetch, XMLHttpRequest, axios,
   ky and ofetch; a new behaviour worth showing gets a lesson.
@@ -219,8 +221,8 @@ public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.m
 the root, several packages together. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
 **Performance** measures and logs timings; it fails locally when jext is slower (collection ADR 0010) and never
-gates CI. **Size** (ADR 0016) bundles the package and each competitor with esbuild for the browser (minified, gzip
-level 9) and fails, CI included, when the package is not smaller.
+gates CI. **Size** (ADR 0016, ADR 0018) bundles the package and each competitor with esbuild for the browser
+(minified, gzip level 9) and fails, CI included, when the package is over its budget (or, without one, not smaller).
 
 - **Every change comes with tests in the same commit.** New behaviour gets new test files. An existing test is
   rewritten only when the API it covers changes or is modified; otherwise it stays as it is and new tests go next

@@ -67,7 +67,13 @@ const plugins = [
     'decoder',
 ];
 
-describe('Http.all should be smaller than the clients with the same features, minified and gzipped', () => {
+/** The budget of the core with every plugin, min + gzip (HTTP-NFR-01). */
+const BUDGET = 10_240;
+
+/** The budget of what one plugin adds to the core, min + gzip (HTTP-NFR-01). */
+const PLUGIN_BUDGET = 1536;
+
+describe('Http.all should stay within its budgets of 10 KB and 1.5 KB a plugin, minified and gzipped', () => {
     const sizes = new Map<string, number>();
     let dist: string;
 
@@ -92,14 +98,23 @@ describe('Http.all should be smaller than the clients with the same features, mi
 
             sizes.set(`+ ${name}`, (await measure(entry, ['fast-xml-parser'])) - core);
         }
+
+        // The clients with the same features, for the table only (ADR 0018)
+        for (const [name, entry] of Object.entries(competitors)) {
+            sizes.set(name, await measure(entry));
+        }
     }, 60_000);
 
-    it.each(['ky', 'axios'])('when every plugin is installed and compared with %s', async (name) => {
-        const entry = competitors[name];
+    it('when every plugin is installed', () => {
+        const all = sizes.get('http + all') as number;
 
-        sizes.set(name, await measure(entry));
+        expect(all).toBeLessThanOrEqual(BUDGET);
+    });
 
-        expect(sizes.get('http + all')).toBeLessThan(sizes.get(name) as number);
+    it.each(plugins)('when the %s plugin is installed alone', (name) => {
+        const added = sizes.get(`+ ${name}`) as number;
+
+        expect(added).toBeLessThanOrEqual(PLUGIN_BUDGET);
     });
 
     afterAll(async () => {

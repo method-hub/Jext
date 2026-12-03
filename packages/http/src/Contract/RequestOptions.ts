@@ -5,6 +5,7 @@ import type { FormatName } from '@Http/Contract/Format';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
+import type { FetchInit } from '@Http/Contract/FetchInit';
 
 /**
  * @summary Options of any request, named exactly like the chain methods of `HttpRequest`.
@@ -20,6 +21,8 @@ export interface RequestOptions<F extends Feature = Feature> {
     signal?: AbortSignal;
     /** Same as `.keepalive()`: lets the request outlive the page, like `fetch(url, { keepalive: true })`. */
     keepalive?: boolean;
+    /** Same as `.init()`: options of `fetch` such as `credentials` or `cache`, over the `init` of the client. */
+    init?: FetchInit;
     /** Same as `.timeout()`: the time one attempt may take, in ms; `0` turns off the timeout of the client. */
     timeout?: number;
     /** Same as `.retry()`: how failed attempts are repeated; `0` turns off the retries of the client. */

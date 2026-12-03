@@ -27,7 +27,11 @@ describe('Http.send should return the value the schema returned', () => {
             { schema }
         );
 
-        expect(result).toEqual({ data: { id: 1, checked: true }, error: null });
+        expect(result).toEqual({
+            data: { id: 1, checked: true },
+            error: null,
+            response: expect.any(Response) as Response,
+        });
     });
 
     afterEach(() => vi.restoreAllMocks());

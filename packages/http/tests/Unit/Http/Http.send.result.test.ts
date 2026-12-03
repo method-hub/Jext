@@ -13,7 +13,7 @@ describe('Http.send should return the data and no error', () => {
 
         const result = await http.send<string>('https://api.example.com/text');
 
-        expect(result).toEqual({ data: 'hello', error: null });
+        expect(result).toEqual({ data: 'hello', error: null, response: expect.any(Response) as Response });
     });
 
     afterEach(() => vi.restoreAllMocks());

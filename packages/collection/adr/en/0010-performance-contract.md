@@ -1,6 +1,6 @@
-# 0008. collection: every method races the libraries, function against functions, wrapper against wrappers
+# 0010. collection: every method races the libraries, function against functions, wrapper against wrappers
 
-[Русская версия](../ru/0008-performance-contract.md)
+[Русская версия](../ru/0010-performance-contract.md)
 
 - Status: accepted
 - Date: 2026-12-03

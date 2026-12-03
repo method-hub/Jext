@@ -256,6 +256,7 @@ public then(onFulfilled, onRejected) {
 | `query` | `.query()` | `Query` |
 | `signal` | `.signal()` | `AbortSignal` |
 | `keepalive` | `.keepalive()` | `boolean` |
+| `init` | `.init()` | `FetchInit` (`RequestInit` without method, body, headers, signal, keepalive) |
 | `as` | `.as()` | `Format` |
 | `schema` | `.schema()` | `StandardSchema` |
 | `timeout` | `.timeout()` | `number` |

@@ -18,7 +18,13 @@ if (error) {
 }
 ```
 
-`send()` never throws: every outcome is `{ data, error }`.
+`send()` never throws: every outcome is `{ data, error }`. A successful one also carries the `Response`, for its
+status and headers:
+
+```ts
+const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2 });
+if (!error) pager.total = Number(response.headers.get('X-Total-Count')); // the body is already in data
+```
 
 ```ts
 await http.post('/api/users').body({ name: 'Alice' }); // JSON with Content-Type: application/json
@@ -70,6 +76,13 @@ const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Auth
 await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; repeats a 503 or a dropped connection
 ```
 
+Any option of `fetch` for the whole client or one request, and your own `fetch` (a wrapper for logs or tests):
+
+```ts
+const api = http.extend({ init: { credentials: 'include' }, fetch: traced }); // cookies on every request
+await api.get('/report').init({ cache: 'no-store' }); // over the init of the client, field by field
+```
+
 Progress of an upload (through `XMLHttpRequest`, in every browser) and of a download, with the `progress` plugin:
 
 ```ts
@@ -118,7 +131,7 @@ await Promise.all([api.get('/me'), api.get('/me')]); // one request, two results
 ## Size and speed
 
 The core is 3.94 KB min + gzip, smaller than ofetch (3.95), ky (10.69) and axios (22.04); with every plugin it is
-7.47 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+7.48 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

@@ -11,7 +11,7 @@ describe('FluentRequest should pass the same format and schema from options as f
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, Decoding]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
     });
 
     it('when as and schema come in the options object', async () => {

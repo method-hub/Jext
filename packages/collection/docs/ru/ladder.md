@@ -20,12 +20,26 @@ classDiagram
         +transform(callback) W
         +up(calls) ArrayExtensions
         +chain(steps) unknown
+        +pipe(steps) Wrapped
+        +fork(calls) ObjectExtensions
+        +is(predicate) BooleanExtensions
+        +assert(predicate, error) W
+        +catch(handler) W
+        +result() Result
+        +whenEmpty(step) W
+        +whenNotEmpty(step) W
+        +otherwise(fallback) W
+        +validate(schema) Wrapped
         #self()* W
+        #blank()* boolean
         #wrapAny(value)* unknown
+        #failed(error) Failure
     }
     class ArrayPipeline~T~ {
         +mutable() ArrayExtensions
         +immutable() ArrayExtensions
+        +lazy() ArrayLazy
+        #blank() boolean
         #edit(change) ArrayExtensions
         #wrap(array, inPlace)* ArrayExtensions
     }
@@ -62,10 +76,10 @@ classDiagram
 
 | Слой            | Файл                       | Что в нём                                                                    |
 | --------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `Value`         | `src/Value.ts`             | Значение, `get()` и `value`                                                  |
-| `Pipeline`      | `src/Pipeline.ts`          | `tap`, `when`, `unless`, `alt`, `cond`, `transform`, `up`, `chain` для всех типов |
-| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | Типизированный `wrap()` и методы, которые есть только у этого типа (Array: `mutable`, `immutable`) |
-| `<T>Root`       | `src/<T>/<T>Root.ts`       | Преобразования: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…        |
+| `Value`         | `src/Value.ts`             | Значение, `get()`, `value` и `toJSON()`                                      |
+| `Pipeline`      | `src/Pipeline.ts`          | Для всех типов: условия, `tap`, `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `whenEmpty`, `whenNotEmpty`, `otherwise`, `validate`, модель ошибок (`assert`, `catch`, `result`) |
+| `<T>Pipeline`   | `src/<T>/<T>Pipeline.ts`   | Типизированный `wrap()`, `blank()` (что значит «пусто» для типа) и методы, которые есть только у этого типа (Array: `mutable`, `immutable`, `lazy`) |
+| `<T>Root`       | `src/<T>/<T>Root.ts`       | Преобразования: `toString`, `toJson`, `toXML`, `toArray`, `toObject`…, и `[Symbol.iterator]` там, где есть элементы |
 | `<T>Prototype`  | `src/<T>/<T>Prototype.ts`  | Нативные методы типа, которые возвращают обёртку                             |
 | `<T>Extensions` | `src/<T>/<T>Extensions.ts` | Методы Jext; единственный конкретный класс, его и возвращает `collection()`  |
 
@@ -76,6 +90,7 @@ classDiagram
 | --------------------- | ---------------------------------------------------------- | ------------------------ | ----------------------- |
 | `ArrayExtensions<T>`  | `toString`, `toJson`, `toXML`, `toObject`, `toSet`         | `map`, `filter`          | `after`, `extract`      |
 | `NumberExtensions`    | `toString`, `toJson`, `toBoolean`, `toArray`, `toObject`   | `toFixed`, `toPrecision` | `clamp`, `inRange`      |
+| `BooleanExtensions`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | — (в `Boolean.prototype` их нет) | `and`, `or`, `xor`, `not`, `choose` |
 | `StringExtensions`    | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | `trim`, `split`          | `capitalize`, `palindrome` |
 | `ObjectExtensions<T>` | `toString`, `toJson`, `toXML`, `toArray`, `toMap`          | `keys`, `entries`        | `pick`, `omit`          |
 | `SetExtensions<T>`    | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |

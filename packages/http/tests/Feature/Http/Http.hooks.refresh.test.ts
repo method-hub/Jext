@@ -44,7 +44,7 @@ describe('http should repeat a request with a fresh token from a hook', () => {
 
         const result = await client.get<{ id: number }>(`${origin}/me`);
 
-        expect(result).toEqual({ data: { id: 1 }, error: null });
+        expect(result).toEqual({ data: { id: 1 }, error: null, response: expect.any(Response) as Response });
         expect(requests).toBe(2);
     });
 

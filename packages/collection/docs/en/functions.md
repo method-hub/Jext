@@ -34,7 +34,8 @@ Who copies, so that nothing is copied twice:
 - `transform` and `up` give their callbacks the value without a copy, typed read-only (`ReadonlyValue<T>`:
   `readonly T[]`, `ReadonlySet`, `ReadonlyMap`, `Readonly<T>`), so a callback that changes it does not compile.
   Conditions, `tap` and the steps of `when` get the value or the wrapper without a copy too: they read, and wrapper
-  methods copy.
+  methods copy. `pipe` and `fork` pass the value without a copy as well; `pipe` keeps its own type so that ordinary
+  functions with mutable parameters plug in, and they must not change it.
 - Copies are shallow: nested objects are shared between the original and the result.
 
 Array writes in mutable mode change the wrapper's own array instead: see [Array write modes](write-modes.md).

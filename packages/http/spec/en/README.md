@@ -21,11 +21,11 @@ Requirements for every package of the repository: [.github/docs/spec](../../../.
 
 | Area | | Requirements | done |
 | --- | --- | --- | --- |
-| [HTTP-REQ](requests/README.md) | Requests | 8 | 8 |
-| [HTTP-RES](results/README.md) | Results and errors | 5 | 5 |
+| [HTTP-REQ](requests/README.md) | Requests | 9 | 9 |
+| [HTTP-RES](results/README.md) | Results and errors | 6 | 6 |
 | [HTTP-FMT](formats/README.md) | Response formats | 8 | 8 |
 | [HTTP-SCH](schema/README.md) | Validation | 4 | 4 |
-| [HTTP-CLI](client/README.md) | Clients | 6 | 6 |
+| [HTTP-CLI](client/README.md) | Clients | 7 | 7 |
 | [HTTP-REL](reliability/README.md) | Timeouts, retries, abort, dedupe | 6 | 6 |
 | [HTTP-PRG](progress/README.md) | Progress | 4 | 4 |
 | [HTTP-STR](streams/README.md) | Streams | 8 | 8 |

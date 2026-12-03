@@ -15,6 +15,15 @@ import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
  */
 export default abstract class ObjectPipeline<T extends object> extends Pipeline<T, ObjectExtensions<T>> {
     /**
+     * @summary Says whether the value is empty: an object is empty when it has no own enumerable keys.
+     *
+     * @returns `true` for `{}`.
+     */
+    protected blank(): boolean {
+        return Object.keys(this.value).length === 0;
+    }
+
+    /**
      * @summary Wraps an object into the concrete object wrapper.
      *
      * @param object - The object to wrap.

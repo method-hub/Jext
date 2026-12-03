@@ -12,3 +12,4 @@
 | [HTTP-CLI-04](HTTP-CLI-04.md) | Расширение расширенного клиента | `MUST` | `сделано` |
 | [HTTP-CLI-05](HTTP-CLI-05.md) | Хуки | `MUST` | `сделано` |
 | [HTTP-CLI-06](HTTP-CLI-06.md) | Плагины через `use` | `MUST` | `сделано` |
+| [HTTP-CLI-07](HTTP-CLI-07.md) | Свой `fetch` | `SHOULD` | `сделано` |

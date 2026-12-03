@@ -11,7 +11,7 @@ describe('FluentRequest.onUploadProgress should pass the listener to the sender'
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, SendOptions]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'POST',
             url: 'https://api.example.com/files',

@@ -13,7 +13,7 @@ describe('Http.get should resolve with the Result', () => {
 
         const result = await http.get<string>('https://api.example.com/text');
 
-        expect(result).toEqual({ data: 'hello', error: null });
+        expect(result).toEqual({ data: 'hello', error: null, response: expect.any(Response) as Response });
     });
 
     afterEach(() => vi.restoreAllMocks());

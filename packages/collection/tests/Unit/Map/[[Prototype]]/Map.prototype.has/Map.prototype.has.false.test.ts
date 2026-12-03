@@ -5,7 +5,7 @@ describe('MapExtensions.has should return false', () => {
     it('when the map does not have the key', () => {
         const sut = MapExtensions.of<string, number>(new Map([['a', 1]]));
 
-        const result = sut.has('b');
+        const result = sut.has('b').get();
 
         expect(result).toEqual(false);
     });

@@ -10,7 +10,9 @@ flowchart LR
     S -- yes --> SE[StringExtensions]
     S -- no --> N{isNumber?}
     N -- yes --> NE[NumberExtensions]
-    N -- no --> ST{isSet?}
+    N -- no --> B{isBoolean?}
+    B -- yes --> BE[BooleanExtensions]
+    B -- no --> ST{isSet?}
     ST -- yes --> STE["SetExtensions#lt;T#gt;"]
     ST -- no --> M{isMap?}
     M -- yes --> ME["MapExtensions#lt;K, V#gt;"]
@@ -19,8 +21,10 @@ flowchart LR
     O -- no --> U[undefined]
 ```
 
-Код: `index.ts`, проверки типов в `src/types.ts`. Массивы, Set и Map тоже объекты, поэтому их проверяют раньше
-`isObject`. Любое другое значение (boolean, `null`, bigint, Date…) пока возвращает `undefined`. При заворачивании
+Код: `index.ts`, который вызывает `src/Abstracts/wrapAny.ts`; проверки типов в `src/types.ts`. Массивы, Set и Map
+тоже объекты, поэтому их проверяют раньше `isObject` (`Date` или `RegExp` получают `ObjectExtensions`). Любое другое
+значение (`null`, `undefined`, функция, bigint, symbol) возвращает `undefined`. `pipe`, `choose` и `catch` выбирают
+обёртку своего результата так же, но такое значение отдают как есть. При заворачивании
 значение не копируется: `collection(array).get()` возвращает тот же массив. Каждый метод, который что-то меняет,
 работает на копии.
 
@@ -28,6 +32,7 @@ flowchart LR
 collection([1, 2]);                 // ArrayExtensions<number>
 collection('abc');                  // StringExtensions
 collection(42);                     // NumberExtensions
+collection(true);                   // BooleanExtensions
 collection(new Set([1]));           // SetExtensions<number>
 collection(new Map([['a', 1]]));    // MapExtensions<string, number>
 collection({ a: 1 });               // ObjectExtensions<{ a: number }>

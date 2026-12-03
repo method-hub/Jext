@@ -70,6 +70,8 @@ classDiagram
 | `retry` | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
 | `hooks` | appended: the hooks of the client first, then the new ones | — (hooks are set only on a client) |
+| `init` (options of `fetch`) | merged field by field; a field set again wins | merged; `.init()` of the request wins, its method, body, headers, signal and keepalive always win |
+| `fetch` | replaced | — (set only on a client) |
 | `use` | added: the plugins of the client stay, a plugin installed again is skipped | — (plugins are installed only on a client) |
 
 ```mermaid
@@ -89,12 +91,32 @@ The settings are applied in `send()`, so the request object and the low-level `s
 
 1. `BaseUrl.resolve(baseUrl, url)` for a string or `URL`. A `Request` object is sent as it is, without `baseUrl`
    and the client headers (it already carries its own URL and headers); `timeout` and `retry` still apply.
-2. The client headers are copied into a new `Headers`, and the headers of `init` are set on top.
+2. The `init` of the client (`credentials`, `cache`, `dispatcher` on Node…) goes under the `RequestInit` of the
+   request, then the client headers are copied into a new `Headers`, and the headers of `init` are set on top.
 3. `timeout`, `retry` and `dedupe` of `options` win; when they are not given, the values of the client are used.
 4. The `beforeRequest` hooks get the result, the request goes out (shared when `dedupe` allows it), the
    `afterResponse` hooks get the response: see [Hooks and dedupe](hooks.md#hooks-and-dedupe-hooks-dedupe).
 
-When the client has no headers and no hooks, `init` reaches `fetch` unchanged. `http.sse()` uses steps 1, 2 and 4.
+`http.sse()` uses steps 1, 2 and 4.
+
+### Your own `fetch`
+
+`http.extend({ fetch })` sends every request of the client through a function with the signature of `fetch`: a
+wrapper that logs or measures, a stub in a test without replacing `globalThis.fetch`, the `fetch` a framework hands
+to a page. `Kit.transport()` wraps it into the `Transport` of a request without progress, and calls it as a plain
+function, so the global `fetch` itself may be passed: it throws "Illegal invocation" when called as a method.
+`Http.exchange()` (the connections of `http.sse()` and `http.ndjson()`) uses it too. A request with a progress
+listener goes through the transport of the progress plugin, `XMLHttpRequest`, and not through this function.
+
+```ts
+const traced: Fetch = async (url, init) => {
+    const started = performance.now();
+    const response = await fetch(url, init);
+    metrics.record(String(url), performance.now() - started);
+    return response;
+};
+const api = http.extend({ fetch: traced, init: { credentials: 'include' } });
+```
 
 ## `BaseUrl`: how the URL is joined
 

@@ -19,7 +19,7 @@ describe('Http.extend should apply its retries to every request', () => {
 
         const result = await api.get<string>('/users');
 
-        expect(result).toEqual({ data: 'ok', error: null });
+        expect(result).toEqual({ data: 'ok', error: null, response: expect.any(Response) as Response });
         expect(fetch).toHaveBeenCalledTimes(2);
     });
 

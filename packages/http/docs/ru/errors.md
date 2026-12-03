@@ -2,9 +2,11 @@
 
 [English version](../en/errors.md)
 
-`send<T, E>()` возвращает `Result<T, E>`: `{ data: T, error: null }` или `{ data: null, error: HttpError<E> }`.
-Исключений нет, поэтому один `if (error)` обрабатывает любой сбой, а после него TypeScript (со `strictNullChecks`)
-знает, что `data` это `T`.
+`send<T, E>()` возвращает `Result<T, E>`: `{ data: T, error: null, response: Response }` или
+`{ data: null, error: HttpError<E> }`. Исключений нет, поэтому один `if (error)` обрабатывает любой сбой, а после него
+TypeScript (со `strictNullChecks`) знает, что `data` это `T`, а `response` это ответ 2xx, для статуса и заголовков
+([ADR 0017](../../adr/ru/0017-fetch-options-and-response.md)). При ошибке ответ, если он был, лежит в
+`error.response`.
 
 | Что случилось | `error.status` | `error.data` | `error.response` | `error.cause` |
 | --- | --- | --- | --- | --- |
@@ -12,6 +14,7 @@
 | 4xx, 5xx | статус | тело ошибки, разобранное той же цепочкой, `null`, если разобрать нельзя | `Response` | — |
 | ответа нет: сеть, CORS, отмена | `0` | `null` | `null` | отказ `fetch` (последний после повторов) |
 | попытка дольше `.timeout()` | `0`, сообщение `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
+| сигнал вызывающего кода истёк (`.signal(AbortSignal.timeout(ms))`) | `0`, сообщение `The request timed out` | `null` | `null` | `TimeoutError` |
 | 2xx, но тело не читается или не разбирается (в том числе в формате из `.as()`) | статус | `null` | `Response` | ошибка (`SyntaxError`, `TypeError`) |
 | `.as()` с форматом, слушатель прогресса или `dedupe`, чей плагин не стоит (вызов из JavaScript; TypeScript такое не компилирует) | `0`, сообщение `No plugin adds "<feature>": install it with http.extend({ use: [plugin] })` | `null` | `null` | — |
 | 2xx, данные не прошли `.schema()`: `ValidationError` | статус | `null` | `Response` | — (вместо него `issues` и `value`) |

@@ -27,7 +27,7 @@ at once, and prove it:
 - **Speed** (Performance tests): a new or changed hot method gets a performance test against the competitors in
   `packages/<pkg>/tests/Performance` (collection: lodash, es-toolkit, remeda, ramda; http: ky, ofetch, axios, fetch).
   It must be no slower than before and no slower than them; put the numbers in the pull request. In collection
-  every method with an analogue races them (collection ADR 0008): the function against their functions, the wrapper
+  every method with an analogue races them (collection ADR 0010): the function against their functions, the wrapper
   against their wrappers and pipes, a write on the mutable wrapper; the test fails locally below 0.9 of the best.
 - **Size** (Size tests, ADR 0016): the package, bundled for the browser, minified and gzipped, must be smaller than
   its competitors (http: ky, axios, ofetch). `packages/<pkg>/tests/Size` checks it and fails CI; put the numbers in
@@ -218,7 +218,7 @@ public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.m
 `http` against a local `node:http` server started in the file (the lessons through `useApi()` of `examples/api`); in
 the root, several packages together. **Browser** checks what only a real browser
 shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chromium, Firefox and WebKit.
-**Performance** measures and logs timings; it fails locally when jext is slower (collection ADR 0008) and never
+**Performance** measures and logs timings; it fails locally when jext is slower (collection ADR 0010) and never
 gates CI. **Size** (ADR 0016) bundles the package and each competitor with esbuild for the browser (minified, gzip
 level 9) and fails, CI included, when the package is not smaller.
 

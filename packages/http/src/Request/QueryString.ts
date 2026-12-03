@@ -21,9 +21,8 @@ export default class QueryString {
             return url;
         }
 
-        const hashAt = url.indexOf('#');
-        const base = hashAt === -1 ? url : url.slice(0, hashAt);
-        const hash = hashAt === -1 ? '' : url.slice(hashAt);
+        const [base] = url.split('#', 1);
+        const hash = url.slice(base.length);
         const separator = QueryString.separator(base);
 
         return `${base}${separator}${search}${hash}`;
@@ -56,7 +55,7 @@ export default class QueryString {
      * @returns `?`, `&`, or nothing when the URL already ends with one of them.
      */
     private static separator(base: string): string {
-        if (base.endsWith('?') || base.endsWith('&')) {
+        if (/[?&]$/u.test(base)) {
             return '';
         }
 

@@ -87,4 +87,18 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
     public toSet(): SetExtensions<T> {
         return new SetExtensions<T>(new Set(this.value));
     }
+
+    /**
+     * @summary Iterates over the elements, so the wrapper works in `for…of` and spread.
+     *
+     * @returns An iterator of the elements.
+     *
+     * @example
+     * [...collection([1, 2])]; // [1, 2]
+     *
+     * @see tests/Unit/Array/ArrayRoot
+     */
+    public [Symbol.iterator](): Iterator<T> {
+        return this.value[Symbol.iterator]();
+    }
 }

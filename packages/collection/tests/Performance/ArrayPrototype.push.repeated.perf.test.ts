@@ -7,7 +7,7 @@ import { race } from './support/race';
 
 /**
  * A write in a loop: append 100 elements one by one, each step a separate call.
- * The mutable wrapper is the yardstick (ADR 0008): it copies once and writes in place; the immutable wrapper and the
+ * The mutable wrapper is the yardstick (ADR 0010): it copies once and writes in place; the immutable wrapper and the
  * native loop are shown for reference. es-toolkit has no function that appends to an array, so it is not measured.
  */
 const SIZES = [10, 1_000, 100_000];

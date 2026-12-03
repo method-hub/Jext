@@ -18,7 +18,13 @@ if (error) {
 }
 ```
 
-`send()` никогда не бросает исключение: любой исход приходит как `{ data, error }`.
+`send()` никогда не бросает исключение: любой исход приходит как `{ data, error }`. Успешный ещё и несёт `Response`,
+для статуса и заголовков:
+
+```ts
+const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2 });
+if (!error) pager.total = Number(response.headers.get('X-Total-Count')); // тело уже в data
+```
 
 ```ts
 await http.post('/api/users').body({ name: 'Alice' }); // JSON с Content-Type: application/json
@@ -70,6 +76,13 @@ const api = http.extend({ baseUrl: 'https://api.example.com/v2', headers: { Auth
 await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; повторяет 503 и оборванное соединение
 ```
 
+Любая опция `fetch` для всего клиента или одного запроса и свой `fetch` (обёртка для логов или тестов):
+
+```ts
+const api = http.extend({ init: { credentials: 'include' }, fetch: traced }); // куки на каждом запросе
+await api.get('/report').init({ cache: 'no-store' }); // поверх init клиента, по полям
+```
+
 Прогресс загрузки на сервер (через `XMLHttpRequest`, в любом браузере) и скачивания, с плагином `progress`:
 
 ```ts
@@ -116,7 +129,7 @@ await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, �
 
 ## Размер и скорость
 
-Ядро весит 3,94 КБ min + gzip, меньше ofetch (3,95), ky (10,69) и axios (22,04); со всеми плагинами 7,47 КБ.
+Ядро весит 3,94 КБ min + gzip, меньше ofetch (3,95), ky (10,69) и axios (22,04); со всеми плагинами 7,48 КБ.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое

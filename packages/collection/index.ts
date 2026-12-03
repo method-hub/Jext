@@ -1,4 +1,5 @@
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
+import type BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 import type MapExtensions from '@Collection/Map/MapExtensions';
 import type NumberExtensions from '@Collection/Number/NumberExtensions';
 import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
@@ -27,6 +28,18 @@ export default function collection(value: string): StringExtensions;
  */
 export default function collection(value: number): NumberExtensions;
 /**
+ * @summary Wraps a boolean.
+ *
+ * @description The wrapper is an object and is always truthy: read the boolean with `get()` before `if`.
+ *
+ * @param value - The boolean to wrap.
+ * @returns A boolean wrapper.
+ *
+ * @example
+ * collection(true).and(() => false).get(); // false
+ */
+export default function collection(value: boolean): BooleanExtensions;
+/**
  * @summary Wraps an array.
  *
  * @description The array is not copied and never changed: every write works on a copy, and `mutable()` copies it
@@ -46,7 +59,7 @@ export default function collection<A>(value: readonly A[] | A[]): ArrayExtension
  * @returns A set wrapper.
  *
  * @example
- * collection(new Set([1, 2])).has(2); // true
+ * collection(new Set([1, 2])).has(2).get(); // true
  */
 export default function collection<A>(value: Set<A>): SetExtensions<A>;
 /**
@@ -74,10 +87,10 @@ export default function collection<A extends object>(value: A): ObjectExtensions
  * @summary Picks the wrapper for a value by its runtime type.
  *
  * @description Delegates to `src/Abstracts/wrapAny.ts`, the one place that picks the wrapper. Arrays, sets and maps are
- * checked before plain objects, because they are objects too.
+ * checked before plain objects, because they are objects too; booleans after numbers (ADR 0005).
  *
  * @param value - The value to wrap.
- * @returns The matching wrapper, or `undefined` for a value of another type (boolean, `null`, bigint…).
+ * @returns The matching wrapper, or `undefined` for a value of another type (`null`, a function, a bigint…).
  */
 export default function collection(value: unknown): unknown {
     return wrapAny(value);

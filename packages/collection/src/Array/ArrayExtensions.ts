@@ -4,6 +4,7 @@ import ArrayPrototype from '@Collection/Array/ArrayPrototype';
 import { anchorIndex } from '@Collection/Array/insert';
 import type { ArrayCallback, ArrayGuard, ArrayLeaf, ZipRow } from '@Collection/Array/arrayTypes';
 import wrapAny from '@Collection/Abstracts/wrapAny';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 
 /**
  * @summary The array wrapper that `collection()` returns.
@@ -105,15 +106,15 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
     /**
      * @summary Checks whether the array has no elements.
      *
-     * @returns `true` when the array is empty.
+     * @returns A boolean wrapper, `true` when the array is empty.
      *
      * @example
-     * collection([]).empty(); // true
+     * collection([]).empty().get(); // true
      *
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.empty
      */
-    public empty(): boolean {
-        return extensions.empty(this.value);
+    public empty(): BooleanExtensions {
+        return new BooleanExtensions(extensions.empty(this.value));
     }
 
     /**
@@ -331,7 +332,11 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.dropWhile
      */
     public dropWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T> {
-        return this.wrap(extensions.dropWhile(this.value, predicate));
+        try {
+            return this.wrap(extensions.dropWhile(this.value, predicate));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -450,7 +455,11 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.distinctBy
      */
     public distinctBy<K>(selector: ArrayCallback<T, K>): ArrayExtensions<T> {
-        return this.wrap(extensions.distinctBy(this.value, selector));
+        try {
+            return this.wrap(extensions.distinctBy(this.value, selector));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -525,7 +534,11 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.sortBy
      */
     public sortBy(selector: ArrayCallback<T, string | number>, direction?: 'asc' | 'desc'): ArrayExtensions<T> {
-        return this.wrap(extensions.sortBy(this.value, selector, direction));
+        try {
+            return this.wrap(extensions.sortBy(this.value, selector, direction));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -541,7 +554,11 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.scan
      */
     public scan<R>(step: (state: R, value: T, index: number) => R, initial: R): ArrayExtensions<R> {
-        return this.wrap(extensions.scan(this.value, step, initial));
+        try {
+            return this.wrap(extensions.scan(this.value, step, initial));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -693,30 +710,30 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @summary Compares the positions with `Object.is`, without going into nested values.
      *
      * @param other - The array to compare with.
-     * @returns `true` when every position holds the same value.
+     * @returns A boolean wrapper, `true` when every position holds the same value.
      *
      * @example
-     * collection([1, NaN]).same([1, NaN]); // true
+     * collection([1, NaN]).same([1, NaN]).get(); // true
      *
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.same
      */
-    public same(other: readonly unknown[]): boolean {
-        return extensions.same(this.value, other);
+    public same(other: readonly unknown[]): BooleanExtensions {
+        return new BooleanExtensions(extensions.same(this.value, other));
     }
 
     /**
      * @summary Compares nested values structurally.
      *
      * @param other - The array to compare with.
-     * @returns `true` when the nested values match; a hole differs from `undefined`.
+     * @returns A boolean wrapper, `true` when the nested values match; a hole differs from `undefined`.
      *
      * @example
-     * collection([{ a: [1] }]).equal([{ a: [1] }]); // true
+     * collection([{ a: [1] }]).equal([{ a: [1] }]).get(); // true
      *
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.equal
      */
-    public equal(other: readonly unknown[]): boolean {
-        return extensions.equal(this.value, other);
+    public equal(other: readonly unknown[]): BooleanExtensions {
+        return new BooleanExtensions(extensions.equal(this.value, other));
     }
 
     /**
@@ -815,7 +832,11 @@ export default class ArrayExtensions<T> extends ArrayPrototype<T> {
      * @see tests/Unit/Array/Extensions/Facade/ArrayExtensions.takeWhile
      */
     public takeWhile(predicate: ArrayCallback<T, boolean>): ArrayExtensions<T> {
-        return this.wrap(extensions.takeWhile(this.value, predicate));
+        try {
+            return this.wrap(extensions.takeWhile(this.value, predicate));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**

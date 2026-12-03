@@ -203,6 +203,8 @@ const routes: Route[] = [
             const limit = Number(url.searchParams.get('limit') ?? Infinity);
             const found = users(fixtures).filter((candidate) => !role || candidate.role === role);
 
+            // The size of the whole list, for a page of it (lesson 07.get.total)
+            response.setHeader('X-Total-Count', String(found.length));
             json(response, 200, found.slice(0, limit));
         },
     },

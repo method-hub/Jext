@@ -25,7 +25,7 @@ describe('http should return null data and no error', () => {
 
         const result = await request;
 
-        expect(result).toEqual({ data: null, error: null });
+        expect(result).toEqual({ data: null, error: null, response: expect.any(Response) as Response });
     });
 
     afterAll(async () => {

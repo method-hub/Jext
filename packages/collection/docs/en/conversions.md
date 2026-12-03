@@ -4,19 +4,24 @@
 
 ## Conversions (`<T>Root`) and the XML serializer
 
-| Method                 | Array                     | Number                | String               | Object               | Set                  | Map                         |
-| ---------------------- | ------------------------- | --------------------- | -------------------- | -------------------- | -------------------- | --------------------------- |
-| `toString(…)`          | join, `', '`              | radix, 10             | the string           | `key: value`, `', '` | join, `', '`         | `key: value`, `', '`        |
-| `toJson()`             | `JSON.stringify`          | `JSON.stringify`      | quoted string        | `JSON.stringify`     | as an array          | as an object                |
-| `toXML(…)`             | `<items><item>`           | —                     | `<value>`            | `<object><key>`      | `<items><item>`      | `<map><key>`                |
-| `toArray()`            | —                         | `[value]`             | characters           | values               | values               | `[key, value]` entries      |
-| `toObject()`           | `{ 0: a, 1: b }`          | `{ value }`           | —                    | —                    | —                    | `String(key)` properties    |
-| other                  | `toSet()`                 | `toBoolean()`         | `toNumber()`         | `toMap()`            | —                    | —                           |
+| Method                 | Array                     | Number                | String               | Object               | Set                  | Map                         | Boolean          |
+| ---------------------- | ------------------------- | --------------------- | -------------------- | -------------------- | -------------------- | --------------------------- | ---------------- |
+| `toString(…)`          | join, `', '`              | radix, 10             | the string           | `key: value`, `', '` | join, `', '`         | `key: value`, `', '`        | `'true'`         |
+| `toJson()`             | `JSON.stringify`          | `JSON.stringify`      | quoted string        | `JSON.stringify`     | as an array          | as an object                | `'true'`         |
+| `toJSON()`             | the array                 | the number            | the string           | the object           | an array             | a plain object              | the boolean      |
+| `toXML(…)`             | `<items><item>`           | —                     | `<value>`            | `<object><key>`      | `<items><item>`      | `<map><key>`                | `<value>`        |
+| `toArray()`            | —                         | `[value]`             | characters           | values               | values               | `[key, value]` entries      | `[value]`        |
+| `toObject()`           | `{ 0: a, 1: b }`          | `{ value }`           | —                    | —                    | —                    | `String(key)` properties    | —                |
+| `[Symbol.iterator]`    | elements                  | —                     | code points          | `[key, value]` pairs | values               | `[key, value]` entries      | —                |
+| other                  | `toSet()`                 | `toBoolean()`         | `toNumber()`         | `toMap()`            | —                    | —                           | `toNumber()`     |
 
-Text and booleans are raw values; arrays, objects, sets and maps come back as wrappers, so the chain goes on:
+Text is a raw value; arrays, objects, sets, maps, numbers and booleans come back as wrappers, so the chain goes on.
+`toJSON()` lets a wrapper go straight into `JSON.stringify`, and the iterator into `for…of` and spread:
 
 ```ts
 collection(['a', 'b']).toObject().toMap().toArray().map(([key, item]) => `${key}=${item}`).get(); // ['0=a', '1=b']
+JSON.stringify({ tags: collection(new Set(['a'])) }); // '{"tags":["a"]}'
+[...collection(new Map([['a', 1]]))]; // [['a', 1]]
 ```
 
 Details that are easy to miss:
@@ -61,6 +66,8 @@ flowchart LR
     OE["ObjectExtensions"]
     STE["SetExtensions"]
     ME["MapExtensions"]
+    BE["BooleanExtensions"]
+    ANY["any wrapper"]
     R[["raw value<br/>(end of chain)"]]
     AE -- toObject --> OE
     AE -- toSet --> STE
@@ -74,8 +81,49 @@ flowchart LR
     STE -- "toArray, up" --> AE
     ME -- "toArray, up" --> AE
     ME -- toObject --> OE
-    AE & NE & SE & OE & STE & ME -- "get, toString, toJson, toXML, …" --> R
+    NE -- toBoolean --> BE
+    BE -- toNumber --> NE
+    BE -- toArray --> AE
+    BE -- choose --> ANY
+    AE & NE & SE & OE & STE & ME -- "is, every, has, inRange, …" --> BE
+    AE & NE & SE & OE & STE & ME & BE -- fork --> OE
+    AE & NE & SE & OE & STE & ME & BE -- pipe --> ANY
+    AE & NE & SE & OE & STE & ME & BE -- "get, toString, toJson, toXML, result, …" --> R
+```
+
+## Changing the type inside the chain: `pipe`, `fork`, `is`
+
+`pipe(...steps)` takes one to eight ordinary functions, from this package, from lodash or your own. Each receives the
+previous result, and the last result gets the wrapper `collection()` would give it (the type `Wrapped<R>` in
+`src/Abstracts/Wrapped.ts` says which). The value is not copied, so the functions must not change it.
+
+```ts
+const sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
+
+collection([1, 2, 3, 4])
+    .pipe((list) => list.filter((n) => n % 2 === 0), sum) // NumberExtensions
+    .clamp(0, 5)
+    .get(); // 5
+```
+
+`fork({ name: callback })` is `up` with names: an `ObjectExtensions` whose fields keep the types of their callbacks.
+`is(predicate)` answers a question with a `BooleanExtensions`, which goes on with `and`, `or`, `not` or `choose`:
+
+```ts
+collection(orders)
+    .fork({ count: (list) => list.length, total: (list) => sum(list.map((order) => order.price)) })
+    .is((summary) => summary.total > 100)
+    .choose('big', 'small')
+    .get(); // 'big' or 'small'
+```
+
+A wrapper is an object, and an object is always truthy. `if (collection(list).is(isEmpty))` is always `true`, even for
+an empty list; read the boolean with `get()` first:
+
+```ts
+if (collection(list).is((items) => items.length > 0)) { … }       // always true
+if (collection(list).is((items) => items.length > 0).get()) { … } // right
 ```
 
 Every type also returns new instances of itself (`map`, `filter`, `after`, `clamp`, `trim`, `pick`, `add`, `set`,
-`mapValues`, `transform`, `chain`…), see the [method return table](returns.md).
+`mapValues`, `transform`, `otherwise`…), see the [method return table](returns.md).

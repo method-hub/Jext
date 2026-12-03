@@ -20,7 +20,7 @@ describe('Http.send should run each hook once', () => {
 
         const result = await request;
 
-        expect(result).toEqual({ data: 'ok', error: null });
+        expect(result).toEqual({ data: 'ok', error: null, response: expect.any(Response) as Response });
         expect(before).toHaveBeenCalledTimes(1);
         expect(after).toHaveBeenCalledTimes(1);
     });

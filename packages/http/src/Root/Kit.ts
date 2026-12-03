@@ -5,13 +5,11 @@ import type { Sharing } from '@Http/Contract/Sharing';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Transport } from '@Http/Contract/Transport';
+import type { Fetch } from '@Http/Contract/Fetch';
 import HttpError from '@Http/Error/HttpError';
 import EmptyParser from '@Http/Parsers/EmptyParser';
 import Picker from '@Http/Root/Picker';
 import Root from '@Http/Root/Root';
-
-/** The transport of the core: `fetch` as it is. */
-const direct: Transport = { send: (url, init) => fetch(url, init) };
 
 /**
  * @summary What a client is built from: the decoders of the core and the plugins installed on top of them.
@@ -84,18 +82,20 @@ export default class Kit {
     }
 
     /**
-     * @summary The transport of a request: `fetch`, or the one of the progress plugin when the request has a
-     * progress listener.
+     * @summary The transport of a request: `fetch` (the global one, or the `fetch` of the client), or the one of the
+     * progress plugin when the request has a progress listener.
      *
      * @param url - The URL or a `Request`.
      * @param options - The progress listeners.
+     * @param send - The `fetch` of the client, when it has one.
      * @returns The transport.
      * @throws {HttpError} When the request has a progress listener and the progress plugin is not installed.
      * @see tests/Unit/Root/Kit
      */
-    public transport(url: string | Request, options: ProgressOptions): Transport {
+    public transport(url: string | Request, options: ProgressOptions, send?: Fetch): Transport {
         if (!options.onUploadProgress && !options.onDownloadProgress) {
-            return direct;
+            // Called as a plain function: the global fetch throws "Illegal invocation" when called as a method
+            return { send: (target, init) => (send ?? fetch)(target, init) };
         }
 
         return this.part('transport', 'progress')(url, options);

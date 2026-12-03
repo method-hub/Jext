@@ -15,6 +15,15 @@ import type SetExtensions from '@Collection/Set/SetExtensions';
  */
 export default abstract class SetPipeline<T> extends Pipeline<Set<T>, SetExtensions<T>> {
     /**
+     * @summary Says whether the value is empty: a set is empty when it has no values.
+     *
+     * @returns `true` for an empty set.
+     */
+    protected blank(): boolean {
+        return this.value.size === 0;
+    }
+
+    /**
      * @summary Wraps a set into the concrete set wrapper.
      *
      * @param set - The set to wrap.

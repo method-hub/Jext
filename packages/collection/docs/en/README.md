@@ -13,16 +13,19 @@ Decisions: [`adr/`](../../adr/en/README.md). Requirements: [`spec/`](../../spec/
 - [Entry: `collection()` picks a wrapper by the value type](entry.md)
 - [The class ladder: five layers, `self()` and `wrap()`](ladder.md)
 - [Conditionals: steps receive the wrapper](conditionals.md)
+- [Errors: a failed chain and `catch`](errors.md)
 - [Conversions and transitions between types](conversions.md)
 - [Method return table](returns.md)
 - [Pure functions and copies](functions.md)
 - [Array write modes: `mutable()` and `immutable()`](write-modes.md)
+- [Lazy arrays: one pass with `lazy()`](lazy.md)
 - [Performance tests](performance.md)
 
 ## In one paragraph
 
 `collection()` checks the type of the value and returns its `<T>Extensions` wrapper. Every type has the same ladder:
-`Value` holds the value, `Pipeline` adds the conditionals, `<T>Pipeline` the steps, `<T>Root` the conversions to other
+`Value` holds the value, `Pipeline` adds the methods every type shares (conditionals, `pipe`, `fork`, `is`, `catch`…),
+`<T>Pipeline` the typed `wrap()`, `<T>Root` the conversions to other
 types, `<T>Prototype` the native methods and `<T>Extensions` the Jext methods. A method calls a pure function from
 `src/<T>/extensions/` and wraps its result, so the functions can also be imported alone. Values are copied before a
 write; an Array wrapper can opt into writing to its own copy with `mutable()`.

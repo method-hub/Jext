@@ -148,7 +148,7 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 ## Size and speed
 
 The core is 3.81 KB min + gzip (3901 bytes), smaller than ofetch (3.95, 4042 bytes), ky (10.69) and axios (22.04);
-with every plugin it is 8.67 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+with every plugin it is 8.72 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

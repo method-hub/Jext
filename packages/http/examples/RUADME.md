@@ -23,7 +23,7 @@ axios.
 | --- | --- |
 | **`@metapraxis/jext-http`, ядро** (JSON, текст, повторы, таймауты, хуки) | **3,81** (3901 байт) |
 | ofetch | 3,95 (4042 байта) |
-| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **8,67** |
+| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **8,72** |
 | ky | 10,69 |
 | axios | 22,04 |
 
@@ -34,7 +34,7 @@ axios.
 | `sse` | 1,36 |
 | `progress` | 0,92 |
 | `dedupe` | 0,55 |
-| `cache` | 1,21 |
+| `cache` | 1,27 |
 | `schema` | 0,28 |
 | `same-origin` | 0,18 |
 | `csv` | 0,28 |

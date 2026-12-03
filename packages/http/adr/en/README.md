@@ -27,3 +27,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0019](0019-schema-plugin.md) | Validation moves into the schema plugin | accepted |
 | [0020](0020-isolation-and-cancellation.md) | The key of shared requests, `clearCache()` and the abort on every path | accepted |
 | [0021](0021-same-origin-plugin.md) | The same-origin plugin keeps requests on the origin of `baseUrl` | accepted |
+| [0022](0022-cache-consistency.md) | What the cache stores, what it drops and the first response | accepted |

@@ -13,6 +13,7 @@ import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions'
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Page, Pagination } from '@Http/Contract/Pagination';
 import type { HeadersInput } from '@Http/Contract/HeadersInput';
+import type { GroupOptions, Requests } from '@Http/Contract/Group';
 import HttpError from '@Http/Error/HttpError';
 import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
@@ -157,6 +158,26 @@ export default class Http implements Sender, Kernel {
         const send = this.kit.fetch(this.defaults.fetch);
 
         return this.signed(this.prepare(url, init), (request) => send(request.url, request.init));
+    }
+
+    /** @inheritDoc */
+    public all(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('all', requests, options);
+    }
+
+    /** @inheritDoc */
+    public allSettled(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('allSettled', requests, options);
+    }
+
+    /** @inheritDoc */
+    public any(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('any', requests, options);
+    }
+
+    /** @inheritDoc */
+    public race(requests: Requests, options?: GroupOptions): Promise<unknown> {
+        return this.kit.part('group', 'queue')('race', requests, options);
     }
 
     /** @inheritDoc */

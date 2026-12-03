@@ -7,7 +7,7 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 `index.ts` exports a ready client `http` (the core: JSON and text), `HttpError`, `ValidationError` and the `Result`, `ServerEvent`, `Format`,
 `Formats`, `StandardSchema`, `StandardIssue`, `InferOutput`, `Http`, `Caching`, `ClientOptions`, `Retry`, `RetryOptions`,
 `Progress`, `ProgressListener`, `Cache`, `StreamRequest`, `StreamOptions`, `NdjsonRequest`, `NdjsonOptions`, `Feeding`, `Reconnect`, `ReconnectOptions`, `Hooks`,
-`Outgoing`, `BeforeRequest`, `AfterResponse`, `ExtraRequestInit`, `HeadersInput`, `Auth`, `Token`, `QueueOptions`, `Rate`, `Pagination`, `NextPage`, `Page`, `Routes`, `MockRequest`, `MockAnswer`, `MockHandler`, `FetchInit`, `Fetch`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
+`Outgoing`, `BeforeRequest`, `AfterResponse`, `ExtraRequestInit`, `HeadersInput`, `Auth`, `Token`, `QueueOptions`, `Rate`, `Grouping`, `Grouped`, `Requests`, `GroupOptions`, `GroupMode`, `GroupItem`, `GroupData`, `GroupResults`, `GroupError`, `Outcome`, `Settled`, `SettledData`, `SettledError`, `Pagination`, `NextPage`, `Page`, `Routes`, `MockRequest`, `MockAnswer`, `MockHandler`, `FetchInit`, `Fetch`, `FormatName`, `FormatData`, `CustomFormat`, `DecoderOptions`, `Data` types and the request types `HttpRequest`, `BodyRequest`,
 `RequestOptions`, `BodyRequestOptions`, `SendOptions`, `Query`, `QueryValue`, `Payload`, `Failure`, `Sender`,
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
@@ -35,7 +35,7 @@ that `Feed` (`src/Delivery/Feed.ts`) reads line by line with `NdjsonParser.value
 both stream objects build their request with `StreamInit`. The hooks of a client run in `HookRunner` (hooks plugin, ADR 0025) and identical GET/HEAD requests in flight are
 joined by `Inflight` (`src/Delivery/`, dedupe plugin, ADR 0010); `Store` (cache plugin) keeps GET responses in memory
 (ADR 0018). The auth plugin signs requests and renews a token once after a 401 (`Authorizer`), the queue plugin holds
-back requests (`Queue`, a sharing that wraps `run`), the paginate plugin walks pages (`Pager`, `.paginate()`), ADR 0027;
+back requests (`Queue`, a sharing that wraps `run`) and sends groups (`Group`, `api.all/allSettled/any/race`), the paginate plugin walks pages (`Pager`, `.paginate()`), ADR 0027;
 `Http` reaches their parts through `Kit.part()`. `Kit.share()` chains the `Sharing` of each plugin (`share(next)`), and a sharing passes a request on with its
 own option off, so `run` of `Http.transmit()` fails an option still on with `Kit.missing()`.
 

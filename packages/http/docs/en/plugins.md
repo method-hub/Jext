@@ -41,6 +41,7 @@ part of the first installed plugin that has it, or `Kit.missing(feature)`. Every
 | `authorize` | signs a request with a token and renews it once after a 401 | auth | `Kit.part('authorize', 'auth')` |
 | `paginate` | walks the pages of a request | paginate | `Kit.part('paginate', 'paginate')` |
 | `fetch` | answers every request instead of the network | `mock()` | `Kit.fetch()` |
+| `group` | sends a group of requests and ends it like `all`, `allSettled`, `any` or `race` | queue | `Kit.part('group', 'queue')` |
 
 An option (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `retry: 2`, `hooks`, `.schema()`) only turns on a part a
 plugin brought; its type is `never` without the plugin. The set of parts is fixed by the package: an application writes
@@ -50,8 +51,8 @@ internal, so a new part is a change of the package and an ADR, not a plugin of a
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-03). The core is 3.40 KB (3478 bytes, budget 4096), the core with every plugin 10.17 KB (over its budget of 10 KB since
-[ADR 0028](../../adr/en/0028-request-dx.md)).
+(measured on 2026-12-03). The core is 3.51 KB (3598 bytes, budget 4096), the core with every plugin 10.69 KB (over its budget of 10 KB since
+[ADR 0028](../../adr/en/0028-request-dx.md), [ADR 0029](../../adr/en/0029-request-groups.md)).
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
@@ -64,7 +65,7 @@ Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Si
 | `retry` | `@metapraxis/jext-http/retry` | `.retry()` and the `retry` option: failed attempts repeated with backoff and `Retry-After`, [Timeouts and retries](reliability.md) | — (a retry) | 0.69 |
 | `hooks` | `@metapraxis/jext-http/hooks` | the `hooks` option: `beforeRequest` and `afterResponse` around every request, [Hooks and dedupe](hooks.md) | — (a hook) | 0.25 |
 | `auth` | `@metapraxis/jext-http/auth` | the `auth` option: a token on every request, one renewal on a 401, [Auth, queue, pages and mocks](auth-queue-pages.md#auth) | — (an authorize) | 0.33 |
-| `queue` | `@metapraxis/jext-http/queue` | the `queue` option: `limit` requests in flight, `rate` starts in a window, [Auth, queue, pages and mocks](auth-queue-pages.md#queue) | — (a sharing) | 0.37 |
+| `queue` | `@metapraxis/jext-http/queue` | the `queue` option: `limit` requests in flight, `rate` starts in a window; `api.all()`, `allSettled()`, `any()`, `race()` for a group, [Auth, queue, pages and mocks](auth-queue-pages.md#queue) | — (a sharing, a group) | 0.81 |
 | `paginate` | `@metapraxis/jext-http/paginate` | `.paginate()`: `for await` over the pages, [Auth, queue, pages and mocks](auth-queue-pages.md#paginate) | — (a paginate) | 0.23 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
@@ -72,7 +73,7 @@ Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Si
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.83 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` as a `Document`, `.as('html')` | `DomParser` · 50 | 0.07 |
-| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 6.77 |
+| `all` | `@metapraxis/jext-http/all` | every plugin above, as an array: `use: all` | — | 7.18 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | a format of the application: `decoder({ name, accepts, read })` makes a plugin, `.as(name)` ([below](#a-format-of-the-application-decoder)) | `CustomParser` · 115 | 0.15 |
 | `mock()` | `@metapraxis/jext-http/mock` | answers from routes instead of the network: `mock({ 'GET /users/:id': … })` makes a plugin, [Auth, queue, pages and mocks](auth-queue-pages.md#mock); not in `all` | — (a fetch) | 0.48 |
 
@@ -222,6 +223,7 @@ install instead of `undefined is not a function`:
 | `auth: { token }` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "auth": …') }`, nothing is sent |
 | `queue: { limit }` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "queue": …') }`, nothing is sent |
 | `.paginate()` | the method does not exist | throws `HttpError('No plugin adds "paginate": …')` |
+| `api.all()`, `allSettled()`, `any()`, `race()` | the methods do not exist | throws `HttpError('No plugin adds "queue": …')` |
 | a response in a format with no decoder | — | decoded by the core: `text/*`, XML, NDJSON and urlencoded as a string, anything else as an `ArrayBuffer` |
 
 `sse()` throws because it returns a stream object, not a result; its errors are thrown from the loop anyway

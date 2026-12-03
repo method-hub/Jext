@@ -49,7 +49,21 @@ export type { StreamRequest, NdjsonRequest } from '@Http/Contract/StreamRequest'
 export type { StreamOptions, NdjsonOptions } from '@Http/Contract/StreamOptions';
 export type { Reconnect, ReconnectOptions } from '@Http/Contract/Reconnect';
 export type { Hooks, Outgoing, BeforeRequest, AfterResponse } from '@Http/Contract/Hooks';
-export type { Http, Client, Streaming, Feeding, Caching, ExtendOptions } from '@Http/Contract/Client';
+export type { Http, Client, Streaming, Feeding, Caching, Grouping, ExtendOptions } from '@Http/Contract/Client';
+export type {
+    Grouped,
+    Requests,
+    GroupOptions,
+    GroupMode,
+    GroupItem,
+    GroupData,
+    GroupResults,
+    GroupError,
+    Outcome,
+    Settled,
+    SettledData,
+    SettledError,
+} from '@Http/Contract/Group';
 export type { Plugin, Installs } from '@Http/Contract/Plugin';
 export type { Feature, Core, Installed } from '@Http/Contract/Feature';
 export type { CustomFormat } from '@Http/Contract/CustomFormat';

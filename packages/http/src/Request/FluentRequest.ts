@@ -72,7 +72,10 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
 
     /** @inheritDoc */
     public signal(signal: AbortSignal): FluentRequest<T, E> {
-        return this.with({ signal });
+        const own = this.target.options.signal;
+
+        // A signal set earlier still aborts: a group (http.all) adds its signal to the one of the request
+        return this.with({ signal: own ? AbortSignal.any([own, signal]) : signal });
     }
 
     /** @inheritDoc */

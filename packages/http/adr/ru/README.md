@@ -34,3 +34,4 @@
 | [0026](0026-plugin-budget.md) | Бюджет плагина 2 КБ | принято |
 | [0027](0027-auth-queue-paginate-mock-plugins.md) | Плагины auth, queue, paginate и mock | принято |
 | [0028](0028-request-dx.md) | unwrap, сырой ответ, удаление заголовков, ошибки в JSON, лишние поля fetch | принято |
+| [0029](0029-request-groups.md) | Группы запросов: all, allSettled, any, race | принято |

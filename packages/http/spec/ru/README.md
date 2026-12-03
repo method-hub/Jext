@@ -25,7 +25,7 @@
 | [HTTP-RES](results/README.md) | Результат и ошибки | 8 | 8 |
 | [HTTP-FMT](formats/README.md) | Форматы ответа | 10 | 10 |
 | [HTTP-SCH](schema/README.md) | Проверка данных | 5 | 5 |
-| [HTTP-CLI](client/README.md) | Клиенты | 11 | 11 |
+| [HTTP-CLI](client/README.md) | Клиенты | 12 | 12 |
 | [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение, кэш | 15 | 15 |
 | [HTTP-PRG](progress/README.md) | Прогресс | 4 | 4 |
 | [HTTP-STR](streams/README.md) | Потоки | 10 | 10 |

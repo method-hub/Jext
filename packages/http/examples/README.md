@@ -25,10 +25,10 @@ for comparison: the Size tests log ofetch, ky and axios; the rest were measured 
 | wretch 3.0.9, the core (retries are a middleware) | 1.74 |
 | ofetch 2.0.0-alpha.3 | 2.33 |
 | xior 0.8.5 | 3.18 |
-| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.40** (3478 bytes) |
+| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.51** (3598 bytes) |
 | ofetch 1.5.1 | 3.95 (4042 bytes) |
 | @better-fetch/fetch 1.3.3 | 4.43 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **10.17** |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **10.69** |
 | ky 2.2.0 | 10.69 |
 | axios 1.22.0 | 22.04 |
 
@@ -45,7 +45,7 @@ What each plugin adds to the core:
 | `retry` | 0.69 |
 | `hooks` | 0.25 |
 | `auth` | 0.33 |
-| `queue` | 0.37 |
+| `queue` | 0.81 |
 | `paginate` | 0.23 |
 | `mock()`, answers for tests | 0.48 |
 | `csv` | 0.28 |
@@ -136,6 +136,7 @@ status is a value, not a thrown error, which is what makes the 404 cheap.
 - [Cancel a request](62.abort.signal/en.md)
 - [Send one request for identical ones](63.dedupe.parallel/en.md)
 - [Keep a response for a minute](64.cache.ttl/en.md)
+- [Load several users, two at a time](65.parallel.limit/en.md)
 
 ## Progress
 

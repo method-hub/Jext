@@ -1,3 +1,13 @@
+import type {
+    GroupData,
+    GroupError,
+    GroupItem,
+    GroupOptions,
+    GroupResults,
+    Outcome,
+    Requests,
+    Settled,
+} from '@Http/Contract/Group';
 import type { BodyRequest, HttpRequest } from '@Http/Contract/HttpRequest';
 import type { BodyRequestOptions, RequestOptions } from '@Http/Contract/RequestOptions';
 import type { ClientOptions } from '@Http/Contract/ClientOptions';
@@ -262,6 +272,86 @@ export interface Caching {
 }
 
 /**
+ * @summary The methods the queue plugin adds to a client: a group of requests sent at once and ended like the methods
+ * of `Promise`.
+ *
+ * @description The requests come as an array (the results as a tuple) or as an object (the results under its keys).
+ * Once the group has its result, the requests still running or waiting are cancelled; use `allSettled()` to wait for
+ * every one. `limit` and `rate` hold back the requests of this group, `signal` and `timeout` cancel the whole group,
+ * `onProgress(done, total)` is called each time a request ends. Nothing is thrown.
+ *
+ * @example
+ * const api = http.extend({ use: [queue] });
+ * const { data, error } = await api.all({ user: api.get<User>('/me'), posts: api.get<Post[]>('/posts') });
+ */
+export interface Grouping {
+    /**
+     * @summary Sends the requests and gives the data of all of them, or the first error; an error cancels the rest.
+     *
+     * @template G - The requests.
+     * @param requests - The requests, as an array or an object.
+     * @param options - `limit`, `rate`, `signal`, `timeout` and `onProgress` of the group.
+     * @returns `{ data, error: null }` with the data as a tuple or under the keys, or `{ data: null, error }`.
+     *
+     * @example
+     * const { data, error } = await api.all([api.get<User>('/users/1'), api.get<User>('/users/2')], { limit: 2 });
+     * if (!error) console.log(data[0].name, data[1].name);
+     * @see tests/Unit/Delivery/Group
+     * @see tests/Feature/Http
+     */
+    all<const G extends Requests>(requests: G, options?: GroupOptions): Promise<Outcome<GroupData<G>, GroupError<G>>>;
+
+    /**
+     * @summary Sends the requests and gives the result of each one when every one has ended; nothing is cancelled
+     * unless the `signal` or the `timeout` of the group ends it.
+     *
+     * @template G - The requests.
+     * @param requests - The requests, as an array or an object.
+     * @param options - `limit`, `rate`, `signal`, `timeout` and `onProgress` of the group.
+     * @returns The `{ data, error }` of each request, as a tuple or under the keys.
+     *
+     * @example
+     * const results = await api.allSettled(ids.map((id) => api.get<User>(`/users/${id}`)), { limit: 4 });
+     * const found = results.filter((result) => !result.error).length;
+     * @see tests/Unit/Delivery/Group
+     * @see tests/Feature/Http
+     */
+    allSettled<const G extends Requests>(requests: G, options?: GroupOptions): Promise<GroupResults<G>>;
+
+    /**
+     * @summary Sends the requests and gives the first success; it cancels the rest.
+     *
+     * @description When every request fails, the error is an `HttpError` with status `0` whose `cause` lists the errors.
+     *
+     * @template G - The requests.
+     * @param requests - The requests, as an array or an object.
+     * @param options - `limit`, `rate`, `signal`, `timeout` and `onProgress` of the group.
+     * @returns The result of the first request that succeeded.
+     *
+     * @example
+     * const { data } = await api.any([api.get<Config>('https://eu.example.com/config'), api.get<Config>('https://us.example.com/config')]);
+     * @see tests/Unit/Delivery/Group
+     * @see tests/Feature/Http
+     */
+    any<const G extends Requests>(requests: G, options?: GroupOptions): Promise<Settled<GroupItem<G>>>;
+
+    /**
+     * @summary Sends the requests and gives the first one to end, a success or an error; it cancels the rest.
+     *
+     * @template G - The requests.
+     * @param requests - The requests, as an array or an object.
+     * @param options - `limit`, `rate`, `signal`, `timeout` and `onProgress` of the group.
+     * @returns The result of the first request that ended.
+     *
+     * @example
+     * const { data, error } = await api.race([api.get<Quote>('/quote/a'), api.get<Quote>('/quote/b')]);
+     * @see tests/Unit/Delivery/Group
+     * @see tests/Feature/Http
+     */
+    race<const G extends Requests>(requests: G, options?: GroupOptions): Promise<Settled<GroupItem<G>>>;
+}
+
+/**
  * @summary An HTTP client with the methods of its plugins: `http` is `Http`, the core without plugins.
  *
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
@@ -272,4 +362,5 @@ export interface Caching {
 export type Http<F extends Feature = Core> = Client<F> &
     ('sse' extends F ? Streaming : unknown) &
     ('ndjson' extends F ? Feeding : unknown) &
-    ('cache' extends F ? Caching : unknown);
+    ('cache' extends F ? Caching : unknown) &
+    ('queue' extends F ? Grouping : unknown);

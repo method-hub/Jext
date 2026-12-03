@@ -12,6 +12,7 @@ import type { Hooks, Outgoing } from '@Http/Contract/Hooks';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { Auth } from '@Http/Contract/Auth';
 import type { Page, Pagination } from '@Http/Contract/Pagination';
+import type { GroupMode, GroupOptions, Requests } from '@Http/Contract/Group';
 
 /**
  * @summary A decoder a plugin adds, with its place in the chain and the formats of `.as()` it reads.
@@ -65,6 +66,8 @@ export interface Extension {
     ) => Promise<Response>;
     /** Walks the pages of a request: `page()` opens the first one, `page(url)` the next. */
     readonly paginate?: <T, E>(page: Page<T, E>, options: Pagination<T>) => AsyncIterable<Result<T, E>>;
+    /** Sends a group of requests and ends it like a method of `Promise` (queue plugin). */
+    readonly group?: (mode: GroupMode, requests: Requests, options?: GroupOptions) => Promise<unknown>;
     /** The `fetch` that answers every request of the client instead of the network: the mock plugin. */
     readonly fetch?: Fetch;
     /** Validates the decoded data of a 2xx response with a Standard Schema. */

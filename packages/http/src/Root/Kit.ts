@@ -235,7 +235,8 @@ export default class Kit {
      * @see tests/Unit/Root/Kit
      */
     public part<
-        K extends 'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry' | 'hook' | 'authorize' | 'paginate',
+        K extends
+            'transport' | 'open' | 'feed' | 'check' | 'guard' | 'retry' | 'hook' | 'authorize' | 'paginate' | 'group',
     >(key: K, feature: string): NonNullable<Extension[K]> {
         const part = this.extensions.find((extension) => extension[key])?.[key];
 

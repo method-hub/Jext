@@ -17,3 +17,4 @@ Settings shared by every request of a client made with `http.extend()`.
 | [HTTP-CLI-09](HTTP-CLI-09.md) | Hooks are a plugin | `SHOULD` | `done` |
 | [HTTP-CLI-10](HTTP-CLI-10.md) | A token renewed once after a 401 | `SHOULD` | `done` |
 | [HTTP-CLI-11](HTTP-CLI-11.md) | Answers from routes instead of the network | `SHOULD` | `done` |
+| [HTTP-CLI-12](HTTP-CLI-12.md) | Groups of requests | `SHOULD` | `done` |

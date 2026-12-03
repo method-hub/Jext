@@ -41,6 +41,7 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 | `authorize` | подписывает запрос токеном и один раз обновляет его после 401 | auth | `Kit.part('authorize', 'auth')` |
 | `paginate` | обходит страницы запроса | paginate | `Kit.part('paginate', 'paginate')` |
 | `fetch` | отвечает на каждый запрос вместо сети | `mock()` | `Kit.fetch()` |
+| `group` | отправляет группу запросов и заканчивает её как `all`, `allSettled`, `any` или `race` | queue | `Kit.part('group', 'queue')` |
 
 Опция (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `retry: 2`, `hooks`, `.schema()`) только включает часть,
 которую принёс плагин; без плагина её тип `never`. Набор частей задаёт пакет: приложение пишет свой плагин только для
@@ -50,8 +51,8 @@ ADR, а не плагин приложения.
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-03). Ядро весит 3,40 КБ (3478 байт, бюджет 4096), ядро со всеми плагинами 10,17 КБ (больше бюджета 10 КБ с
-[ADR 0028](../../adr/ru/0028-request-dx.md)).
+(замер 2026-12-03). Ядро весит 3,51 КБ (3598 байт, бюджет 4096), ядро со всеми плагинами 10,69 КБ (больше бюджета 10 КБ с
+[ADR 0028](../../adr/ru/0028-request-dx.md), [ADR 0029](../../adr/ru/0029-request-groups.md)).
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
@@ -64,7 +65,7 @@ ADR, а не плагин приложения.
 | `retry` | `@metapraxis/jext-http/retry` | `.retry()` и опция `retry`: неудачные попытки повторяются с backoff и `Retry-After`, [Таймауты и повторы](reliability.md) | — (повторы) | 0,69 |
 | `hooks` | `@metapraxis/jext-http/hooks` | опция `hooks`: `beforeRequest` и `afterResponse` вокруг каждого запроса, [Хуки и объединение](hooks.md) | — (хуки) | 0,25 |
 | `auth` | `@metapraxis/jext-http/auth` | опция `auth`: токен на каждом запросе, одно обновление на 401, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#auth) | — (authorize) | 0,33 |
-| `queue` | `@metapraxis/jext-http/queue` | опция `queue`: `limit` запросов в полёте, `rate` запусков за окно, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#queue) | — (sharing) | 0,37 |
+| `queue` | `@metapraxis/jext-http/queue` | опция `queue`: `limit` запросов в полёте, `rate` запусков за окно; `api.all()`, `allSettled()`, `any()`, `race()` для группы, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#queue) | — (sharing, group) | 0,81 |
 | `paginate` | `@metapraxis/jext-http/paginate` | `.paginate()`: `for await` по страницам, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#paginate) | — (paginate) | 0,23 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
@@ -72,7 +73,7 @@ ADR, а не плагин приложения.
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,83 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,07 |
-| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 6,77 |
+| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 7,18 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | формат приложения: `decoder({ name, accepts, read })` создаёт плагин, `.as(name)` ([ниже](#формат-приложения-decoder)) | `CustomParser` · 115 | 0,15 |
 | `mock()` | `@metapraxis/jext-http/mock` | ответы из маршрутов вместо сети: `mock({ 'GET /users/:id': … })` делает плагин, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#mock); не входит в `all` | — (fetch) | 0,48 |
 
@@ -221,6 +222,7 @@ classDiagram
 | `auth: { token }` | у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "auth": …') }`, ничего не отправляется |
 | `queue: { limit }` | у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "queue": …') }`, ничего не отправляется |
 | `.paginate()` | метода нет | бросает `HttpError('No plugin adds "paginate": …')` |
+| `api.all()`, `allSettled()`, `any()`, `race()` | методов нет | бросает `HttpError('No plugin adds "queue": …')` |
 | ответ в формате без декодера | — | разбирает ядро: `text/*`, XML, NDJSON и urlencoded строкой, остальное `ArrayBuffer` |
 
 `sse()` бросает, потому что возвращает объект потока, а не результат; его ошибки и так бросаются из цикла

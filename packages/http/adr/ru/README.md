@@ -35,3 +35,4 @@
 | [0027](0027-auth-queue-paginate-mock-plugins.md) | Плагины auth, queue, paginate и mock | принято |
 | [0028](0028-request-dx.md) | unwrap, сырой ответ, удаление заголовков, ошибки в JSON, лишние поля fetch | принято |
 | [0029](0029-request-groups.md) | Группы запросов: all, allSettled, any, race | принято |
+| [0030](0030-all-budget.md) | Бюджет ядра со всеми плагинами 12 КБ | принято |

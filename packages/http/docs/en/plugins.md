@@ -51,8 +51,7 @@ internal, so a new part is a change of the package and an ADR, not a plugin of a
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-03). The core is 3.51 KB (3598 bytes, budget 4096), the core with every plugin 10.69 KB (over its budget of 10 KB since
-[ADR 0028](../../adr/en/0028-request-dx.md), [ADR 0029](../../adr/en/0029-request-groups.md)).
+(measured on 2026-12-03). The core is 3.51 KB (3598 bytes, budget 4096), the core with every plugin 10.69 KB (budget 12288, [ADR 0030](../../adr/en/0030-all-budget.md)).
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |

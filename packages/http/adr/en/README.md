@@ -35,3 +35,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0027](0027-auth-queue-paginate-mock-plugins.md) | The auth, queue, paginate and mock plugins | accepted |
 | [0028](0028-request-dx.md) | unwrap, the raw response, removed headers, JSON errors, extra fetch fields | accepted |
 | [0029](0029-request-groups.md) | Groups of requests: all, allSettled, any, race | accepted |
+| [0030](0030-all-budget.md) | The budget of the core with every plugin is 12 KB | accepted |

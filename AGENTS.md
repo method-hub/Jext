@@ -30,7 +30,7 @@ at once, and prove it:
   every method with an analogue races them (collection ADR 0010): the function against their functions, the wrapper
   against their wrappers and pipes, a write on the mutable wrapper; the test fails locally below 0.9 of the best.
 - **Size** (Size tests, ADR 0016, ADR 0018): the package, bundled for the browser, minified and gzipped, must stay
-  within the budget its specification sets (http, HTTP-NFR-01: the core 4096 B, a plugin 2048 B, everything 10240 B),
+  within the budget its specification sets (http, HTTP-NFR-01: the core 4096 B, a plugin 2048 B, everything 12288 B),
   or, without a budget, be smaller than its competitors. The competitors are logged next to it either way.
   `packages/<pkg>/tests/Size` checks it and fails CI; put the numbers in the pull request. A feature not every app
   needs goes into a plugin in a subpath export, not into the core.

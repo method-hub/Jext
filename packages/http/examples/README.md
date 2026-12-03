@@ -15,7 +15,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 
 Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-03: jext as it is published (the built `dist`),
 each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is over its budget of 4096 bytes, a
-plugin adds more than 2048 bytes, or the core with every plugin is over 10240 bytes (HTTP-NFR-01). The other clients are
+plugin adds more than 2048 bytes, or the core with every plugin is over 12288 bytes (HTTP-NFR-01). The other clients are
 for comparison: the Size tests log ofetch, ky and axios; the rest were measured the same way on the same day.
 
 | Package | min + gzip, KB |

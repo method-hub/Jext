@@ -25,7 +25,7 @@ interface Attempt {
  * with the last `Response`, whatever its status, and rejects with the last error when no attempt got a response.
  * The caller's `signal` cancels the current attempt and the wait between attempts. A `Request` object is cloned
  * for every attempt, so its body can be sent again; the original keeps a copy of a streamed body until the last
- * attempt.
+ * attempt. A request whose body is a `ReadableStream` is sent once: the stream cannot be read again.
  */
 export default class Delivery {
     /**
@@ -46,7 +46,8 @@ export default class Delivery {
 
         const request = url instanceof Request ? url : null;
         const method = init.method ?? request?.method ?? 'GET';
-        const policy = new RetryPolicy(options.retry, method);
+        // A streamed body is read by the first attempt and cannot be sent again: the request is not repeated
+        const policy = new RetryPolicy(init.body instanceof ReadableStream ? 0 : options.retry, method);
         // The signal of a Request object cancels it as well: the timer of an attempt joins it instead of replacing it
         const settings = { ...init, signal: init.signal ?? request?.signal };
 
@@ -72,7 +73,8 @@ export default class Delivery {
                 timeout > 0 ? { ...init, signal: Delivery.signal(init.signal ?? null, timeout) } : init
             );
         } catch (error: unknown) {
-            if (!policy.recovers(number, error)) {
+            // The caller aborted: whatever the reason is (a string too), the request is not repeated
+            if (init.signal?.aborted || !policy.recovers(number, error)) {
                 throw error;
             }
         }

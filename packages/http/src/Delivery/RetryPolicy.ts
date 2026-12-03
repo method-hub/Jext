@@ -101,8 +101,13 @@ export default class RetryPolicy {
 
         const seconds = Number(header);
 
+        // A negative number is not a valid Retry-After (RFC 9110): the backoff decides, not an instant repeat
+        if (seconds < 0) {
+            return null;
+        }
+
         if (!Number.isNaN(seconds)) {
-            return Math.max(0, seconds * 1000);
+            return seconds * 1000;
         }
 
         const date = Date.parse(header);

@@ -59,7 +59,10 @@ export default class StreamInit {
             headers.set('Accept', accept);
         }
 
-        return { method, headers, body, signal: options.signal ?? null };
+        const init: RequestInit = { method, headers, body, signal: options.signal ?? null };
+
+        // fetch sends a streamed body only with duplex 'half' (Node, Chromium); lib.dom does not type it yet
+        return body instanceof ReadableStream ? Object.assign(init, { duplex: 'half' }) : init;
     }
 
     /**

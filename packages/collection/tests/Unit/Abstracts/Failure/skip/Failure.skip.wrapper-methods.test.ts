@@ -7,7 +7,7 @@ describe('Failure should skip every method that returns a wrapper', () => {
             throw new RangeError('broken');
         });
 
-        const result = sut.filter(Boolean).toSet().add(2).toArray();
+        const result = sut.filter(Boolean).toObject().pick([]).toArray();
 
         expect(result).toBe(sut);
     });

@@ -180,7 +180,7 @@ export default abstract class Pipeline<T, W> extends Value<T> {
         try {
             const result = callback(this.value as ReadonlyValue<T>);
 
-            return this.wrapAny(result) as W;
+            return this.wrap(result);
         } catch (error) {
             return this.failed(error);
         }
@@ -521,7 +521,7 @@ export default abstract class Pipeline<T, W> extends Value<T> {
      * @see tests/Unit/Pipeline/otherwise
      */
     public otherwise(fallback: T): W {
-        return this.blank() ? (this.wrapAny(fallback) as W) : this.self();
+        return this.blank() ? this.wrap(fallback) : this.self();
     }
 
     /**
@@ -547,6 +547,17 @@ export default abstract class Pipeline<T, W> extends Value<T> {
     protected failed<R>(error: unknown): R {
         return new Failure(error) as unknown as R;
     }
+
+    /**
+     * @summary Wraps a value of the same type into a new wrapper of this type, keeping its mode.
+     *
+     * @description `transform` and `otherwise` keep the type, so they use it instead of `wrapAny`: a plugin type
+     * (a `Set`, a `Map`) stays in its own wrapper, which `wrapAny` of the core does not know (ADR 0009).
+     *
+     * @param value - The value.
+     * @returns The wrapper of the value.
+     */
+    protected abstract wrap(value: T): W;
 
     /**
      * @summary Wraps a value of any supported type into its wrapper.

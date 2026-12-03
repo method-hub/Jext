@@ -49,7 +49,7 @@ flowchart LR
     W[wrapper] -- "map(callback)" --> T{callback throws?}
     T -- no --> N[new wrapper]
     T -- yes --> F["Failure(error)"]
-    F -- "filter, toSet, clamp, … (any method that returns a wrapper)" --> F
+    F -- "filter, toObject, clamp, … (any method that returns a wrapper)" --> F
     F -- "catch(handler)" --> C["wrapper of handler(error)"]
     F -- "result()" --> RES["{ data: null, error }"]
     F -- "get, toJson, first, … (TERMINAL_NAMES)" --> X[[throws the original error]]

@@ -65,6 +65,8 @@ export const TERMINAL_NAMES = [
     'tallyBy',
     'toJSON',
     'toJson',
+    'toMap',
+    'toSet',
     'toString',
     'toXML',
     'values',
@@ -97,6 +99,12 @@ export default class Failure {
 
     /** Whether the methods have been generated. */
     private static ready = false;
+
+    /** The wrapper classes of installed plugins. */
+    private static readonly adopted: WrapperClass[] = [];
+
+    /** The methods of installed plugins that return a raw value. */
+    private static readonly adoptedTerminals = new Set<PropertyKey>();
 
     /** The error the failed step threw. */
     public readonly error: unknown;
@@ -170,6 +178,26 @@ export default class Failure {
     }
 
     /**
+     * @summary Adds the wrapper class of a plugin: a failed chain then skips its methods too.
+     *
+     * @description `collection.extend({ use })` calls it for every plugin that names its `wrapper`. A name keeps one
+     * meaning across all wrappers: a plugin method named like a core method behaves like the core one.
+     *
+     * @param wrapper - The wrapper class of the plugin.
+     * @param terminals - Its methods that return a raw value: a failed chain throws on them.
+     *
+     * @example
+     * Failure.adopt(ArrayBufferExtensions, ['byteLength']);
+     *
+     * @see tests/Unit/Abstracts/Failure/adopt
+     */
+    public static adopt(wrapper: WrapperClass, terminals: readonly PropertyKey[]): void {
+        Failure.adopted.push(wrapper);
+        terminals.forEach((name) => Failure.adoptedTerminals.add(name));
+        Failure.ready = false;
+    }
+
+    /**
      * @summary Defines on `Failure.prototype` every method name of the wrapper classes, once.
      */
     private static prepare(): void {
@@ -178,13 +206,13 @@ export default class Failure {
         }
 
         const own = new Set<PropertyKey>(Reflect.ownKeys(Failure.prototype));
-        const classes = Failure.connection?.classes() ?? [];
+        const classes = [...(Failure.connection?.classes() ?? []), ...Failure.adopted];
         const keys = classes.flatMap((wrapper) => Failure.methodsOf(wrapper)).filter((key) => !own.has(key));
 
         for (const key of new Set(keys)) {
             Object.defineProperty(Failure.prototype, key, {
                 configurable: true,
-                value: TERMINALS.has(key) ? rethrow : skip,
+                value: TERMINALS.has(key) || Failure.adoptedTerminals.has(key) ? rethrow : skip,
             });
         }
 

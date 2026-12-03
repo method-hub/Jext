@@ -115,7 +115,7 @@ module.exports = [
     },
   },
   {
-    files: ['packages/http/index.ts', 'packages/http/plugins/*.ts', 'packages/http/src/**/*.ts', 'packages/collection/index.ts', 'packages/collection/src/**/*.ts'],
+    files: ['packages/http/index.ts', 'packages/http/plugins/*.ts', 'packages/http/src/**/*.ts', 'packages/collection/index.ts', 'packages/collection/plugins/*.ts', 'packages/collection/src/**/*.ts'],
     plugins: { jsdoc },
     settings: { jsdoc: { mode: 'typescript' } },
     rules: {
@@ -196,6 +196,10 @@ module.exports = [
       'packages/collection/src/*/*Root.ts',
       'packages/collection/src/*/*Prototype.ts',
       'packages/collection/src/*/*Extensions.ts',
+      // A plugin and what it exports, like the http plugins.
+      'packages/collection/plugins/*.ts',
+      'packages/collection/src/Abstracts/Plugin.ts',
+      'packages/collection/src/ArrayBuffer/extensions/*.ts',
       // The pure Array functions can be imported on their own (Array is the reference type; the others follow).
       'packages/collection/src/Array/extensions/*.ts',
     ],

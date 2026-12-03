@@ -2,8 +2,8 @@
 
 [English version](README.md)
 
-`collection(value)` оборачивает массив, строку, число, boolean, объект, `Set` или `Map` в типизированный объект
-для цепочек. Операции записи в массив по умолчанию работают с копией.
+`collection(value)` оборачивает массив, строку, число, boolean или объект в типизированный объект для цепочек;
+`Set`, `Map` и `ArrayBuffer` подключаются плагинами. Операции записи в массив по умолчанию работают с копией.
 
 ```ts
 import collection from '@metapraxis/jext-collection';
@@ -33,7 +33,7 @@ collection(15)
 Преобразования переводят значение в другую обёртку или выводят его из цепочки:
 
 ```ts
-collection([1, 2, 2, 3]).toSet().get(); // Set {1, 2, 3}
+collection([1, 2, 2, 3]).toSet(); // Set {1, 2, 3}: сырой Set, его обёртка это плагин
 collection({ id: 1, name: 'Ann', password: 'x' }).omit(['password']).toJson(); // '{"id":1,"name":"Ann"}'
 collection('hello').capitalize().toArray().get(); // ['H', 'e', 'l', 'l', 'o']
 collection(new Map([['a', 1]]))
@@ -53,8 +53,10 @@ collection(['a', 'b']).toXML(); // '<items><item>a</item><item>b</item></items>'
 | `Boolean` | `and`, `or`, `xor`, `not`, `choose`         | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `String` | `capitalize`, `palindrome`, `trim`, `split`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`     |
 | `Object` | `pick`, `omit`, `keys`, `entries`             | `toString`, `toJson`, `toXML`, `toArray`, `toMap`        |
-| `Set`    | `map`, `filter`, `add`, `has`                 | `toString`, `toJson`, `toXML`, `toArray`                 |
-| `Map`    | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
+| `Set` ¹  | `map`, `filter`, `add`, `has`                 | `toString`, `toJson`, `toXML`, `toArray`                 |
+| `Map` ¹  | `mapValues`, `filter`, `has`, `set`           | `toString`, `toJson`, `toXML`, `toObject`, `toArray`     |
+
+¹ Плагин, см. ниже.
 
 У каждого типа также есть `transform`, `up`, `chain`, `pipe`, `fork`, `is`, `tap`, `when`, `unless`, `alt`, `cond`,
 `whenEmpty`, `whenNotEmpty`, `otherwise`, `assert`, `validate`, `catch` и `result`. Проверка (`is`, `every`, `has`, `inRange`…)
@@ -91,7 +93,29 @@ collection('{bad').pipe(JSON.parse).result(); // { data: null, error: SyntaxErro
 collection(million).lazy().map((n) => n * 2).filter((n) => n % 3 === 0).take(3).get(); // читает 7 элементов: [0, 6, 12]
 ```
 
-Обёртки можно передавать прямо в `JSON.stringify`, `for…of` и spread: `JSON.stringify({ tags: collection(set) })`.
+### Плагины
+
+Тип, который нужен не каждому приложению, это плагин в subpath-экспорте, как плагины `@metapraxis/jext-http`. Ядро
+не знает ни одного из них, а приложение, которое не импортирует плагин, не тащит его в бандл
+([плагины](docs/ru/plugins.md), [ADR 0009](adr/ru/0009-plugins.md)):
+
+```ts
+import collection from '@metapraxis/jext-collection';
+import { set } from '@metapraxis/jext-collection/set';
+import { map } from '@metapraxis/jext-collection/map';
+import { arrayBuffer } from '@metapraxis/jext-collection/array-buffer';
+
+const app = collection.extend({ use: [set, map, arrayBuffer] });
+
+app(new Set([1, 2])).has(2).get(); // true
+app(new Map([['a', 1]])).mapValues((n) => n * 2).toObject().get(); // { a: 2 }
+app(Uint8Array.of(1, 2, 3).buffer).slice(1).toArray().get(); // [2, 3]
+app([1, 2]).map((n) => n * 2).get(); // [2, 4]: типы ядра как раньше
+```
+
+Ядро весит 6.0 КБ min + gzip; три плагина добавляют 0.6 КБ.
+
+Обёртки можно передавать прямо в `JSON.stringify`, `for…of` и spread: `JSON.stringify({ tags: app(set) })`.
 
 - Как это устроено и что возвращает каждый метод: [docs/ru/README.md](docs/ru/README.md)
 - Решения: [adr/](adr/ru/README.md)

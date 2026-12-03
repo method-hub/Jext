@@ -56,6 +56,21 @@
       "import": "./dist/array/extensions/*.mjs",
       "require": "./dist/array/extensions/*.cjs"
     },
+    "./array-buffer": {
+      "types": "./dist/types/plugins/array-buffer.d.ts",
+      "import": "./dist/plugins/array-buffer.mjs",
+      "require": "./dist/plugins/array-buffer.cjs"
+    },
+    "./set": {
+      "types": "./dist/types/plugins/set.d.ts",
+      "import": "./dist/plugins/set.mjs",
+      "require": "./dist/plugins/set.cjs"
+    },
+    "./map": {
+      "types": "./dist/types/plugins/map.d.ts",
+      "import": "./dist/plugins/map.mjs",
+      "require": "./dist/plugins/map.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

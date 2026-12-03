@@ -15,13 +15,14 @@
 | `[Symbol.iterator]`    | elements                  | —                     | code points          | `[key, value]` pairs | values               | `[key, value]` entries      | —                |
 | other                  | `toSet()`                 | `toBoolean()`         | `toNumber()`         | `toMap()`            | —                    | —                           | `toNumber()`     |
 
-Text is a raw value; arrays, objects, sets, maps, numbers and booleans come back as wrappers, so the chain goes on.
+Text is a raw value, and so are the `Set` of `toSet()` and the `Map` of `toMap()`: their wrappers are [plugins](plugins.md).
+Arrays, objects, numbers and booleans come back as wrappers, so the chain goes on.
 `toJSON()` lets a wrapper go straight into `JSON.stringify`, and the iterator into `for…of` and spread:
 
 ```ts
-collection(['a', 'b']).toObject().toMap().toArray().map(([key, item]) => `${key}=${item}`).get(); // ['0=a', '1=b']
-JSON.stringify({ tags: collection(new Set(['a'])) }); // '{"tags":["a"]}'
-[...collection(new Map([['a', 1]]))]; // [['a', 1]]
+collection(['a', 'b']).toObject().entries().map(([key, item]) => `${key}=${item}`).get(); // ['0=a', '1=b']
+collection([1, 1, 2]).toSet(); // Set { 1, 2 }: a raw Set, the end of the chain
+JSON.stringify({ tags: app(new Set(['a'])) }); // '{"tags":["a"]}', app = collection.extend({ use: [set] })
 ```
 
 Details that are easy to miss:
@@ -64,20 +65,20 @@ flowchart LR
     NE["NumberExtensions"]
     SE["StringExtensions"]
     OE["ObjectExtensions"]
-    STE["SetExtensions"]
-    ME["MapExtensions"]
+    STE["SetExtensions (plugin)"]
+    ME["MapExtensions (plugin)"]
     BE["BooleanExtensions"]
     ANY["any wrapper"]
     R[["raw value<br/>(end of chain)"]]
     AE -- toObject --> OE
-    AE -- toSet --> STE
+    AE -- toSet --> R
     NE -- "toArray, up" --> AE
     NE -- toObject --> OE
     NE -- "toFixed, toPrecision" --> SE
     SE -- "toArray, split, up" --> AE
     SE -- toNumber --> NE
     OE -- "toArray, keys, entries, up" --> AE
-    OE -- toMap --> ME
+    OE -- toMap --> R
     STE -- "toArray, up" --> AE
     ME -- "toArray, up" --> AE
     ME -- toObject --> OE

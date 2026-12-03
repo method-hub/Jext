@@ -15,13 +15,13 @@
 | `[Symbol.iterator]`    | элементы                  | —                     | кодовые точки        | пары `[key, value]`  | значения             | пары `[key, value]`         | —                |
 | другое                 | `toSet()`                 | `toBoolean()`         | `toNumber()`         | `toMap()`            | —                    | —                           | `toNumber()`     |
 
-Текст возвращается сырым; массивы, объекты, Set, Map, числа и boolean приходят обёртками, так что цепочка
-продолжается. `toJSON()` позволяет передать обёртку прямо в `JSON.stringify`, а итератор в `for…of` и spread:
+Текст возвращается сырым, как и `Set` из `toSet()` и `Map` из `toMap()`: их обёртки это [плагины](plugins.md).
+Массивы, объекты, числа и boolean приходят обёртками, так что цепочка продолжается. `toJSON()` позволяет передать обёртку прямо в `JSON.stringify`, а итератор в `for…of` и spread:
 
 ```ts
-collection(['a', 'b']).toObject().toMap().toArray().map(([key, item]) => `${key}=${item}`).get(); // ['0=a', '1=b']
-JSON.stringify({ tags: collection(new Set(['a'])) }); // '{"tags":["a"]}'
-[...collection(new Map([['a', 1]]))]; // [['a', 1]]
+collection(['a', 'b']).toObject().entries().map(([key, item]) => `${key}=${item}`).get(); // ['0=a', '1=b']
+collection([1, 1, 2]).toSet(); // Set { 1, 2 }: сырой Set, конец цепочки
+JSON.stringify({ tags: app(new Set(['a'])) }); // '{"tags":["a"]}', app = collection.extend({ use: [set] })
 ```
 
 Детали, которые легко упустить:
@@ -65,20 +65,20 @@ flowchart LR
     NE["NumberExtensions"]
     SE["StringExtensions"]
     OE["ObjectExtensions"]
-    STE["SetExtensions"]
-    ME["MapExtensions"]
+    STE["SetExtensions (plugin)"]
+    ME["MapExtensions (plugin)"]
     BE["BooleanExtensions"]
     ANY["any wrapper"]
     R[["raw value<br/>(end of chain)"]]
     AE -- toObject --> OE
-    AE -- toSet --> STE
+    AE -- toSet --> R
     NE -- "toArray, up" --> AE
     NE -- toObject --> OE
     NE -- "toFixed, toPrecision" --> SE
     SE -- "toArray, split, up" --> AE
     SE -- toNumber --> NE
     OE -- "toArray, keys, entries, up" --> AE
-    OE -- toMap --> ME
+    OE -- toMap --> R
     STE -- "toArray, up" --> AE
     ME -- "toArray, up" --> AE
     ME -- toObject --> OE

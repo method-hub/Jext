@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directory: "/"            # корневой package-lock покрывает все пакеты монорепо
+    directory: "/"
     target-branch: "develop"
     schedule:
       interval: "weekly"
@@ -10,7 +10,7 @@ updates:
       include: "scope"
     groups:
       dev-dependencies:
-        dependency-type: "development"   # всё dev одним PR, включая ky/axios/lodash для Size и Performance тестов
+        dependency-type: "development"
   - package-ecosystem: "github-actions"
     directory: "/"
     target-branch: "develop"

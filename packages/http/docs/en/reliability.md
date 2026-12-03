@@ -30,7 +30,7 @@ classDiagram
     class Http {
         +send(url, init, options) Promise~Result~
         -deliver(url, init, options) Promise~Response~
-        -unanswered(cause, timeout)$ string
+        -timedOut(cause, timeout, signal)$ string or null
     }
 
     class Delivery {
@@ -138,7 +138,10 @@ flowchart TD
 
 `Retry-After` is read from the response that is repeated, as a number of seconds or an HTTP date. A date in the
 past or a negative number means no wait; a value that is neither is ignored, and the delay is used. A network
-error has no response, so it always uses the delay.
+error has no response, so it always uses the delay. A wait longer than a timer holds (2^31 − 1 ms, about 24.8 days),
+from `Retry-After` or from the backoff, is not waited for: the attempt is not repeated and its response is the result
+([ADR 0023](../../adr/en/0023-timeouts-retries-requests.md)). A timer given more fires at once, so without this check
+the server's "come back in a month" would be a repeat after 1 ms.
 
 ## Timeout: one per attempt
 
@@ -155,9 +158,14 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 - A `Request` object given to `send()` keeps its own signal: when `init` has none, the timer joins the signal of the
   `Request` instead of replacing it, so aborting the `Request` stops the attempt and the waits
   ([ADR 0020](../../adr/en/0020-isolation-and-cancellation.md)).
+- A `Request` object is cloned for every attempt, so a repeat sends its body again. The price: while attempts are
+  left, the original keeps a copy of the body; for a body from a `ReadableStream` that is the whole stream in memory.
+- The timeout goes on while the body is read. When it fires there, the message is the same as before the headers,
+  `The request timed out after N ms`, but `status` (200), `response` and the `TimeoutError` in `cause` stay: the server
+  did answer. A body that is not valid JSON still gives `The response body could not be decoded`.
 - **A timeout for the whole request**, retries and waits included, is a signal of the caller:
   `.timeout(5000).retry(3).signal(AbortSignal.timeout(30_000))`. When it fires, the message is
-  `The request timed out` without a number: `Http.unanswered()` names the milliseconds only when the timeout of an
+  `The request timed out` without a number: `Http.timedOut()` names the milliseconds only when the timeout of an
   attempt ended the request, and it knows that because the signal of the caller is not aborted.
 
 ## What the caller gets
@@ -168,6 +176,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | every attempt got 503 | `null` | `503` | `503 Service Unavailable` | — (`error.data` is the body of the last 503) |
 | every attempt got a network error | `null` | `0` | `The request got no response` | the last `TypeError` |
 | an attempt timed out | `null` | `0` | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
+| an attempt timed out while the body was read | `null` | `200` (`error.response` is the response) | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
 | the caller's `AbortSignal.timeout()` fired | `null` | `0` | `The request timed out` | `DOMException` `TimeoutError` |
 | the caller aborted, during an attempt or a wait | `null` | `0` | `The request got no response` | `DOMException` `AbortError` |
 | a POST got 503 | `null` | `503` | `503 Service Unavailable` | — (sent once) |

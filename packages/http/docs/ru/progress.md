@@ -31,7 +31,7 @@ http.get('/api/report').onUploadProgress(render); // не скомпилируе
 | У запроса есть | Транспорт | Почему |
 | --- | --- | --- |
 | нет слушателей прогресса | `FetchTransport`: обычный `fetch`, ответ как есть | для обычных запросов ничего не меняется |
-| только `onDownloadProgress` | `FetchTransport`: `fetch`, тело считается, пока читается | `fetch` отдаёт ответ потоком, его можно посчитать |
+| только `onDownloadProgress` | `FetchTransport`: `fetch` клиента (или глобальный), тело считается, пока читается | `fetch` отдаёт ответ потоком, его можно посчитать |
 | `onUploadProgress` (и, может быть, `onDownloadProgress`) | `XhrTransport` | только XHR везде сообщает прогресс отправки |
 | `onUploadProgress`, но нет `XMLHttpRequest` (Node) | `FetchTransport`; слушатель отправки не вызывается | XHR, у которого можно спросить, нет |
 | `onUploadProgress` у объекта `Request`, переданного в `send()` | `FetchTransport`; слушатель отправки не вызывается | XHR не умеет отправлять `Request` |
@@ -71,6 +71,7 @@ classDiagram
 
     class FetchTransport {
         -ProgressListener download
+        -Fetch fetch
         +send(url, init) Promise~Response~
     }
 
@@ -238,7 +239,7 @@ sequenceDiagram
 | Что | Тесты |
 | --- | --- |
 | `Meter` | `tests/Unit/Transport/Meter/`: процент от известного размера, неизвестный размер, пустое тело, байт больше размера, `Content-Length`, его нет или он невалидный, сжатое тело, подсчёт кусков, ленивость, отмена, ошибка источника |
-| `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: без слушателя, загрузка с `Content-Length` и без, ничего до чтения тела, нет тела, статус и заголовки сохраняются, `fetch` отклонён |
+| `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: без слушателя, загрузка с `Content-Length` и без, ничего до чтения тела, нет тела, статус и заголовки сохраняются, `fetch` отклонён, `fetch` клиента (`client-fetch`; `tests/Feature/Http/Http.fetch.progress`) |
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` с фейковым `XMLHttpRequest`: что открывается и отправляется, credentials, `Response`, 204, отправка с известным размером, размер из тела и 100% в конце, неизвестный размер, загрузка, сетевая ошибка, отмена, отменён заранее, потоковое тело |
 | выбор транспорта | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` без слушателей, ошибка без плагина), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` с транспортом плагина: XHR для слушателя отправки, `fetch` для слушателя загрузки, нет XHR (Node), объект `Request`, повторы сообщают каждую попытку |
 | объект запроса | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (проверка на этапе компиляции); `Http.send.download-progress` |

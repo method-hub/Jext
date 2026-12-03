@@ -305,6 +305,7 @@ public then(onFulfilled, onRejected) {
 | `/search` | `{ q: 'a&b' }` | `/search?q=a%26b` |
 | `/page#top` | `{ x: 1 }` | `/page?x=1#top` |
 | `/api/users?` | `{ page: 1 }` | `/api/users?page=1` |
+| `/api/items&` | `{ page: 1 }` | `/api/items&?page=1` (без `?` знак `&` это часть пути) |
 | `/api/users` | `{ a: null }` | `/api/users` (без изменений) |
 
 Выбрасываются только `null` и `undefined`. `0`, `false` и `''` это настоящие значения, и они остаются. Значения

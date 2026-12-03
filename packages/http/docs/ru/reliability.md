@@ -30,7 +30,7 @@ classDiagram
     class Http {
         +send(url, init, options) Promise~Result~
         -deliver(url, init, options) Promise~Response~
-        -unanswered(cause, timeout)$ string
+        -timedOut(cause, timeout, signal)$ string or null
     }
 
     class Delivery {
@@ -138,7 +138,10 @@ flowchart TD
 
 `Retry-After` берётся из ответа, который повторяется, как число секунд или HTTP-дата. Дата в прошлом или
 отрицательное число означают «без паузы»; значение, которое не является ни тем, ни другим, игнорируется, и
-берётся `delay`. У сетевой ошибки ответа нет, поэтому для неё всегда берётся `delay`.
+берётся `delay`. У сетевой ошибки ответа нет, поэтому для неё всегда берётся `delay`. Паузу длиннее, чем держит
+таймер (2^31 − 1 мс, около 24,8 дня), из `Retry-After` или от удвоения, не ждут: попытка не повторяется, и её ответ
+становится результатом ([ADR 0023](../../adr/ru/0023-timeouts-retries-requests.md)). Таймер с большим значением
+срабатывает сразу, поэтому без этой проверки «приходите через месяц» от сервера стало бы повтором через 1 мс.
 
 ## Таймаут: свой на каждую попытку
 
@@ -155,9 +158,14 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 - Объект `Request`, переданный в `send()`, сохраняет свой сигнал: когда в `init` сигнала нет, таймер объединяется с
   сигналом `Request`, а не заменяет его, поэтому отмена `Request` останавливает попытку и ожидания
   ([ADR 0020](../../adr/ru/0020-isolation-and-cancellation.md)).
+- Объект `Request` клонируется на каждую попытку, поэтому повтор отправляет его тело ещё раз. Цена: пока попытки
+  остаются, оригинал держит копию тела; для тела из `ReadableStream` это весь поток в памяти.
+- Таймаут действует и пока читается тело. Если он сработал там, сообщение то же, что до заголовков,
+  `The request timed out after N ms`, но `status` (200), `response` и `TimeoutError` в `cause` остаются: сервер
+  ответил. Тело, которое не является корректным JSON, по-прежнему даёт `The response body could not be decoded`.
 - **Таймаут на весь запрос**, вместе с повторами и паузами, это сигнал вызывающего кода:
   `.timeout(5000).retry(3).signal(AbortSignal.timeout(30_000))`. Когда он срабатывает, сообщение
-  `The request timed out` без числа: `Http.unanswered()` называет миллисекунды, только когда запрос оборвал таймаут
+  `The request timed out` без числа: `Http.timedOut()` называет миллисекунды, только когда запрос оборвал таймаут
   попытки, а узнаёт это по тому, что сигнал вызывающего кода не отменён.
 
 ## Что получит вызывающий код
@@ -168,6 +176,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | все попытки получили 503 | `null` | `503` | `503 Service Unavailable` | — (`error.data` это тело последнего 503) |
 | все попытки упали с сетевой ошибкой | `null` | `0` | `The request got no response` | последний `TypeError` |
 | попытка упала по таймауту | `null` | `0` | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
+| попытка упала по таймауту, пока читалось тело | `null` | `200` (`error.response` это ответ) | `The request timed out after 5000 ms` | `DOMException` `TimeoutError` |
 | сработал `AbortSignal.timeout()` вызывающего кода | `null` | `0` | `The request timed out` | `DOMException` `TimeoutError` |
 | вызывающий код отменил запрос, во время попытки или паузы | `null` | `0` | `The request got no response` | `DOMException` `AbortError` |
 | POST получил 503 | `null` | `503` | `503 Service Unavailable` | — (отправлен один раз) |

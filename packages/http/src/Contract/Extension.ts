@@ -1,4 +1,5 @@
 import type { Decoder } from '@Http/Contract/Decoder';
+import type { Fetch } from '@Http/Contract/Fetch';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { ProgressOptions } from '@Http/Contract/Progress';
 import type { Sharing } from '@Http/Contract/Sharing';
@@ -28,8 +29,8 @@ export interface Extension {
     readonly name: string;
     /** Decoders for the chain and for `.as()`. */
     readonly parsers?: readonly Placed[];
-    /** Picks the transport of a request with progress listeners. */
-    readonly transport?: (url: string | Request, options: ProgressOptions) => Transport;
+    /** Picks the transport of a request with progress listeners; a `fetch` transport calls the `fetch` of the client. */
+    readonly transport?: (url: string | Request, options: ProgressOptions, send?: Fetch) => Transport;
     /** Creates the sharing of a client (dedupe, cache) in front of the sharing of the plugins installed before. */
     readonly share?: (next: Sharing | null) => Sharing;
     /** Opens a stream of server events through the client. */

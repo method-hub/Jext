@@ -14,6 +14,7 @@ TypeScript (со `strictNullChecks`) знает, что `data` это `T`, а `r
 | 4xx, 5xx | статус | тело ошибки, разобранное той же цепочкой, `null`, если разобрать нельзя | `Response` | — |
 | ответа нет: сеть, CORS, отмена | `0` | `null` | `null` | отказ `fetch` (последний после повторов) |
 | попытка дольше `.timeout()` | `0`, сообщение `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
+| попытка дольше `.timeout()`, пока читалось тело | статус, сообщение `The request timed out after N ms` | `null` | `Response` | `TimeoutError` |
 | сигнал вызывающего кода истёк (`.signal(AbortSignal.timeout(ms))`) | `0`, сообщение `The request timed out` | `null` | `null` | `TimeoutError` |
 | 2xx, но тело не читается или не разбирается (в том числе в формате из `.as()`) | статус | `null` | `Response` | ошибка (`SyntaxError`, `TypeError`) |
 | `.as()` с форматом, слушатель прогресса или `dedupe`, чей плагин не стоит (вызов из JavaScript; TypeScript такое не компилирует) | `0`, сообщение `No plugin adds "<feature>": install it with http.extend({ use: [plugin] })` | `null` | `null` | — |

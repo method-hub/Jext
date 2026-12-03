@@ -28,3 +28,4 @@
 | [0020](0020-isolation-and-cancellation.md) | Ключ общих запросов, `clearCache()` и отмена на любом пути | принято |
 | [0021](0021-same-origin-plugin.md) | Плагин same-origin держит запросы на origin `baseUrl` | принято |
 | [0022](0022-cache-consistency.md) | Что кэш хранит, что сбрасывает и первый ответ | принято |
+| [0023](0023-timeouts-retries-requests.md) | Таймаут при чтении тела, повторы объектов `Request` и паузы, которые не держит таймер | принято |

@@ -51,6 +51,8 @@ export default class Http implements Sender, Kernel {
         this.kit = kit;
         this.defaults = defaults;
 
+        // send() merges the options of the client only when it has a delivery option: a new one goes into this list
+        // (tests/Unit/Http/Http.extend.delivery.types.test.ts fails until it does)
         if (defaults.timeout || defaults.retry || defaults.cache || defaults.dedupe || defaults.queue) {
             this.deliveryDefaults = defaults;
         }

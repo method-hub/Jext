@@ -25,36 +25,36 @@ for comparison: the Size tests log ofetch, ky and axios; the rest were measured 
 | wretch 3.0.9, the core (retries are a middleware) | 1.74 |
 | ofetch 2.0.0-alpha.3 | 2.33 |
 | xior 0.8.5 | 3.18 |
-| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.51** (3598 bytes) |
+| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.75** (3839 bytes) |
 | ofetch 1.5.1 | 3.95 (4042 bytes) |
 | @better-fetch/fetch 1.3.3 | 4.43 |
-| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **10.69** |
 | ky 2.2.0 | 10.69 |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **11.08** |
 | axios 1.22.0 | 22.04 |
 
 What each plugin adds to the core:
 
 | Plugin | + KB |
 | --- | --- |
-| `sse` | 1.53 |
+| `sse` | 1.55 |
 | `progress` | 1.04 |
 | `dedupe` | 0.66 |
 | `cache` | 1.39 |
-| `schema` | 0.29 |
+| `schema` | 0.3 |
 | `same-origin` | 0.18 |
-| `retry` | 0.69 |
+| `retry` | 0.68 |
 | `hooks` | 0.25 |
-| `auth` | 0.33 |
-| `queue` | 0.81 |
+| `auth` | 0.32 |
+| `queue` | 0.98 |
 | `paginate` | 0.23 |
-| `mock()`, answers for tests | 0.48 |
-| `csv` | 0.28 |
+| `mock()`, answers for tests | 0.47 |
+| `csv` | 0.27 |
 | `binary` | 0.15 |
-| `xml` | 0.14, plus `fast-xml-parser` |
-| `ndjson` | 0.83 |
+| `xml` | 0.14 plus `fast-xml-parser` |
+| `ndjson` | 0.85 |
 | `form` | 0.09 |
 | `html` | 0.07 |
-| `decoder()`, your own format | 0.15 |
+| `decoder()`, your own format | 0.14 |
 
 `fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
 bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.

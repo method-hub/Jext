@@ -34,7 +34,7 @@ for await (const { data: users, error } of api.get<User[]>('/users').paginate())
 | `src/Contract/Auth.ts` | interface, type | `Auth { token, refresh?, scheme? }`, `Token` | `ClientOptions.auth`, `Authorizer` |
 | `src/Delivery/Authorizer.ts` | class, plugin | `send(auth, request, send)` signs a request, renews the token once after a 401 and sends the request again | the auth plugin |
 | `src/Contract/QueueOptions.ts` | interfaces | `QueueOptions { limit?, rate? }`, `Rate { count, per }` | `ClientOptions.queue`, `Queue` |
-| `src/Delivery/Queue.ts` | class, plugin | a `Sharing` that wraps `run`, so a request waits for a place before it reaches the network; `hold()` holds back the requests of a group too | the queue plugin, `Group` |
+| `src/Delivery/Queue.ts` | class, plugin | a `Sharing` that wraps `run`, so a request waits for a place before it reaches the network; `hold()` holds back the requests of a group with `rate` too | the queue plugin, `Group` |
 | `src/Contract/Group.ts` | types | `Grouped`, `Requests`, `GroupOptions`, `Outcome` and the types that map the requests to their data and results | `Grouping`, `Group` |
 | `src/Delivery/Group.ts` | class, plugin | `run(mode, requests, options)` sends a group and ends it like `all`, `allSettled`, `any` or `race` | the queue plugin, `Http.all()` and the others |
 | `src/Contract/Pagination.ts` | interface, types | `Pagination<T> { next?, max? }`, `NextPage<T>`, `Page<T, E>` | `.paginate()`, `Pager` |
@@ -214,14 +214,18 @@ const { data: config } = await api.any([api.get<Config>(eu), api.get<Config>(us)
 | `any` | at the first success | its result; when every request failed, an `HttpError` with status `0` whose `cause` lists the errors | yes |
 | `race` | at the first request that ends | its result, a success or an error | yes |
 
-The options of a group: `limit` and `rate` hold back this group (through a `Queue` of its own, so the `queue` of the
-client still applies to each request), `signal` and `timeout` cancel the whole group, `onProgress(done, total)` is
+The options of a group: `limit` and `rate` hold back this group (the `queue` of the client still applies to each
+request), `signal` and `timeout` cancel the whole group, `onProgress(done, total)` is
 called each time a request ends, until the group has its result. There is no option to keep the rest running: that is
 what `allSettled` is for. Nothing is thrown, a failed group resolves with an error.
 
-`Group` gives every request the signal of the group with `.signal()`, which adds a signal to the one the request
-already has, so either cancels it. Once the group has its result, `finish()` aborts that signal: the requests still in
-flight end with status `0`, the waiting ones start, see the aborted signal and end at once. Their results are ignored.
+`Group` starts `limit` workers (one per request without a limit). A worker takes the next request, sends it and takes
+another when it ends, so no more than `limit` are in flight and no request waits in a queue. With `rate` each worker
+also passes `Queue.hold()` of the group, which keeps the starts within the window. A request of http is sent with
+`FluentRequest.dispatch(signal)`, which adds the signal of the group to the one the request already has, so either
+cancels it; any other object of the group gets `.signal()`. Once the group has its result, `finish()` aborts that
+signal: the requests still in flight end with status `0`, and the workers take no more requests. A request that throws
+instead of returning a result counts as an `HttpError` with status `0` ("The grouped request failed").
 
 ## paginate
 

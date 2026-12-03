@@ -209,7 +209,7 @@ whatever plugins are installed and in what order. Without a plugin its boxes are
 | # | Decoder · rank · plugin | Accepts | Returns |
 | --- | --- | --- | --- |
 | 1 | `EmptyParser` · 0 · core | status 204, 205, 304, `Content-Length: 0`, no body (HEAD) | `null` |
-| 2 | `JsonParser` · 10 · core | `application/json`, `*+json`, compared by the media type before `;` (`application/jsonl` and `application/jsonlines` are not JSON); a body that parses as JSON when Content-Type is missing (read from a copy once; `wrap()` gives that value instead of parsing again) | parsed JSON |
+| 2 | `JsonParser` · 10 · core | `application/json`, `*+json`, compared by the media type before `;` (`application/jsonl` and `application/jsonlines` are not JSON); a body that parses as JSON when Content-Type is missing: when JSON is the last decoder that may take such a body, `readUntyped()` reads the body itself once (not JSON: those bytes as an `ArrayBuffer`); otherwise a copy is read once and `wrap()` gives that value instead of parsing again ([ADR 0031](../../adr/en/0031-speed-for-core-bytes.md)) | parsed JSON |
 | 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | plain object (`fast-xml-parser`, attributes dropped) |
 | 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
 | 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
@@ -251,7 +251,9 @@ An application adds a format without changing the package, with `decoder()`: see
 to the package itself.
 
 1. Create `src/Parsers/<Name>Parser.ts` implementing `Decoder<T>`, following an existing parser. Keep `parse()`
-   synchronous unless it has to read the body.
+   synchronous unless it has to read the body. A decoder that never takes a response without Content-Type may set
+   `requiresContentType = true`: `Kit` skips it when it looks for the last decoder of an untyped body, so JSON before
+   it can read that body once with `readUntyped()` instead of trying a copy.
 2. Put it into a plugin: `plugins/<name>.ts` with `parsers: [{ decoder, rank, formats }]`, a `Plugin<'<format>'>`
    export with JSDoc and an `@example`, an entry in `plugins/all.ts`, `umd.ts`, `vite.config.ts` and the `exports`
    of `package.json`. Only a format every app needs goes into the core in `Bootstrap`. Choose the rank deliberately:

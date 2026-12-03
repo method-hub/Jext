@@ -33,7 +33,7 @@
 | `ArrayLazy`          | `get(), first(), find(predicate), toJSON(), [Symbol.iterator]` | `T[]`, `T \| undefined`, итератор | сырое значение (выполняет шаги) |
 | `ArrayRoot`          | `toString(separator), toJson(), toXML(root, item)`   | `string`                               | сырое                        |
 | `ArrayRoot`          | `toObject()`                                         | `ObjectExtensions<Record<number, T>>`  | другая обёртка               |
-| `ArrayRoot`          | `toSet()`                                            | `SetExtensions<T>`                     | другая обёртка               |
+| `ArrayRoot`          | `toSet()`                                            | `Set<T>`                               | сырое               |
 | `ArrayPrototype`     | `map(callback)`                                      | `ArrayExtensions<U>`                   | новый, тот же тип            |
 | `ArrayPrototype`     | `filter(predicate)`                                  | `ArrayExtensions<T>`                   | новый, тот же тип            |
 | `ArrayPrototype`     | `push, unshift, pop, shift, splice, fill, copyWithin, reverse, sort` | `ArrayExtensions<T>` | новый, тот же тип; тот же экземпляр в режиме mutable |
@@ -56,7 +56,7 @@
 | `StringExtensions`   | `palindrome()`                                       | `BooleanExtensions`                    | другая обёртка               |
 | `ObjectRoot`         | `toString(separator), toJson(), toXML(root)`         | `string`                               | сырое                        |
 | `ObjectRoot`         | `toArray()`                                          | `ArrayExtensions<T[keyof T]>`          | другая обёртка               |
-| `ObjectRoot`         | `toMap()`                                            | `MapExtensions<string, T[keyof T]>`    | другая обёртка               |
+| `ObjectRoot`         | `toMap()`                                            | `Map<string, T[keyof T]>`              | сырое               |
 | `ObjectPrototype`    | `keys()`                                             | `ArrayExtensions<string>`              | другая обёртка               |
 | `ObjectPrototype`    | `entries()`                                          | `ArrayExtensions<[string, T[keyof T]]>`| другая обёртка               |
 | `ObjectExtensions`   | `of(value)` (static)                                 | `ObjectExtensions<T>`                  | новый, тот же тип            |
@@ -74,6 +74,10 @@
 | `MapPrototype`       | `has(key)`                                           | `BooleanExtensions`                    | другая обёртка               |
 | `MapExtensions`      | `of(map)` (static), `filter(predicate)`              | `MapExtensions<K, V>`                  | новый, тот же тип            |
 | `MapExtensions`      | `mapValues(callback)`                                | `MapExtensions<K, U>`                  | новый, тот же тип            |
+| `ArrayBufferPrototype` | `byteLength()`                                     | `number`                               | сырое                        |
+| `ArrayBufferPrototype` | `slice(start, end)`                               | `ArrayBufferExtensions`                | новый, тот же тип            |
+| `ArrayBufferRoot`    | `toArray()`                                          | `ArrayExtensions<number>`              | другая обёртка               |
+| `ArrayBufferExtensions` | `of(buffer)` (static)                             | `ArrayBufferExtensions`                | новый, тот же тип            |
 | `ArrayPrototype`     | `every, some, includes`                              | `BooleanExtensions`                    | другая обёртка               |
 | `ArrayExtensions`    | `empty(), equal(other), same(other)`                 | `BooleanExtensions`                    | другая обёртка               |
 | `<T>Root`            | `[Symbol.iterator]()` (Array, String, Object, Set, Map) | `Iterator`                             | сырое                        |
@@ -82,5 +86,7 @@
 | `BooleanRoot`        | `toArray()`                                          | `ArrayExtensions<boolean>`             | другая обёртка               |
 | `BooleanExtensions`  | `of(value)` (static), `and, or, xor, not`            | `BooleanExtensions`                    | новый, тот же тип            |
 | `BooleanExtensions`  | `choose(onTrue, onFalse)`                            | `Wrapped<A \| B>`                      | другая обёртка или сырое     |
+
+`SetExtensions`, `MapExtensions` и `ArrayBufferExtensions` приходят из плагинов (`collection.extend({ use: [set, map, arrayBuffer] })`, [плагины](plugins.md)).
 
 Метод, который вызывает колбэк и возвращает обёртку, возвращает упавшую цепочку (`Failure`), если колбэк бросил исключение; см. [Ошибки](errors.md).

@@ -1,6 +1,5 @@
 import ArrayPipeline from '@Collection/Array/ArrayPipeline';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
-import SetExtensions from '@Collection/Set/SetExtensions';
 import { toXml } from '@Collection/utils';
 
 /**
@@ -77,15 +76,18 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
     /**
      * @summary Turns the array into a set, dropping duplicates.
      *
-     * @returns A wrapper of a new `Set`.
+     * @description A set is a plugin type (collection ADR 0009), so the core returns the raw `Set` and ends the
+     * chain; an extended `collection` with the `set` plugin wraps it again.
+     *
+     * @returns A new `Set`.
      *
      * @example
-     * collection([1, 1, 2]).toSet().get(); // Set { 1, 2 }
+     * collection([1, 1, 2]).toSet(); // Set { 1, 2 }
      *
      * @see tests/Unit/Array/ArrayRoot
      */
-    public toSet(): SetExtensions<T> {
-        return new SetExtensions<T>(new Set(this.value));
+    public toSet(): Set<T> {
+        return new Set(this.value);
     }
 
     /**

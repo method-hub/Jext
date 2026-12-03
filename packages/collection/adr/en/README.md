@@ -4,7 +4,6 @@
 
 Decisions that affect only `@metapraxis/jext-collection`. Repository-wide decisions: [.github/docs/adr](../../../../.github/docs/adr/en/README.md).
 
-<<<<<<< HEAD
 
 | No.                                                    | Decision                                           | Status   |
 | ------------------------------------------------------ | -------------------------------------------------- | -------- |
@@ -16,3 +15,4 @@ Decisions that affect only `@metapraxis/jext-collection`. Repository-wide decisi
 | [0006](0006-errors-travel-the-chain.md)                | An error travels the chain until `catch`           | accepted |
 | [0007](0007-pipe-fork-and-empty-values.md)             | `pipe`, `fork`, empty values, iteration and JSON   | accepted |
 | [0008](0008-lazy-arrays-and-validate.md)               | Lazy arrays and `validate` with Standard Schema    | accepted |
+| [0009](0009-plugins.md)                                | Plugins through `collection.extend({ use })`, the core knows none of them | accepted |

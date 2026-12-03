@@ -1,11 +1,11 @@
 import type ArrayExtensions from '@Collection/Array/ArrayExtensions';
 import type BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
-import type MapExtensions from '@Collection/Map/MapExtensions';
 import type NumberExtensions from '@Collection/Number/NumberExtensions';
 import type ObjectExtensions from '@Collection/Object/ObjectExtensions';
-import type SetExtensions from '@Collection/Set/SetExtensions';
 import type StringExtensions from '@Collection/String/StringExtensions';
+import type { AnyPlugin, ExtendOptions, Extended } from '@Collection/Abstracts/Plugin';
 import wrapAny from '@Collection/Abstracts/wrapAny';
+import extend from '@Collection/Abstracts/extend';
 
 /**
  * @summary Wraps a string.
@@ -53,26 +53,6 @@ export default function collection(value: boolean): BooleanExtensions;
  */
 export default function collection<A>(value: readonly A[] | A[]): ArrayExtensions<A>;
 /**
- * @summary Wraps a set.
- *
- * @param value - The set to wrap; it is not copied and never changed.
- * @returns A set wrapper.
- *
- * @example
- * collection(new Set([1, 2])).has(2).get(); // true
- */
-export default function collection<A>(value: Set<A>): SetExtensions<A>;
-/**
- * @summary Wraps a map.
- *
- * @param value - The map to wrap; it is not copied and never changed.
- * @returns A map wrapper.
- *
- * @example
- * collection(new Map([['a', 1]])).mapValues((n) => n * 2).get(); // Map { a => 2 }
- */
-export default function collection<K, V>(value: Map<K, V>): MapExtensions<K, V>;
-/**
  * @summary Wraps an object.
  *
  * @param value - The object to wrap; it is not copied and never changed.
@@ -86,8 +66,8 @@ export default function collection<A extends object>(value: A): ObjectExtensions
 /**
  * @summary Picks the wrapper for a value by its runtime type.
  *
- * @description Delegates to `src/Abstracts/wrapAny.ts`, the one place that picks the wrapper. Arrays, sets and maps are
- * checked before plain objects, because they are objects too; booleans after numbers (ADR 0005).
+ * @description Delegates to `src/Abstracts/wrapAny.ts`, the one place that picks the wrapper. Arrays are checked before
+ * plain objects, because they are objects too; booleans after numbers (ADR 0005). Sets and maps are plugins (ADR 0009).
  *
  * @param value - The value to wrap.
  * @returns The matching wrapper, or `undefined` for a value of another type (`null`, a function, a bigint…).
@@ -95,3 +75,29 @@ export default function collection<A extends object>(value: A): ObjectExtensions
 export default function collection(value: unknown): unknown {
     return wrapAny(value);
 }
+
+/**
+ * @summary Returns a new `collection` that also wraps the values of the given plugins.
+ *
+ * @description A plugin adds a type the core does not wrap; it is a subpath export, so an app that does not import it
+ * does not bundle it. The new function asks the plugins first, in the order of `use`, then wraps like `collection`;
+ * `collection` itself does not change. A wrapper made inside a chain (`chain`, `pipe`, `up`) knows only the core
+ * types: pass its value to the extended function again (collection ADR 0009).
+ *
+ * @template Ps - The plugins.
+ * @param options - `use`: the plugins to install.
+ * @returns The extended `collection`, which has `extend` too.
+ *
+ * @example
+ * import { arrayBuffer } from '@metapraxis/jext-collection/array-buffer';
+ *
+ * const binary = collection.extend({ use: [arrayBuffer] });
+ * binary(new ArrayBuffer(2)).byteLength(); // 2
+ *
+ * @see tests/Feature/Plugins
+ */
+collection.extend = function extendCollection<const Ps extends readonly AnyPlugin[]>(
+    options: ExtendOptions<Ps>
+): Extended<typeof collection, Ps> {
+    return extend(wrapAny, [], options.use) as unknown as Extended<typeof collection, Ps>;
+};

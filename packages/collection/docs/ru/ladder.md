@@ -48,7 +48,7 @@ classDiagram
         +toJson() string
         +toXML(root, item) string
         +toObject() ObjectExtensions
-        +toSet() SetExtensions
+        +toSet() Set
     }
     class ArrayPrototype~T~ {
         +map(callback) ArrayExtensions
@@ -93,8 +93,10 @@ classDiagram
 | `BooleanExtensions`   | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | — (в `Boolean.prototype` их нет) | `and`, `or`, `xor`, `not`, `choose` |
 | `StringExtensions`    | `toString`, `toJson`, `toXML`, `toNumber`, `toArray`       | `trim`, `split`          | `capitalize`, `palindrome` |
 | `ObjectExtensions<T>` | `toString`, `toJson`, `toXML`, `toArray`, `toMap`          | `keys`, `entries`        | `pick`, `omit`          |
-| `SetExtensions<T>`    | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |
-| `MapExtensions<K, V>` | `toString`, `toJson`, `toXML`, `toObject`, `toArray`       | `set`, `has`             | `mapValues`, `filter`   |
+| `SetExtensions<T>` ¹  | `toString`, `toJson`, `toXML`, `toArray`                   | `add`, `has`             | `map`, `filter`         |
+| `MapExtensions<K, V>` ¹ | `toString`, `toJson`, `toXML`, `toObject`, `toArray`       | `set`, `has`             | `mapValues`, `filter`   |
+
+¹ Плагин: `collection.extend({ use: [set, map] })` ([плагины](plugins.md)).
 
 У обычных объектов нет полезных методов прототипа, поэтому `ObjectPrototype` заворачивает статические `Object.keys`
 и `Object.entries`. `MapPrototype` заворачивает `has` и `set`, но не `get`: имя `get()` уже занято методом `Value`,
@@ -131,12 +133,11 @@ flowchart BT
     AP -. "import type" .-> AE
     APr -. "import type" .-> AE
     AR -- "toObject()" --> OE[ObjectExtensions]
-    AR -- "toSet()" --> SE[SetExtensions]
-    SE -. "… SetRoot.toArray()" .-> AE
+    AR -- "toSet()" --> RS[["Set, raw"]]
 ```
 
 Сплошные стрелки это импорты в рантайме, пунктирные только типы. Преобразования в другой тип импортируют этот тип в
-рантайме (`ArrayRoot` создаёт `ObjectExtensions` и `SetExtensions`, `SetRoot` создаёт `ArrayExtensions`), поэтому
+рантайме (`ArrayRoot` создаёт `ObjectExtensions`, `SetRoot` создаёт `ArrayExtensions`), поэтому
 типы по-прежнему образуют циклы между собой. Они безопасны, когда модуль загружается через `index.ts` или файл
 `<T>Extensions`: все классы объявлены раньше, чем запустится любой метод. Если первым импортировать абстрактный
 слой, например `SetRoot`, загрузка упадёт; `tests/Feature/Imports` проверяет, что каждый `<T>Extensions` работает

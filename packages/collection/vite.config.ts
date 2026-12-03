@@ -9,6 +9,8 @@ import dts from 'vite-plugin-dts';
  */
 export default defineConfig(({ mode }) => {
   const umd = mode === 'umd';
+  // The Size tests build the same code without declaration files
+  const size = mode === 'size';
   const entry = resolve(__dirname, 'index.ts');
   const extensions = resolve(__dirname, 'src/Array/extensions');
   const modules = Object.fromEntries(
@@ -17,10 +19,22 @@ export default defineConfig(({ mode }) => {
       .map((file) => [`array/extensions/${file.slice(0, -3)}`, resolve(extensions, file)])
   );
 
+  // The plugins, each a subpath export: `@metapraxis/jext-collection/array-buffer` is `dist/plugins/array-buffer.mjs`
+  const plugins = Object.fromEntries(
+    ['array-buffer', 'set', 'map'].map((name) => [`plugins/${name}`, resolve(__dirname, `plugins/${name}.ts`)])
+  );
+
   return {
     build: {
       lib: {
-        entry: umd ? entry : { index: entry, 'array/index': resolve(__dirname, 'src/Array/index.ts'), ...modules },
+        entry: umd
+          ? entry
+          : {
+              index: entry,
+              'array/index': resolve(__dirname, 'src/Array/index.ts'),
+              ...modules,
+              ...plugins,
+            },
         name: 'JextCollection',
         formats: umd ? ['umd'] : ['es', 'cjs'],
         fileName: (format, name) =>
@@ -36,30 +50,31 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    plugins: umd
-      ? []
-      : [
-          dts({
-            tsconfigPath: resolve(__dirname, 'tsconfig.json'),
-            entryRoot: __dirname,
-            outDirs: 'dist/types',
-          }),
-          {
-            name: 'collection-entry-declarations',
-            closeBundle() {
-              const types = resolve(__dirname, 'dist/types');
-              const arrayTypes = resolve(types, 'src/Array');
-              mkdirSync(arrayTypes, { recursive: true });
-              const declaration = "declare const collection: typeof import('./index.js').default;\n";
-              writeFileSync(resolve(types, 'index.d.mts'), declaration + 'export default collection;\n');
-              writeFileSync(resolve(types, 'index.d.cts'), declaration + 'export = collection;\n');
-              writeFileSync(
-                resolve(arrayTypes, 'index.d.mts'),
-                "export { ArrayExtensions, ArrayExtensions as default } from './index.js';\n"
-              );
+    plugins:
+      umd || size
+        ? []
+        : [
+            dts({
+              tsconfigPath: resolve(__dirname, 'tsconfig.json'),
+              entryRoot: __dirname,
+              outDirs: 'dist/types',
+            }),
+            {
+              name: 'collection-entry-declarations',
+              closeBundle() {
+                const types = resolve(__dirname, 'dist/types');
+                const arrayTypes = resolve(types, 'src/Array');
+                mkdirSync(arrayTypes, { recursive: true });
+                const declaration = "declare const collection: typeof import('./index.js').default;\n";
+                writeFileSync(resolve(types, 'index.d.mts'), declaration + 'export default collection;\n');
+                writeFileSync(resolve(types, 'index.d.cts'), declaration + 'export = collection;\n');
+                writeFileSync(
+                  resolve(arrayTypes, 'index.d.mts'),
+                  "export { ArrayExtensions, ArrayExtensions as default } from './index.js';\n"
+                );
+              },
             },
-          },
-        ],
+          ],
     resolve: {
       alias: {
         '@Collection': resolve(__dirname, 'src'),

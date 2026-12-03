@@ -1,5 +1,4 @@
 import ArrayExtensions from '@Collection/Array/ArrayExtensions';
-import MapExtensions from '@Collection/Map/MapExtensions';
 import ObjectPipeline from '@Collection/Object/ObjectPipeline';
 import { toXml } from '@Collection/utils';
 
@@ -73,15 +72,18 @@ export default abstract class ObjectRoot<T extends object> extends ObjectPipelin
     /**
      * @summary Turns the object into a map from its keys to its values.
      *
-     * @returns A wrapper of a new `Map`.
+     * @description A map is a plugin type (collection ADR 0009), so the core returns the raw `Map` and ends the
+     * chain; an extended `collection` with the `map` plugin wraps it again.
+     *
+     * @returns A new `Map`.
      *
      * @example
-     * collection({ a: 1 }).toMap().get(); // Map { 'a' => 1 }
+     * collection({ a: 1 }).toMap(); // Map { 'a' => 1 }
+     *
+     * @see tests/Unit/Object/ObjectRoot
      */
-    public toMap(): MapExtensions<string, T[keyof T]> {
-        return new MapExtensions<string, T[keyof T]>(
-            new Map(Object.entries(this.value) as Array<[string, T[keyof T]]>)
-        );
+    public toMap(): Map<string, T[keyof T]> {
+        return new Map(Object.entries(this.value) as Array<[string, T[keyof T]]>);
     }
 
     /**

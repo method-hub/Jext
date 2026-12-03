@@ -31,6 +31,7 @@
       "@metapraxis/jext-http": ["./packages/http/index.ts"],
       "@metapraxis/jext-http/*": ["./packages/http/plugins/*"],
       "@metapraxis/jext-collection": ["./packages/collection/index.ts"],
+      "@metapraxis/jext-collection/*": ["./packages/collection/plugins/*"],
       "@Collection/*": ["./packages/collection/src/*"]
     }
   },

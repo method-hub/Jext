@@ -99,7 +99,8 @@ ESLint сообщает об ошибке на любой файл `.js`, `.mjs`
 `packages/jext/index.ts`. Они объявлены в `tsconfig.json`, `vitest.config.ts` и UMD-сборке
 `packages/jext/vite.config.ts`; остальным сборкам пакетов они не нужны. Subpath-экспорты http устроены так же:
 `@metapraxis/jext-http/<name>` → `packages/http/plugins/<name>.ts` в `tsconfig.json` и, регулярным выражением перед
-остальными алиасами, в `vitest.config.ts`, поэтому тесты и уроки импортируют плагин так же, как приложение.
+остальными алиасами, в `vitest.config.ts`, поэтому тесты и уроки импортируют плагин так же, как приложение. Плагины
+collection устроены так же: `@metapraxis/jext-collection/<name>` → `packages/collection/plugins/<name>.ts`.
 
 ## Тесты
 

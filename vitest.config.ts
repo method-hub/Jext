@@ -4,12 +4,17 @@ import { defineConfig } from 'vitest/config';
 /**
  * The aliases of the source, as tsconfig.json declares them, plus the package names that lessons and the aggregator
  * import (they point at the entry files, so no build is needed). vitest.browser.config.ts reuses them. A plugin of
- * http (`@metapraxis/jext-http/sse`) goes first: the package name alone would also match it.
+ * http (`@metapraxis/jext-http/sse`) or of collection (`@metapraxis/jext-collection/array-buffer`) goes first: the
+ * package name alone would also match it.
  */
 export const alias = [
   {
     find: /^@metapraxis\/jext-http\/(.+)$/,
     replacement: path.resolve(import.meta.dirname, 'packages/http/plugins') + '/$1.ts',
+  },
+  {
+    find: /^@metapraxis\/jext-collection\/(.+)$/,
+    replacement: path.resolve(import.meta.dirname, 'packages/collection/plugins') + '/$1.ts',
   },
   { find: '@Collection', replacement: path.resolve(import.meta.dirname, 'packages/collection/src') },
   { find: '@Http', replacement: path.resolve(import.meta.dirname, 'packages/http/src') },

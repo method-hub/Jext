@@ -28,5 +28,5 @@
 | [HTTP-CLI](client/README.md) | Клиенты | 8 | 8 |
 | [HTTP-REL](reliability/README.md) | Таймауты, повторы, отмена, объединение, кэш | 13 | 13 |
 | [HTTP-PRG](progress/README.md) | Прогресс | 4 | 4 |
-| [HTTP-STR](streams/README.md) | Потоки | 8 | 8 |
+| [HTTP-STR](streams/README.md) | Потоки | 10 | 10 |
 | [HTTP-NFR](quality/README.md) | Размер, скорость, платформы | 6 | 6 |

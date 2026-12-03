@@ -67,21 +67,35 @@ export default class NdjsonParser<T> implements Decoder<T[]> {
         let buffer = '';
         let done = false;
 
-        while (!done) {
-            const chunk = await reader.read();
+        try {
+            while (!done) {
+                const chunk = await reader.read();
 
-            ({ done } = chunk);
-            const lines = (buffer + decoder.decode(chunk.value, { stream: !done })).split('\n');
+                ({ done } = chunk);
+                const lines = (buffer + decoder.decode(chunk.value, { stream: !done })).split('\n');
 
-            // The last element is the unfinished line, or an empty string after a line break
-            buffer = lines.pop() ?? '';
-
-            if (done) {
-                lines.push(buffer);
+                // The last element is the unfinished line, or an empty string after a line break
+                buffer = lines.pop() ?? '';
+                yield* NdjsonParser.parsed<T>(done ? [...lines, buffer] : lines, response);
             }
+        } finally {
+            // A loop that ends early (break, return, a thrown error) closes the body instead of leaving it locked
+            reader.cancel().catch(() => null);
+        }
+    }
 
-            for (const line of lines.filter((text) => text.trim() !== '')) {
-                yield NdjsonParser.line<T>(line, response);
+    /**
+     * @summary Parses the complete lines of one chunk one by one, skipping blank lines.
+     *
+     * @param lines - The complete lines.
+     * @param response - The response, for the error.
+     * @returns The values in the order of the lines.
+     * @throws {HttpError} When a line is not JSON.
+     */
+    private static *parsed<U>(lines: string[], response: Response): Generator<U, void, undefined> {
+        for (const line of lines) {
+            if (line.trim() !== '') {
+                yield NdjsonParser.line<U>(line, response);
             }
         }
     }

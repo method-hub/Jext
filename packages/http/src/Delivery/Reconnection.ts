@@ -1,5 +1,5 @@
+import type { EventCursor } from '@Http/Contract/EventCursor';
 import type { Reconnect } from '@Http/Contract/Reconnect';
-import type { ServerEvent } from '@Http/Contract/ServerEvent';
 
 const DELAY = 1000;
 
@@ -7,13 +7,15 @@ const DELAY = 1000;
  * @summary The reconnect state of one stream of `http.sse()`: the last event id, the wait and the count of
  * reconnects in a row.
  *
- * @description `seen()` is called for every event: it keeps the id for `Last-Event-ID`, takes the wait from the
- * `retry:` field and resets the count. `wait()` counts a reconnect and sleeps before it.
+ * @description The parser of each connection writes the last event id and `retry` into `cursor`, even from a
+ * block without `data:`; `headers()` sends the id as `Last-Event-ID` and `wait()` waits as long as `retry` says.
+ * `seen()` is called for every event and resets the count; `wait()` counts a reconnect and sleeps before it.
  */
 export default class Reconnection {
+    /** The last event id and `retry` of the stream, shared by the parsers of all its connections. */
+    public readonly cursor: EventCursor = { id: '', retry: null };
     private readonly retries: number;
-    private delay: number;
-    private id = '';
+    private readonly delay: number;
     private failures = 0;
 
     constructor(reconnect: Reconnect | undefined) {
@@ -24,15 +26,11 @@ export default class Reconnection {
     }
 
     /**
-     * @summary Remembers what an event says about reconnecting and resets the count of reconnects in a row.
+     * @summary Resets the count of reconnects in a row: an event arrived, so the connection works.
      *
-     * @param event - The event just received.
      * @see tests/Unit/Delivery/Reconnection
      */
-    public seen(event: ServerEvent<unknown>): void {
-        // A new connection starts a new parser, whose events have no id until the server sends one again
-        this.id = event.id === '' ? this.id : event.id;
-        this.delay = event.retry ?? this.delay;
+    public seen(): void {
         this.failures = 0;
     }
 
@@ -46,8 +44,8 @@ export default class Reconnection {
     public headers(headers: HeadersInit | undefined): Headers {
         const next = new Headers(headers);
 
-        if (this.id !== '') {
-            next.set('Last-Event-ID', this.id);
+        if (this.cursor.id !== '') {
+            next.set('Last-Event-ID', this.cursor.id);
         }
 
         return next;
@@ -87,7 +85,7 @@ export default class Reconnection {
             const timer = setTimeout(() => {
                 signal?.removeEventListener('abort', abort);
                 resolve(true);
-            }, this.delay);
+            }, this.cursor.retry ?? this.delay);
 
             signal?.addEventListener('abort', abort, { once: true });
         });

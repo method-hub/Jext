@@ -45,11 +45,11 @@ ADR, а не плагин приложения.
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-03). Ядро весит 3,81 КБ (3901 байт, ofetch 4042), ядро со всеми плагинами 8,72 КБ.
+(замер 2026-12-03). Ядро весит 3,81 КБ (3901 байт, ofetch 4042), ядро со всеми плагинами 8,75 КБ.
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
-| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1,36 |
+| `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1,42 |
 | `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` и одноимённые опции | — (транспорт) | 0,92 |
 | `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` и `dedupe: true` | — (общий доступ к запросам) | 0,55 |
 | `cache` | `@metapraxis/jext-http/cache` | `.cache()`, `cache: { ttl, stale, limit }` и `clearCache()`: ответы GET в памяти, [Кэш](cache.md) | — (общий доступ к запросам) | 1,27 |
@@ -58,10 +58,10 @@ ADR, а не плагин приложения.
 | `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML как объект, `.as('xml')` | `XmlParser` · 20 | 0,14 + `fast-xml-parser` |
-| `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,78 |
+| `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,80 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |
 | `html` | `@metapraxis/jext-http/html` | `text/html` как `Document`, `.as('html')` | `DomParser` · 50 | 0,07 |
-| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 4,91 |
+| `all` | `@metapraxis/jext-http/all` | все плагины выше, массивом: `use: all` | — | 4,94 |
 | `decoder()` | `@metapraxis/jext-http/decoder` | формат приложения: `decoder({ name, accepts, read })` создаёт плагин, `.as(name)` ([ниже](#формат-приложения-decoder)) | `CustomParser` · 115 | 0,14 |
 
 В ядре остаются `EmptyParser` (ранг 0), `JsonParser` (10) и `TextParser` (120). `fast-xml-parser` это необязательная

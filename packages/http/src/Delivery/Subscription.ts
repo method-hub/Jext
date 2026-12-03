@@ -78,8 +78,8 @@ export default class Subscription implements Streamer {
                 return false; // 204: the server has no events for this stream and asks not to reconnect
             }
 
-            for await (const event of await new SseParser().wrap(response)) {
-                reconnection.seen(event);
+            for await (const event of new SseParser().events(response.body, reconnection.cursor)) {
+                reconnection.seen();
                 yield Subscription.event<T>(event, stream.json, response);
             }
 
@@ -119,7 +119,7 @@ export default class Subscription implements Streamer {
         }
 
         const type = (response.headers.get('Content-Type') ?? '').toLowerCase();
-        const stream = type.startsWith('text/event-stream');
+        const stream = SseParser.accepts(type);
 
         if (!stream) {
             await response.body?.cancel();

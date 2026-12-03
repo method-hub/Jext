@@ -45,6 +45,7 @@ for await (const { data } of http
 | --- | --- | --- | --- |
 | `src/Contract/StreamRequest.ts` | интерфейс | Поток глазами вызывающего кода: `method`, `headers`, `query`, `body`, `signal`, `reconnect`, `json` и `AsyncIterable<ServerEvent<T>>` | его возвращает `Http.sse()` |
 | `src/Contract/StreamOptions.ts` | интерфейс | Объект опций `http.sse(url, options)`, имена как у цепочки | `EventStream` |
+| `src/Contract/EventCursor.ts` | интерфейс | `EventCursor { id, retry }`: последний id события и `retry:` потока, общие для всех его соединений | `SseParser.events()`, `Reconnection` |
 | `src/Contract/Reconnect.ts` | интерфейс, тип | `ReconnectOptions { retries?, delay? }` и `Reconnect = number \| ReconnectOptions` | `.reconnect()`, `Reconnection` |
 | `src/Contract/Streamer.ts` | интерфейс | `stream(url, init, settings)`: то, что открывает поток; `StreamSettings { reconnect?, json? }` | его вызывает `EventStream`, реализует `Subscription` |
 | `src/Contract/ServerEvent.ts` | интерфейс | `ServerEvent<T = string> { event, data: T, id, retry }` | `SseParser`, `Http`, вызывающий код |
@@ -105,14 +106,20 @@ classDiagram
     }
 
     class Reconnection {
+        +EventCursor cursor
         -number retries
         -number delay
-        -string id
         -number failures
-        +seen(event) void
+        +seen() void
         +headers(headers) Headers
         +allows() boolean
         +wait(signal) Promise~boolean~
+    }
+
+    class EventCursor {
+        <<interface>>
+        id: string
+        retry: number or null
     }
 
     class ServerEvent~T~ {
@@ -133,6 +140,8 @@ classDiagram
     Subscription ..> Reconnection : one per loop
     Subscription ..> SseParser : reads each connection
     SseParser ..> ServerEvent : yields
+    Reconnection *-- EventCursor : последний id и retry
+    SseParser ..> EventCursor : пишет
 ```
 
 ## Жизнь потока
@@ -162,10 +171,11 @@ sequenceDiagram
         else 4xx, 5xx or not text/event-stream
             H-->>C: throws HttpError
         else text/event-stream
-            H->>P: wrap(response)
+            H->>P: events(response.body, reconnection.cursor)
             loop every event
                 P-->>H: ServerEvent
-                H->>R: seen(event): id, retry, count = 0
+                Note over P,R: id в конце блока, retry сразу, в cursor
+                H->>R: seen(): count = 0
                 H-->>C: the event, data parsed after .json()
             end
         end
@@ -185,15 +195,17 @@ sequenceDiagram
 4. Запрос проходит через клиент: `baseUrl`, заголовки клиента, хуки `beforeRequest`, затем `fetch`, затем хуки
    `afterResponse`. `timeout`, `retry` и `dedupe` к потоку не применяются.
 5. Ответ проверяется: 204 завершает цикл без событий; статус ошибки бросает `HttpError`, в `data` которого тело
-   ошибки, разобранное цепочкой; 2xx, который не `text/event-stream`, бросает
-   `HttpError('The response is not an event stream')`.
-6. `SseParser` читает тело по мере поступления. На каждое событие `Reconnection.seen()` запоминает id и паузу из
-   `retry:` и сбрасывает счётчик; после `.json()` данные разбираются, а данные не в JSON бросают
+   ошибки, разобранное цепочкой; 2xx, чей тип не ровно `text/event-stream` (параметры вроде `charset` можно,
+   `text/event-streaming` нельзя), бросает `HttpError('The response is not an event stream')`.
+6. `SseParser` читает тело по мере поступления и пишет в `Reconnection.cursor`, общий для всех соединений: id блока,
+   когда блок заканчивается, даже блока без `data:` (пустой `id:` его стирает), и паузу из `retry:`, как только поле
+   пришло, как требует формат WHATWG. На каждое событие `Reconnection.seen()` сбрасывает счётчик; после `.json()` данные разбираются, а данные не в JSON бросают
    `HttpError('The event data could not be decoded')`.
 7. Конец тела завершает цикл. Обрыв (тело падает с ошибкой) или соединение, которое не удалось открыть, решаются по
    правилам переподключения ниже.
 8. Как бы ни закончился цикл (сам, через `break`, ошибкой или сигналом), `AbortController` соединения отменяется, и
-   соединение закрывается.
+   соединение закрывается. `SseParser` и `NdjsonParser` тоже отменяют тело, когда их цикл остановлен раньше, поэтому
+   поток событий, прочитанный через `get()`, тоже закрывает соединение на `break`.
 
 ## Переподключение
 
@@ -218,8 +230,9 @@ sequenceDiagram
 
 Счётчик считает «подряд»: каждое полученное событие его сбрасывает, поэтому поток, который рвётся раз в час,
 переподключается бесконечно, а при лежащем сервере после `retries` неудач бросается последняя ошибка. Последнее поле
-`retry:` от сервера заменяет паузу. `Last-Event-ID` несёт последний полученный id, даже если события нового
-соединения приходят без id. Переподключение POST отправляет то же тело ещё раз, поэтому поток с телом
+`retry:` от сервера заменяет паузу. `Last-Event-ID` несёт последний полученный id, даже из блока без
+`data:`, а события нового соединения несут его, пока сервер не пришлёт другой; пустой `id:` его стирает, и тогда
+`Last-Event-ID` не отправляется. Переподключение POST отправляет то же тело ещё раз, поэтому поток с телом
 `ReadableStream` переподключить нельзя.
 
 ## Как закрыть поток
@@ -365,9 +378,10 @@ classDiagram
 | Что | Тесты |
 | --- | --- |
 | объект потока | `tests/Unit/Request/EventStream/`: ленивость, каждый цикл подключается заново, GET по умолчанию с `Accept`, POST, тело делает POST, GET с телом, тело, которое нельзя сериализовать, заголовки, свой `Accept`, query, сигнал, reconnect с ограничением и без, json, иммутабельность, опции = цепочка |
-| состояние переподключений | `tests/Unit/Delivery/Reconnection/`: выключено, лимит, без лимита, сброс событием, `Last-Event-ID` сохраняется и отсутствует, пауза по умолчанию и заданная, `retry:`, отмена во время паузы и до неё |
+| состояние переподключений | `tests/Unit/Delivery/Reconnection/`: выключено, лимит, без лимита, сброс событием, `Last-Event-ID` из cursor и отсутствует, пауза по умолчанию и заданная, `retry:`, отмена во время паузы и до неё |
 | фасад | `tests/Unit/Http/Http.sse.*`: события, json, данные не в JSON, статус ошибки, не поток событий, 204, сетевая ошибка, обрыв, переподключение после обрыва и после сетевой ошибки, переподключения кончились, без переподключения в конце потока, `break`, отмена, `extend()` с хуками, хуки на каждое соединение, хук с ошибкой, типы |
-| `http` против локального сервера | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json` |
+| cursor и конец цикла | `tests/Unit/Parsers/SseParser/SseParser.events.cursor.*` (id или `retry:` без данных, пустой id, id прошлого соединения), `SseParser.wrap.break`, `NdjsonParser.values.break`, `SseParser.parse.reject.suffix`, `SseParser.accepts.parameters` |
+| `http` против локального сервера | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json`, `Http.sse.reconnect.id-only` и `.id-reset` (`Last-Event-ID` после блока без данных и после пустого id), `Http.sse.content-type.suffix`, `Http.sse.chain.break` (поток, прочитанный через `get()`, закрывается на `break`) |
 | по сети | `tests/Integration/Http/Http.sse` (мелкие куски), `Http.sse.post` (тело и токен), `Http.sse.reconnect` (сервер рвёт соединение, `Last-Event-ID`), `Http.sse.break` (сервер видит закрытие) |
 | NDJSON: чтение строк | `tests/Unit/Parsers/NdjsonParser/NdjsonParser.values.*`: строка, разорванная между кусками, CRLF и двухбайтовый символ, последняя строка без перевода и пустые строки, нет тела, строка не в JSON |
 | NDJSON: объект потока | `tests/Unit/Request/NdjsonStream/`: GET с `Accept: application/x-ndjson` и query, иммутабельность, GET с телом |

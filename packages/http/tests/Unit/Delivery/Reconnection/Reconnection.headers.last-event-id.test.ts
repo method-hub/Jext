@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import Reconnection from '@Http/Delivery/Reconnection';
 
 describe('Reconnection.headers should add Last-Event-ID', () => {
-    it('when an event with an id was seen', () => {
+    it('when the stream has a last event id', () => {
         const reconnection = new Reconnection(1);
 
-        reconnection.seen({ event: 'message', data: 'a', id: '7', retry: null });
+        reconnection.cursor.id = '7';
 
         const headers = reconnection.headers({ Authorization: 'Bearer t' });
 

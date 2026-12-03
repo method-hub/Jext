@@ -45,6 +45,7 @@ adds the reconnects, the JSON and a shorter loop.
 | --- | --- | --- | --- |
 | `src/Contract/StreamRequest.ts` | interface | The stream as the caller sees it: `method`, `headers`, `query`, `body`, `signal`, `reconnect`, `json`, and `AsyncIterable<ServerEvent<T>>` | `Http.sse()` returns it |
 | `src/Contract/StreamOptions.ts` | interface | The options object of `http.sse(url, options)`, named like the chain | `EventStream` |
+| `src/Contract/EventCursor.ts` | interface | `EventCursor { id, retry }`: the last event id and `retry:` of a stream, kept across its connections | `SseParser.events()`, `Reconnection` |
 | `src/Contract/Reconnect.ts` | interface, type | `ReconnectOptions { retries?, delay? }` and `Reconnect = number \| ReconnectOptions` | `.reconnect()`, `Reconnection` |
 | `src/Contract/Streamer.ts` | interface | `stream(url, init, settings)`: whatever opens the stream; `StreamSettings { reconnect?, json? }` | `EventStream` calls it, `Subscription` implements it |
 | `src/Contract/ServerEvent.ts` | interface | `ServerEvent<T = string> { event, data: T, id, retry }` | `SseParser`, `Http`, the caller |
@@ -105,14 +106,20 @@ classDiagram
     }
 
     class Reconnection {
+        +EventCursor cursor
         -number retries
         -number delay
-        -string id
         -number failures
-        +seen(event) void
+        +seen() void
         +headers(headers) Headers
         +allows() boolean
         +wait(signal) Promise~boolean~
+    }
+
+    class EventCursor {
+        <<interface>>
+        id: string
+        retry: number or null
     }
 
     class ServerEvent~T~ {
@@ -133,6 +140,8 @@ classDiagram
     Subscription ..> Reconnection : one per loop
     Subscription ..> SseParser : reads each connection
     SseParser ..> ServerEvent : yields
+    Reconnection *-- EventCursor : the last id and retry
+    SseParser ..> EventCursor : writes
 ```
 
 ## The life of a stream
@@ -162,10 +171,11 @@ sequenceDiagram
         else 4xx, 5xx or not text/event-stream
             H-->>C: throws HttpError
         else text/event-stream
-            H->>P: wrap(response)
+            H->>P: events(response.body, reconnection.cursor)
             loop every event
                 P-->>H: ServerEvent
-                H->>R: seen(event): id, retry, count = 0
+                Note over P,R: id when a block ends, retry at once, into the cursor
+                H->>R: seen(): count = 0
                 H-->>C: the event, data parsed after .json()
             end
         end
@@ -185,15 +195,18 @@ sequenceDiagram
 4. The request goes through the client: `baseUrl`, the client headers, the `beforeRequest` hooks, then `fetch`, then
    the `afterResponse` hooks. `timeout`, `retry` and `dedupe` do not apply to a stream.
 5. The answer is checked: 204 ends the loop without events; an error status throws `HttpError` with the error body
-   decoded by the chain in `data`; a 2xx that is not `text/event-stream` throws
-   `HttpError('The response is not an event stream')`.
-6. `SseParser` reads the body while it arrives. For each event `Reconnection.seen()` keeps the id and the
-   `retry:` wait and resets the count; with `.json()` the data is parsed, and data that is not JSON throws
+   decoded by the chain in `data`; a 2xx whose media type is not exactly `text/event-stream` (parameters such as
+   `charset` are allowed, `text/event-streaming` is not) throws `HttpError('The response is not an event stream')`.
+6. `SseParser` reads the body while it arrives and writes into `Reconnection.cursor`, which every connection
+   shares: the id of a block when the block ends, even a block without `data:` (an empty `id:` clears it), and the
+   `retry:` wait as soon as the field arrives, as the WHATWG format says. For each event `Reconnection.seen()` resets
+   the count; with `.json()` the data is parsed, and data that is not JSON throws
    `HttpError('The event data could not be decoded')`.
 7. The end of the body ends the loop. A drop (the body fails) or a connection that cannot be made goes to the
    reconnect rules below.
 8. Whenever the loop ends, normally, by `break`, by an error or by the signal, the connection's `AbortController` is
-   aborted, so the connection is closed.
+   aborted, so the connection is closed. `SseParser` and `NdjsonParser` also cancel the body when their loop stops
+   early, so an event stream read through `get()` closes its connection on `break` too.
 
 ## Reconnecting
 
@@ -218,8 +231,9 @@ sequenceDiagram
 
 The count is "in a row": every event received resets it, so a stream that drops once an hour reconnects for
 ever, and a server that is down gives up after `retries` failures and throws the last error. The last `retry:`
-field from the server replaces the wait. `Last-Event-ID` carries the last id received, even when the new
-connection's events come without an id. Reconnecting a POST sends the same body again, so a `ReadableStream` body
+field from the server replaces the wait. `Last-Event-ID` carries the last id received, even from a block
+without `data:`, and the events of the new connection carry it until the server sends another; an empty `id:` clears
+it, and then no `Last-Event-ID` is sent. Reconnecting a POST sends the same body again, so a `ReadableStream` body
 cannot be reconnected.
 
 ## Closing a stream
@@ -365,9 +379,10 @@ signal close the connection without an error, as for `http.sse()`.
 | What | Tests |
 | --- | --- |
 | the stream object | `tests/Unit/Request/EventStream/`: lazy, every loop connects, GET by default with `Accept`, POST, a body makes a POST, GET with a body, a body that cannot be serialized, headers, `Accept` kept, query, signal, reconnect with and without a limit, json, immutable, options = chain |
-| reconnect state | `tests/Unit/Delivery/Reconnection/`: off, the limit, no limit, reset by an event, `Last-Event-ID` kept and missing, the default and the given wait, `retry:`, aborted during and before the wait |
+| reconnect state | `tests/Unit/Delivery/Reconnection/`: off, the limit, no limit, reset by an event, `Last-Event-ID` from the cursor and missing, the default and the given wait, `retry:`, aborted during and before the wait |
 | the facade | `tests/Unit/Http/Http.sse.*`: events, json, data that is not JSON, error status, not an event stream, 204, network error, interrupted, reconnect after a drop and after a network error, reconnects run out, no reconnect at the end, `break`, abort, `extend()` with hooks, hooks per connection, a hook that throws, the types |
-| `http` against a local server | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json` |
+| the cursor and the end of a loop | `tests/Unit/Parsers/SseParser/SseParser.events.cursor.*` (an id or `retry:` without data, an empty id, the id of the earlier connection), `SseParser.wrap.break`, `NdjsonParser.values.break`, `SseParser.parse.reject.suffix`, `SseParser.accepts.parameters` |
+| `http` against a local server | `tests/Feature/Http/Http.sse.stream`, `Http.sse.json`, `Http.sse.reconnect.id-only` and `.id-reset` (`Last-Event-ID` after a block without data and after an empty id), `Http.sse.content-type.suffix`, `Http.sse.chain.break` (a stream read through `get()` closes on `break`) |
 | over the wire | `tests/Integration/Http/Http.sse` (small chunks), `Http.sse.post` (body and token), `Http.sse.reconnect` (the server drops, `Last-Event-ID`), `Http.sse.break` (the server sees the close) |
 | NDJSON: reading lines | `tests/Unit/Parsers/NdjsonParser/NdjsonParser.values.*`: a line split across chunks, CRLF and a two-byte character, the last line without a break and blank lines, no body, a line that is not JSON |
 | NDJSON: the stream object | `tests/Unit/Request/NdjsonStream/`: GET with `Accept: application/x-ndjson` and the query, immutable, GET with a body |

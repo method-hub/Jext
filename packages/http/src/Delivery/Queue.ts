@@ -37,7 +37,9 @@ export default class Queue implements Sharing {
      * @see tests/Unit/Delivery/Queue
      */
     public share(request: Outgoing, options: SendOptions, run: Run): Promise<Response> {
-        const { queue, ...rest } = options as SendOptions & { queue?: QueueOptions };
+        const { queue } = options as SendOptions & { queue?: QueueOptions };
+        // Without limits the request goes on as it is: no copy of the options, no wrapped run
+        const rest: SendOptions = queue ? ({ ...options, queue: void 0 } as SendOptions) : options;
         const send: Run = queue ? (init, settings) => this.hold(queue, init.signal, () => run(init, settings)) : run;
 
         return this.inner ? this.inner.share(request, rest, send) : send(request.init, rest);
@@ -65,10 +67,14 @@ export default class Queue implements Sharing {
         signal: AbortSignal | null | undefined,
         task: () => PromiseLike<R>
     ): Promise<R> {
-        const started = await this.enter(queue, signal);
+        // A free place without a rate to keep: the request starts at once, without waiting a turn of the queue
+        const free = this.waiting.length === 0 && this.active < (queue.limit ?? Infinity) && !queue.rate;
 
-        // A request whose signal aborted while it waited leaves with the reason of the signal, as fetch does
-        if (!started) {
+        if (free) {
+            signal?.throwIfAborted();
+            this.active += 1;
+        } else if (!(await this.enter(queue, signal))) {
+            // A request whose signal aborted while it waited leaves with the reason of the signal, as fetch does
             signal?.throwIfAborted();
         }
 
@@ -115,7 +121,8 @@ export default class Queue implements Sharing {
      * @param queue - The limits.
      */
     private pump({ limit = Infinity, rate }: QueueOptions): void {
-        const now = Date.now();
+        // The clock is read only for a rate
+        const now = rate ? Date.now() : 0;
 
         // Starts older than the window no longer count
         while (rate && this.starts.length > 0 && now - this.starts[0] >= rate.per) {

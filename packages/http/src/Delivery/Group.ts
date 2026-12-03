@@ -17,6 +17,7 @@ export default class Group {
     private readonly requests: Requests;
     private readonly options: GroupOptions;
     private readonly results: Array<Result<unknown>> = [];
+    private readonly total: number;
     private readonly controller = new AbortController();
     private resolve: (value: unknown) => void = () => void 0;
     private done = 0;
@@ -32,6 +33,7 @@ export default class Group {
         this.mode = mode;
         this.requests = requests;
         this.options = options;
+        this.total = Object.keys(requests).length;
     }
 
     /**
@@ -56,7 +58,10 @@ export default class Group {
     private start(): Promise<unknown> {
         const { signal, timeout, onProgress: _progress, ...limits } = this.options;
         const signals = [this.controller.signal, signal, timeout ? AbortSignal.timeout(timeout) : null];
-        const group = AbortSignal.any(signals.filter((item) => item instanceof AbortSignal));
+        const own = signals.filter((item) => item instanceof AbortSignal);
+        // The signal of the group alone needs no AbortSignal.any
+        const group = own.length > 1 ? AbortSignal.any(own) : this.controller.signal;
+        const limited = limits.limit || limits.rate;
         const queue = new Queue();
         const requests = Object.values(this.requests);
 
@@ -68,7 +73,10 @@ export default class Group {
             }
 
             requests.forEach((request, index) => {
-                void queue.hold(limits, null, () => request.signal(group)).then((result) => this.settle(index, result));
+                // Without limit and rate a request starts at once, not through the queue of the group
+                const sent = limited ? queue.hold(limits, null, () => request.signal(group)) : request.signal(group);
+
+                void Promise.resolve(sent).then((result) => this.settle(index, result));
             });
         });
     }
@@ -80,7 +88,7 @@ export default class Group {
      * @param result - Its result.
      */
     private settle(index: number, result: Result<unknown>): void {
-        const total = Object.keys(this.requests).length;
+        const { total } = this;
 
         this.results[index] = result;
         this.done += 1;
@@ -121,13 +129,17 @@ export default class Group {
     }
 
     /**
-     * @summary Resolves the group and cancels the requests still running or waiting.
+     * @summary Resolves the group and cancels the requests still running or waiting, when there are any.
      *
      * @param value - The result of the group.
      */
     private finish(value: unknown): void {
+        // Every request has ended: there is nothing to cancel, and an abort would build an AbortError for nothing
+        if (this.done < this.total) {
+            this.controller.abort();
+        }
+
         this.done = Infinity;
-        this.controller.abort();
         this.resolve(value);
     }
 

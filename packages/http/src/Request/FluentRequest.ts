@@ -188,7 +188,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
 
     /**
      * @summary Builds the `RequestInit`: the options of `fetch` from `.init()`, then the method, headers, the encoded
-     * body with its Content-Type, signal and keepalive.
+     * body with its Content-Type, signal and keepalive; `duplex: 'half'` for a streamed body.
      *
      * @returns The settings for `fetch`.
      */
@@ -202,6 +202,11 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
             signal: options.signal ?? null,
             keepalive: options.keepalive ?? false,
         };
+
+        // fetch sends a streamed body only with duplex 'half' (Node, Chromium); lib.dom does not type it yet
+        if (body instanceof ReadableStream) {
+            Object.assign(init, { duplex: 'half' });
+        }
 
         // Headers are built only when there are any: a request without them skips the cost of a Headers object
         if (options.headers || contentType) {

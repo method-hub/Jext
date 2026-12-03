@@ -287,7 +287,7 @@ and sets `Content-Type` to `contentType` only when it is not `null` and the call
 | `URLSearchParams` | `a=1&b=2` | `application/x-www-form-urlencoded;charset=UTF-8`, set by `fetch` |
 | `Blob` / `File` | the bytes | the Blob's `type`, set by `fetch` |
 | `ArrayBuffer`, typed array, `DataView` | the bytes | not set |
-| `ReadableStream` | the stream | not set |
+| `ReadableStream` | the stream, with `duplex: 'half'` (`fetch` requires it in Node and Chromium); sent once, never repeated | not set |
 | any other object, an array, a number, a boolean | `JSON.stringify(value)` | `application/json` |
 | an object `JSON.stringify` cannot handle | nothing is sent | the result is an `HttpError`, see above |
 

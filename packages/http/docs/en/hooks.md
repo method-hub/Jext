@@ -131,7 +131,7 @@ to `transmit()` at once, so the two awaits of the hook steps cost nothing on a p
 | | `beforeRequest` | `afterResponse` |
 | --- | --- | --- |
 | gets | `Outgoing { url, init }` after `baseUrl` and the client headers | the response and the `Outgoing` that was sent |
-| returns | a new `Outgoing`, or nothing to keep it | another `Response`, or nothing to keep it |
+| returns | a new `Outgoing`, or nothing to keep it | another `Response`, or nothing to keep it; the body of a replaced response is cancelled, so its connection is freed |
 | async | yes | yes |
 | runs | once per request (not per retry), once per connection of `http.sse()` | once, with the last response after retries; for each caller of a shared request, on its copy |
 | order | the order of the array; the hooks of the parent client first | the same |

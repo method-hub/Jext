@@ -284,7 +284,7 @@ public then(onFulfilled, onRejected) {
 | `URLSearchParams` | `a=1&b=2` | `application/x-www-form-urlencoded;charset=UTF-8`, ставит `fetch` |
 | `Blob` / `File` | байты | `type` у Blob, ставит `fetch` |
 | `ArrayBuffer`, типизированный массив, `DataView` | байты | не ставится |
-| `ReadableStream` | поток | не ставится |
+| `ReadableStream` | поток, с `duplex: 'half'` (`fetch` в Node и Chromium требует его); отправляется один раз, без повторов | не ставится |
 | любой другой объект, массив, число, boolean | `JSON.stringify(value)` | `application/json` |
 | объект, который `JSON.stringify` не осилит | ничего не отправляется | результат это `HttpError`, см. выше |
 

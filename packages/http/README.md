@@ -147,7 +147,7 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 ## Size and speed
 
-The core is 3.87 KB min + gzip (3960 bytes) of a 4 KB budget; with every plugin it is 8.86 KB of 10 KB. That is less
+The core is 3.94 KB min + gzip (4033 bytes) of a 4 KB budget; with every plugin it is 8.94 KB of 10 KB. That is less
 than ofetch 1.5 (3.95), ky (10.69) and axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
 alpha): they leave out retries, hooks or a fluent request. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 

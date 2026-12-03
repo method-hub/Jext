@@ -77,7 +77,7 @@ export default class HookRunner {
 
         try {
             for (const hook of this.after) {
-                current = (await hook(current, request)) ?? current;
+                current = HookRunner.replace(current, await hook(current, request));
             }
         } catch (cause: unknown) {
             const failure = { status: current.status, response: current, data: null, cause };
@@ -86,5 +86,21 @@ export default class HookRunner {
         }
 
         return current;
+    }
+
+    /**
+     * @summary The response a hook returned, or the same one; the body of a replaced response is cancelled, since no one
+     * reads it, so its connection is freed.
+     *
+     * @param current - The response the hook got.
+     * @param next - What the hook returned.
+     * @returns The response for the next hook.
+     */
+    private static replace(current: Response, next: Response | undefined): Response {
+        if (next && next !== current) {
+            current.body?.cancel().catch(() => null);
+        }
+
+        return next ?? current;
     }
 }

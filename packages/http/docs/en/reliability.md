@@ -137,7 +137,7 @@ flowchart TD
 | 3 | 1200 ms | 4000 ms | 2000 ms | until that date |
 
 `Retry-After` is read from the response that is repeated, as a number of seconds or an HTTP date. A date in the
-past or a negative number means no wait; a value that is neither is ignored, and the delay is used. A network
+past means no wait; a negative number or a value that is neither is invalid, and the delay is used. A network
 error has no response, so it always uses the delay. A wait longer than a timer holds (2^31 − 1 ms, about 24.8 days),
 from `Retry-After` or from the backoff, is not waited for: the attempt is not repeated and its response is the result
 ([ADR 0023](../../adr/en/0023-timeouts-retries-requests.md)). A timer given more fires at once, so without this check
@@ -153,13 +153,19 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
   waits. The waits are not part of the timeout.
 - A timed out attempt is not repeated: a server that hung once will most likely hang again.
 - The caller's `.signal()` still works: it stops the current attempt and the wait before the next one, and the
-  result is an `HttpError` with an `AbortError` in `cause`.
+  result is an `HttpError` with an `AbortError` in `cause`. An aborted request is never repeated, whatever the reason
+  of the abort: `controller.abort('user-cancel')` rejects `fetch` with the string itself, which has no name to
+  check, so `Delivery` looks at the signal of the caller, not at the error. With a string reason `cause` is the
+  string.
 - Without a timeout (`0` or none) `init` reaches `fetch` unchanged.
 - A `Request` object given to `send()` keeps its own signal: when `init` has none, the timer joins the signal of the
   `Request` instead of replacing it, so aborting the `Request` stops the attempt and the waits
   ([ADR 0020](../../adr/en/0020-isolation-and-cancellation.md)).
 - A `Request` object is cloned for every attempt, so a repeat sends its body again. The price: while attempts are
   left, the original keeps a copy of the body; for a body from a `ReadableStream` that is the whole stream in memory.
+- A request whose body (`.body()`) is a `ReadableStream` is sent once, whatever `.retry()` says: the first attempt
+  reads the stream, and a repeat would only fail with `TypeError: body already used`. Its first response is the
+  result.
 - The timeout goes on while the body is read. When it fires there, the message is the same as before the headers,
   `The request timed out after N ms`, but `status` (200), `response` and the `TimeoutError` in `cause` stay: the server
   did answer. A body that is not valid JSON still gives `The response body could not be decoded`.
@@ -180,6 +186,7 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
 | the caller's `AbortSignal.timeout()` fired | `null` | `0` | `The request timed out` | `DOMException` `TimeoutError` |
 | the caller aborted, during an attempt or a wait | `null` | `0` | `The request got no response` | `DOMException` `AbortError` |
 | a POST got 503 | `null` | `503` | `503 Service Unavailable` | — (sent once) |
+| a request with a `ReadableStream` body got 503, `methods: ['POST']` | `null` | `503` | `503 Service Unavailable` | — (sent once) |
 
 The body of a response that is repeated is cancelled, so its connection is released. Only the last response is
 decoded.

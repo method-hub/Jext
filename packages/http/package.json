@@ -1,6 +1,6 @@
 {
   "name": "@metapraxis/jext-http",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "HTTP client that returns the response already parsed by Content-Type: JSON, XML, HTML, forms, CSV, NDJSON, Server-Sent Events, media",
   "keywords": [
     "http",

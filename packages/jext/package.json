@@ -1,6 +1,6 @@
 {
   "name": "@metapraxis/jext",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Jext in one package: the collection and http packages together",
   "keywords": [
     "jext",
@@ -114,8 +114,8 @@
     "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE', 'LICENSE')\""
   },
   "dependencies": {
-    "@metapraxis/jext-collection": "0.0.1",
-    "@metapraxis/jext-http": "0.0.1"
+    "@metapraxis/jext-collection": "0.1.0",
+    "@metapraxis/jext-http": "0.1.0"
   },
   "peerDependencies": {
     "fast-xml-parser": "^5.11.2"

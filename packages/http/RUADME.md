@@ -38,9 +38,10 @@ await http.get('/api/users', { query: { page: 2 } }); // те же настро�
 ```ts
 import { csv } from '@metapraxis/jext-http/csv';
 import { sse } from '@metapraxis/jext-http/sse';
+import { schema } from '@metapraxis/jext-http/schema';
 import { all } from '@metapraxis/jext-http/all'; // все плагины
 
-const api = http.extend({ use: [csv, sse] });
+const api = http.extend({ use: [csv, sse, schema] });
 
 await api.get<string[][]>('/report.csv'); // строки; без плагина тело приходит строкой
 api.sse('/events'); // у http нет sse: TypeScript об этом скажет, JavaScript получит HttpError с именем плагина
@@ -57,15 +58,16 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` и `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` и `dedupe: true` |
+| `schema` | `.schema()` и опция `schema`: любая Standard Schema проверяет данные и даёт им тип |
 | `cache` | `.cache()` и `cache: { ttl, stale }`: ответы GET в памяти, проверка через `ETag`, сброс после POST на их путь |
 | `decoder` | `decoder({ name, accepts, read })`: формат вашего приложения (YAML, TOML…) в той же цепочке, по Content-Type и в `.as(name)` |
 
-Формат берётся из Content-Type, если вы не выбрали его сами, а любая Standard Schema (Zod, Valibot, ArkType…)
-проверяет данные и даёт им тип:
+Формат берётся из Content-Type, если вы не выбрали его сами, а с плагином schema любая Standard Schema (Zod,
+Valibot, ArkType…) проверяет данные и даёт им тип:
 
 ```ts
 const { data: rows } = await api.get('/report').as('csv'); // string[][], даже если пришёл как text/plain (плагин csv)
-const { data: user, error } = await http.get('/api/users/1').schema(User); // тип берётся из схемы
+const { data: user, error } = await api.get('/api/users/1').schema(User); // тип берётся из схемы (плагин schema)
 // error instanceof ValidationError → в error.issues перечислено, что не совпало
 ```
 
@@ -140,8 +142,8 @@ await api.post('/users').body(user); // 2xx сбрасывает /users, и сл
 
 ## Размер и скорость
 
-Ядро весит 3,95 КБ min + gzip (4041 байт), на байт меньше ofetch (4042 байта) и меньше ky (10,69) и axios
-(22,04); со всеми плагинами 8,17 КБ.
+Ядро весит 3,73 КБ min + gzip (3815 байт), меньше ofetch (3,95, 4042 байта), ky (10,69) и axios (22,04); со всеми
+плагинами 8,23 КБ.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое

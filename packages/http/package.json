@@ -58,6 +58,11 @@
       "import": "./dist/plugins/cache.mjs",
       "require": "./dist/plugins/cache.cjs"
     },
+    "./schema": {
+      "types": "./dist/types/plugins/schema.d.ts",
+      "import": "./dist/plugins/schema.mjs",
+      "require": "./dist/plugins/schema.cjs"
+    },
     "./xml": {
       "types": "./dist/types/plugins/xml.d.ts",
       "import": "./dist/plugins/xml.mjs",

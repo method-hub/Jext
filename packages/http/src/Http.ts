@@ -5,7 +5,6 @@ import type { BodyRequestOptions, RequestOptions } from '@Http/Contract/RequestO
 import type { Decoding } from '@Http/Contract/Decoding';
 import type { SendOptions } from '@Http/Contract/SendOptions';
 import type { ClientOptions } from '@Http/Contract/ClientOptions';
-import type { StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Outgoing } from '@Http/Contract/Hooks';
 import type { Kernel } from '@Http/Contract/Kernel';
 import type { Plugin } from '@Http/Contract/Plugin';
@@ -13,7 +12,6 @@ import type { Run, Sharing } from '@Http/Contract/Sharing';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import HttpError from '@Http/Error/HttpError';
-import ValidationError from '@Http/Error/ValidationError';
 import Kit from '@Http/Root/Kit';
 import FluentRequest from '@Http/Request/FluentRequest';
 import BaseUrl from '@Http/Request/BaseUrl';
@@ -291,17 +289,23 @@ export default class Http implements Sender, Kernel {
     }
 
     /**
-     * @summary Decodes a 2xx response, with the chosen format or by Content-Type, then validates it with the schema.
+     * @summary Decodes a 2xx response, with the chosen format or by Content-Type, then validates it with the schema
+     * through the schema plugin.
      *
      * @param response - The 2xx response.
      * @param decoding - The format and the schema.
-     * @returns The data, or an `HttpError` when the body cannot be decoded.
+     * @returns The data, or an `HttpError` when the body cannot be decoded or a plugin is missing.
      */
     private async success<T, E>(response: Response, { format, schema }: Decoding): Promise<Result<T, E>> {
         let data: unknown;
 
         try {
             data = format ? await this.kit.pick(response, format) : await this.kit.decode(response);
+
+            if (schema) {
+                // The check of the plugin never throws: only a missing plugin lands in the catch
+                return (await this.kit.check(data, schema, response)) as Result<T, E>;
+            }
         } catch (cause: unknown) {
             if (cause instanceof HttpError) {
                 return { data: null, error: cause as HttpError<E> };
@@ -312,34 +316,7 @@ export default class Http implements Sender, Kernel {
             return { data: null, error: new HttpError<E>('The response body could not be decoded', failure) };
         }
 
-        return schema ? this.validate<T, E>(data, schema, response) : { data: data as T, error: null, response };
-    }
-
-    /**
-     * @summary Validates the decoded data with the schema.
-     *
-     * @param data - The decoded data.
-     * @param schema - The schema given to `.schema()`.
-     * @param response - The response, for the error.
-     * @returns The validated data, a `ValidationError` with the issues, or an `HttpError` when the schema throws.
-     */
-    private async validate<T, E>(data: unknown, schema: StandardSchema, response: Response): Promise<Result<T, E>> {
-        const failure = { status: response.status, response, data: null };
-
-        try {
-            const outcome = await schema['~standard'].validate(data);
-
-            if ('value' in outcome && !outcome.issues) {
-                return { data: outcome.value as T, error: null, response };
-            }
-
-            return { data: null, error: new ValidationError<E>(outcome.issues, data, failure) };
-        } catch (cause: unknown) {
-            return {
-                data: null,
-                error: new HttpError<E>('The schema could not validate the response', { ...failure, cause }),
-            };
-        }
+        return { data: data as T, error: null, response };
     }
 
     /**

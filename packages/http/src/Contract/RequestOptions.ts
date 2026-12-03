@@ -37,7 +37,7 @@ export interface RequestOptions<F extends Feature = Feature> {
     /** Same as `.as()`; the type is not inferred from the options object, use `.as()` for that. */
     as?: FormatName<F>;
     /** Same as `.schema()`; the type is not inferred from the options object, use `.schema()` for that. */
-    schema?: StandardSchema;
+    schema?: Installed<'schema', F, StandardSchema>;
 }
 
 /**

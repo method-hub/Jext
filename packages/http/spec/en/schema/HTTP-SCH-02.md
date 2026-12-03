@@ -8,5 +8,5 @@ Valid data becomes `data` as the schema outputs it, and its type is inferred fro
 
 Proved by:
 
-- [Unit: Http.send.schema.valid](../../../tests/Unit/Http/Http.send.schema.valid.test.ts)
+- [Unit: Validator.check.valid](../../../tests/Unit/Delivery/Validator/Validator.check.valid.test.ts)
 - [Unit: FluentRequest.schema.types](../../../tests/Unit/Request/FluentRequest/FluentRequest.schema.types.test.ts)

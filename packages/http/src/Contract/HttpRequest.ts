@@ -139,7 +139,21 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @see tests/Unit/Request/FluentRequest
      */
     as<K extends FormatName<F>>(format: K): Chained<FormatData<F, K, T>, E, F, B>;
+}
 
+/**
+ * @summary The method the schema plugin adds to a request.
+ *
+ * @description It has no type of the decoded body: the schema gives the request a new one.
+ *
+ * @template E - The type of the decoded body of an error response.
+ * @template F - The features of the client: the formats of `.as()` and the plugins installed.
+ * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ *
+ * @example
+ * await http.extend({ use: [schema] }).get('/api/users/1').schema(User);
+ */
+export interface RequestSchema<E, F extends Feature, B extends boolean> {
     /**
      * @summary Validates the decoded data with a Standard Schema; the data type is the schema's output.
      *
@@ -150,7 +164,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @returns A new request whose data has the output type of the schema.
      *
      * @example
-     * const { data: user, error } = await http.get('/api/users/1').schema(User); // error.issues on a mismatch
+     * const { data: user, error } = await api.get('/api/users/1').schema(User); // error.issues on a mismatch
      * @see tests/Unit/Request/FluentRequest
      */
     schema<S extends StandardSchema>(schema: S): Chained<InferOutput<S>, E, F, B>;
@@ -318,6 +332,7 @@ export interface RequestBody<T, E, F extends Feature, B extends boolean> {
  * const request: Chained<User, unknown, 'json' | 'text', false> = http.get<User>('/api/users/1');
  */
 export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T, E, F, B> &
+    ('schema' extends F ? RequestSchema<E, F, B> : unknown) &
     ('dedupe' extends F ? RequestDedupe<T, E, F, B> : unknown) &
     ('cache' extends F ? RequestCache<T, E, F, B> : unknown) &
     ('progress' extends F ? RequestDownload<T, E, F, B> : unknown) &

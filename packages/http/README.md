@@ -38,9 +38,10 @@ their formats and methods, in the types too:
 ```ts
 import { csv } from '@metapraxis/jext-http/csv';
 import { sse } from '@metapraxis/jext-http/sse';
+import { schema } from '@metapraxis/jext-http/schema';
 import { all } from '@metapraxis/jext-http/all'; // every plugin
 
-const api = http.extend({ use: [csv, sse] });
+const api = http.extend({ use: [csv, sse, schema] });
 
 await api.get<string[][]>('/report.csv'); // rows; without the plugin the body comes back as a string
 api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript gets an HttpError naming the plugin
@@ -57,15 +58,16 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` and `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` and `dedupe: true` |
+| `schema` | `.schema()` and the `schema` option: any Standard Schema checks the data and gives it a type |
 | `cache` | `.cache()` and `cache: { ttl, stale }`: GET responses kept in memory, revalidated with `ETag`, dropped after a POST to their path |
 | `decoder` | `decoder({ name, accepts, read })`: a format of your app (YAML, TOML…) in the same chain, by Content-Type and in `.as(name)` |
 
-The format comes from Content-Type unless you choose it, and any Standard Schema (Zod, Valibot, ArkType…) checks
-the data and gives it a type:
+The format comes from Content-Type unless you choose it, and with the schema plugin any Standard Schema (Zod, Valibot,
+ArkType…) checks the data and gives it a type:
 
 ```ts
 const { data: rows } = await api.get('/report').as('csv'); // string[][], even if sent as text/plain (csv plugin)
-const { data: user, error } = await http.get('/api/users/1').schema(User); // typed by the schema
+const { data: user, error } = await api.get('/api/users/1').schema(User); // typed by the schema (schema plugin)
 // error instanceof ValidationError → error.issues lists what did not match
 ```
 
@@ -141,9 +143,8 @@ await api.post('/users').body(user); // a 2xx drops /users, so the next GET asks
 
 ## Size and speed
 
-The core is 3.95 KB min + gzip (4041 bytes), a byte smaller than ofetch (4042 bytes), and smaller than ky (10.69)
-and axios (22.04); with every plugin it is
-8.17 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+The core is 3.73 KB min + gzip (3815 bytes), smaller than ofetch (3.95, 4042 bytes), ky (10.69) and axios (22.04);
+with every plugin it is 8.23 KB. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
 large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).

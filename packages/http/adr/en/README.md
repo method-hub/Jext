@@ -24,3 +24,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0016](0016-custom-decoders.md) | `decoder()`, a public API for the formats of an application | accepted |
 | [0017](0017-fetch-options-and-response.md) | Options of `fetch`, your own `fetch`, and the response in a successful result | accepted |
 | [0018](0018-cache-plugin.md) | The cache plugin and a chain of sharings | accepted |
+| [0019](0019-schema-plugin.md) | Validation moves into the schema plugin | accepted |

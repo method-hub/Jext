@@ -5,6 +5,8 @@ import type { Sharing } from '@Http/Contract/Sharing';
 import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions';
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Transport } from '@Http/Contract/Transport';
+import type { StandardSchema } from '@Http/Contract/StandardSchema';
+import type { Result } from '@Http/Contract/Result';
 
 /**
  * @summary A decoder a plugin adds, with its place in the chain and the formats of `.as()` it reads.
@@ -34,4 +36,6 @@ export interface Extension {
     readonly open?: (kernel: Kernel, url: string, options: StreamOptions) => StreamRequest;
     /** Opens a stream of NDJSON values through the client. */
     readonly feed?: (kernel: Kernel, url: string, options: NdjsonOptions) => NdjsonRequest;
+    /** Validates the decoded data of a 2xx response with a Standard Schema. */
+    readonly check?: (data: unknown, schema: StandardSchema, response: Response) => Promise<Result<unknown, unknown>>;
 }

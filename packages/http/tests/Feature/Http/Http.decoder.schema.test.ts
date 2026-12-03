@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http, ValidationError } from '@metapraxis/jext-http';
 import { decoder } from '@metapraxis/jext-http/decoder';
+import { schema } from '@metapraxis/jext-http/schema';
 
 describe('http should check the data of a decoder with the schema', () => {
     let server: Server;
@@ -33,7 +34,7 @@ describe('http should check the data of a decoder with the schema', () => {
                 return Object.fromEntries(pairs);
             },
         });
-        const schema = {
+        const Role = {
             '~standard': {
                 version: 1 as const,
                 vendor: 'test',
@@ -44,9 +45,9 @@ describe('http should check the data of a decoder with the schema', () => {
             },
         };
         const request = http
-            .extend({ use: [properties] })
+            .extend({ use: [properties, schema] })
             .get(`${origin}/user.properties`)
-            .schema(schema);
+            .schema(Role);
 
         const { error } = await request;
 

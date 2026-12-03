@@ -6,6 +6,8 @@ import type { NdjsonOptions, StreamOptions } from '@Http/Contract/StreamOptions'
 import type { NdjsonRequest, StreamRequest } from '@Http/Contract/StreamRequest';
 import type { Transport } from '@Http/Contract/Transport';
 import type { Fetch } from '@Http/Contract/Fetch';
+import type { StandardSchema } from '@Http/Contract/StandardSchema';
+import type { Result } from '@Http/Contract/Result';
 import HttpError from '@Http/Error/HttpError';
 import EmptyParser from '@Http/Parsers/EmptyParser';
 import Picker from '@Http/Root/Picker';
@@ -127,6 +129,20 @@ export default class Kit {
     }
 
     /**
+     * @summary Validates the decoded data of a 2xx response with the schema plugin.
+     *
+     * @param data - The decoded data.
+     * @param schema - The schema given to `.schema()`.
+     * @param response - The response, for the result and the error.
+     * @returns The validated data, a `ValidationError` with the issues, or an `HttpError` when the schema throws.
+     * @throws {HttpError} When the schema plugin is not installed.
+     * @see tests/Unit/Root/Kit
+     */
+    public check(data: unknown, schema: StandardSchema, response: Response): Promise<Result<unknown, unknown>> {
+        return this.part('check', 'schema')(data, schema, response);
+    }
+
+    /**
      * @summary Opens a stream of NDJSON values through the client.
      *
      * @param kernel - The client.
@@ -149,7 +165,10 @@ export default class Kit {
      * @returns The part.
      * @throws {HttpError} When no installed plugin adds the part.
      */
-    private part<K extends 'transport' | 'open' | 'feed'>(key: K, feature: string): NonNullable<Extension[K]> {
+    private part<K extends 'transport' | 'open' | 'feed' | 'check'>(
+        key: K,
+        feature: string
+    ): NonNullable<Extension[K]> {
         const part = this.extensions.find((extension) => extension[key])?.[key];
 
         if (!part) {

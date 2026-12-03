@@ -1,15 +1,15 @@
-import type { Feature } from '@Http/Contract/Feature';
+import type { Feature, Installed } from '@Http/Contract/Feature';
 import type { FormatName } from '@Http/Contract/Format';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 
 /**
  * @summary How `send()` turns a successful response into data.
  *
- * @template F - The features of the client: the formats it decodes.
+ * @template F - The features of the client: the formats it decodes and whether it validates.
  */
 export interface Decoding<F extends Feature = Feature> {
     /** Decode with this format instead of detecting it from Content-Type. */
     format?: FormatName<F>;
     /** Validate the decoded data with this schema; a mismatch becomes a `ValidationError`. */
-    schema?: StandardSchema;
+    schema?: Installed<'schema', F, StandardSchema>;
 }

@@ -6,6 +6,7 @@ import { form } from './form';
 import { html } from './html';
 import { ndjson } from './ndjson';
 import { progress } from './progress';
+import { schema } from './schema';
 import { sse } from './sse';
 import { xml } from './xml';
 
@@ -17,6 +18,6 @@ import { xml } from './xml';
  * @example
  * import { all } from '@metapraxis/jext-http/all';
  *
- * const api = http.extend({ use: all }); // sse(), progress, dedupe and every format of .as()
+ * const api = http.extend({ use: all }); // sse(), progress, dedupe, cache, schema() and every format of .as()
  */
-export const all = [sse, progress, dedupe, cache, xml, csv, ndjson, html, form, binary] as const;
+export const all = [sse, progress, dedupe, cache, schema, xml, csv, ndjson, html, form, binary] as const;

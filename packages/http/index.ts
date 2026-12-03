@@ -11,6 +11,7 @@ export type {
     RequestBody,
     RequestDedupe,
     RequestCache,
+    RequestSchema,
     RequestDownload,
     RequestUpload,
 } from '@Http/Contract/HttpRequest';

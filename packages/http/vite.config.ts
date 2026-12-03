@@ -10,6 +10,7 @@ const plugins = [
   'progress',
   'dedupe',
   'cache',
+  'schema',
   'xml',
   'csv',
   'ndjson',

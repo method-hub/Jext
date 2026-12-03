@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { http } from '@metapraxis/jext-http';
+import { schema } from '@metapraxis/jext-http/schema';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 
 const User: StandardSchema<unknown, { id: number; name: string }> = {
@@ -38,7 +39,10 @@ describe('http should return the data validated by the schema', () => {
     });
 
     it('when the JSON matches the schema', async () => {
-        const request = http.get<unknown>(`${origin}/users/1`).schema(User);
+        const request = http
+            .extend({ use: [schema] })
+            .get<unknown>(`${origin}/users/1`)
+            .schema(User);
 
         const { data } = await request;
 

@@ -24,3 +24,4 @@
 | [0016](0016-custom-decoders.md) | `decoder()`, публичный API для форматов приложения | принято |
 | [0017](0017-fetch-options-and-response.md) | Опции `fetch`, свой `fetch` и ответ в успешном результате | принято |
 | [0018](0018-cache-plugin.md) | Плагин cache и цепочка sharing | принято |
+| [0019](0019-schema-plugin.md) | Проверка данных переходит в плагин schema | принято |

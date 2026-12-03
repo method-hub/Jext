@@ -326,7 +326,7 @@ sequenceDiagram
     Note over H: fetch rejected or decode threw → { data: null, error: HttpError(cause) }
 ```
 
-This is the default path. `.as(format)` replaces `Root` with `Picker` for a 2xx response, and `.schema()` adds a
+This is the default path. `.as(format)` replaces `Root` with `Picker` for a 2xx response, and `.schema()` (schema plugin) adds a
 validation step after decoding: see [Choosing the format](formats.md#choosing-the-format-as) and
 [Validating the data](schema.md#validating-the-data-schema). `fetch` is called through `Delivery`, which adds the timeout and
 the retries: see [Timeouts and retries](reliability.md#timeouts-and-retries-timeout-retry).

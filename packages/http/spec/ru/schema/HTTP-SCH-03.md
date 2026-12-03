@@ -9,7 +9,7 @@
 
 Проверяют:
 
-- [Unit: Http.send.schema.issues](../../../tests/Unit/Http/Http.send.schema.issues.test.ts)
-- [Unit: Http.send.schema.throws](../../../tests/Unit/Http/Http.send.schema.throws.test.ts)
-- [Unit: Http.send.schema.async](../../../tests/Unit/Http/Http.send.schema.async.test.ts)
+- [Unit: Validator.check.issues](../../../tests/Unit/Delivery/Validator/Validator.check.issues.test.ts)
+- [Unit: Validator.check.throws](../../../tests/Unit/Delivery/Validator/Validator.check.throws.test.ts)
+- [Unit: Validator.check.async](../../../tests/Unit/Delivery/Validator/Validator.check.async.test.ts)
 - урок [42.schema.mismatch](../../../examples/42.schema.mismatch/ru.md)

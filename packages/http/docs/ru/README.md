@@ -326,6 +326,6 @@ sequenceDiagram
     Note over H: fetch rejected or decode threw → { data: null, error: HttpError(cause) }
 ```
 
-Это путь по умолчанию. `.as(format)` для ответа 2xx заменяет `Root` на `Picker`, а `.schema()` добавляет проверку
+Это путь по умолчанию. `.as(format)` для ответа 2xx заменяет `Root` на `Picker`, а `.schema()` (плагин schema) добавляет проверку
 после разбора: см. [Выбор формата](formats.md#выбор-формата-as) и [Проверка данных](schema.md#проверка-данных-schema). `fetch` вызывается через `Delivery`, который
 добавляет таймаут и повторы: см. [Таймауты и повторы](reliability.md#таймауты-и-повторы-timeout-retry).

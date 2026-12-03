@@ -9,6 +9,7 @@ import { form as httpForm } from '@metapraxis/jext-http/form';
 import { html as httpHtml } from '@metapraxis/jext-http/html';
 import { ndjson as httpNdjson } from '@metapraxis/jext-http/ndjson';
 import { schema as httpSchema } from '@metapraxis/jext-http/schema';
+import { sameOrigin as httpSameOrigin } from '@metapraxis/jext-http/same-origin';
 import { progress as httpProgress } from '@metapraxis/jext-http/progress';
 import { sse as httpSse } from '@metapraxis/jext-http/sse';
 import { xml as httpXml } from '@metapraxis/jext-http/xml';
@@ -23,6 +24,7 @@ import { html } from '../../../packages/jext/plugins/html';
 import { ndjson } from '../../../packages/jext/plugins/ndjson';
 import { progress } from '../../../packages/jext/plugins/progress';
 import { schema } from '../../../packages/jext/plugins/schema';
+import { sameOrigin } from '../../../packages/jext/plugins/same-origin';
 import { sse } from '../../../packages/jext/plugins/sse';
 import { xml } from '../../../packages/jext/plugins/xml';
 
@@ -33,6 +35,7 @@ describe('Jext.plugins should be the same objects as the plugins of http', () =>
         ['dedupe', dedupe, httpDedupe],
         ['cache', cache, httpCache],
         ['schema', schema, httpSchema],
+        ['same-origin', sameOrigin, httpSameOrigin],
         ['xml', xml, httpXml],
         ['csv', csv, httpCsv],
         ['ndjson', ndjson, httpNdjson],

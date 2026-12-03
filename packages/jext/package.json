@@ -60,6 +60,11 @@
       "import": "./dist/plugins/schema.mjs",
       "require": "./dist/plugins/schema.cjs"
     },
+    "./same-origin": {
+      "types": "./dist/types/plugins/same-origin.d.ts",
+      "import": "./dist/plugins/same-origin.mjs",
+      "require": "./dist/plugins/same-origin.cjs"
+    },
     "./xml": {
       "types": "./dist/types/plugins/xml.d.ts",
       "import": "./dist/plugins/xml.mjs",

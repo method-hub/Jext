@@ -31,7 +31,7 @@ axios, остальные измерены тем же способом в то�
 | ofetch 1.5.1 | 3,95 (4042 байта) |
 | @better-fetch/fetch 1.3.3 | 4,43 |
 | ky 2.2.0 | 10,69 |
-| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **11,07** |
+| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **11,13** |
 | axios 1.22.0 | 22,04 |
 
 Сколько каждый плагин добавляет к ядру:
@@ -45,7 +45,7 @@ axios, остальные измерены тем же способом в то�
 | `schema` | 0,31 |
 | `same-origin` | 0,18 |
 | `retry` | 0,69 |
-| `hooks` | 0,25 |
+| `hooks` | 0,33 |
 | `auth` | 0,32 |
 | `queue` | 1,01 |
 | `paginate` | 0,23 |

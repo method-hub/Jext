@@ -3,7 +3,8 @@
 [Русская версия](../ru/cache.md)
 
 The cache plugin keeps the responses of GET requests in memory, so a client does not ask the server again for what it
-got a moment ago. `cache: { ttl, stale, limit }` on a client or on one request says for how long:
+got a moment ago. `cache: { ttl, stale, limit }` on a client, or `.cache()` and the `cache` option on one request,
+says for how long:
 
 ```ts
 import { cache } from '@metapraxis/jext-http/cache';
@@ -12,7 +13,7 @@ const api = http.extend({ use: [cache], cache: { ttl: 60_000, stale: 300_000 } }
 
 await api.get('/users'); // from the server
 await api.get('/users'); // from memory for a minute, then at once while a request refreshes it for five more
-await api.get('/users', { cache: false }); // from the server, the stored response stays
+await api.get('/users').cache(false); // from the server, the stored response stays; same as { cache: false }
 await api.post('/users').body(user); // a 2xx drops /users, /users?page=2 and /users/42
 ```
 
@@ -23,6 +24,7 @@ Decisions: [ADR 0018](../../adr/en/0018-cache-plugin.md). Requirements:
 
 | File | What it does |
 | --- | --- |
+| `src/Request/FluentRequest.ts`, `src/Contract/HttpRequest.ts` | `.cache()`, typed by `RequestCache` only on a client with the plugin. |
 | `plugins/cache.ts` | The plugin: `{ name: 'cache', share: (next) => new Store(next) }`, typed `Plugin<'cache'>`. |
 | `src/Delivery/Store.ts` | `Store`, the cache of one client: answers from memory, revalidates, stores a `200`, drops what a change made old. |
 | `src/Contract/Cache.ts` | `Cache`, the option: `ttl`, `stale`, `limit`. |
@@ -97,7 +99,7 @@ fails with `No plugin adds "<feature>"` before anything is sent. A JavaScript ca
 TypeScript gives the option the type `never`.
 
 `Http.send()` builds the options of a request as `{ ...client, ...request }`, so the `cache` of the client reaches the
-sharing without code in the core, and `cache: false` on a request turns it off.
+sharing without code in the core, and `.cache(false)` on a request turns it off.
 
 ## How `Store` answers a GET
 
@@ -150,7 +152,7 @@ trailing slash (`Store.path()`). An entry is dropped when its path is the same, 
 | after that, with `ETag` or `Last-Modified` | a request with `If-None-Match`, `If-Modified-Since`; a `304` gives the stored body |
 | a 201, 204, 404, 500, or a 200 with `Cache-Control: no-store` | not stored |
 | the same URL with other headers or query | another entry |
-| `cache: false` on a request, or no `cache` | the server, the stored response stays |
+| `.cache(false)` on a request, or no `cache` | the server, the stored response stays |
 | HEAD, a `Request` object, a progress listener | the server, never stored |
 | two clients made by `extend()` | each has its own `Store` |
 | `cache` without the plugin (JavaScript) | `HttpError('No plugin adds "cache": …')`, nothing is sent |
@@ -176,7 +178,8 @@ the request and the decoding, the browser cache saves the network.
 | What | Tests |
 | --- | --- |
 | `Store` | `tests/Unit/Delivery/Store/`: fresh, stale with a refresh in the background, expired, `ETag` and `Last-Modified` with a 304, not stored (404, 201, `no-store`), off (no `cache`, `false`, HEAD, `Request`, listener), a change drops related paths, a failed change keeps them, `limit`, one refresh for two misses, a failed refresh keeps the entry, `next` gets the request without `cache`, `Store.path()` |
+| the request object | `FluentRequest.cache`, `.off`, `.immutable`; the types: `Http.extend.use.types.cache` |
 | `Kit` | `tests/Unit/Root/Kit/Kit.share.chain`: the last plugin in front, with the earlier one as `next` |
 | `Inflight` | `tests/Unit/Delivery/Inflight/Inflight.share.*`: shares only with `dedupe` on |
-| `http` against a local server | `tests/Feature/Http/Http.cache` (one request for two), `.etag` (a 304), `.stale`, `.change` (a POST), `.off` (`cache: false`), `.dedupe` (both plugins in either order), `.dedupe.missing`, `Http.core.cache` (no plugin) |
+| `http` against a local server | `tests/Feature/Http/Http.cache` (one request for two), `.chain` (`.cache()`), `.etag` (a 304), `.stale`, `.change` (a POST), `.off` (`cache: false`), `.dedupe` (both plugins in either order), `.dedupe.missing`, `Http.core.cache` (no plugin) |
 | the lesson | `tests/Feature/Examples/Examples.cache.ttl`: `[1, 1]` from all six tools |

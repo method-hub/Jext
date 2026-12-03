@@ -30,7 +30,7 @@ export interface RequestOptions<F extends Feature = Feature> {
     retry?: Retry;
     /** Same as `.dedupe()`: share the response with an identical request in flight; `false` turns it off. */
     dedupe?: Installed<'dedupe', F, boolean>;
-    /** Answer a GET request from memory while the stored response is fresh (the cache plugin); `false` turns it off. */
+    /** Same as `.cache()`: answer a GET from memory while the stored response is fresh; `false` turns it off. */
     cache?: Installed<'cache', F, Cache | false>;
     /** Same as `.onDownloadProgress()`: called while the body of the response is received. */
     onDownloadProgress?: Installed<'progress', F, ProgressListener>;

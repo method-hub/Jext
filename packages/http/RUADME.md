@@ -57,7 +57,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` и `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` и `dedupe: true` |
-| `cache` | `cache: { ttl, stale }`: ответы GET в памяти, проверка через `ETag`, сброс после POST на их путь |
+| `cache` | `.cache()` и `cache: { ttl, stale }`: ответы GET в памяти, проверка через `ETag`, сброс после POST на их путь |
 | `decoder` | `decoder({ name, accepts, read })`: формат вашего приложения (YAML, TOML…) в той же цепочке, по Content-Type и в `.as(name)` |
 
 Формат берётся из Content-Type, если вы не выбрали его сами, а любая Standard Schema (Zod, Valibot, ArkType…)
@@ -140,7 +140,8 @@ await api.post('/users').body(user); // 2xx сбрасывает /users, и сл
 
 ## Размер и скорость
 
-Ядро весит 3,94 КБ min + gzip, меньше ofetch (3,95), ky (10,69) и axios (22,04); со всеми плагинами 8,17 КБ.
+Ядро весит 3,95 КБ min + gzip (4041 байт), на байт меньше ofetch (4042 байта) и меньше ky (10,69) и axios
+(22,04); со всеми плагинами 8,17 КБ.
 Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое

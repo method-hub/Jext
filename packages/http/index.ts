@@ -10,6 +10,7 @@ export type {
     RequestBase,
     RequestBody,
     RequestDedupe,
+    RequestCache,
     RequestDownload,
     RequestUpload,
 } from '@Http/Contract/HttpRequest';

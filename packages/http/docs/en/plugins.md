@@ -25,14 +25,14 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## What each plugin adds
 
 Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Size/Http/Http.all.size.test.ts`
-(measured on 2026-12-03). The core is 3.94 KB, the core with every plugin 8.17 KB.
+(measured on 2026-12-03). The core is 3.95 KB (4041 bytes, ofetch 4042), the core with every plugin 8.17 KB.
 
 | Plugin | Import | Adds | Decoders · rank | + KB |
 | --- | --- | --- | --- | --- |
 | `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1.35 |
 | `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` and the options of the same name | — (a transport) | 0.92 |
 | `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` and `dedupe: true` | — (a sharing) | 0.40 |
-| `cache` | `@metapraxis/jext-http/cache` | `cache: { ttl, stale, limit }`: GET responses in memory, [Cache](cache.md) | — (a sharing) | 1.02 |
+| `cache` | `@metapraxis/jext-http/cache` | `.cache()` and `cache: { ttl, stale, limit }`: GET responses in memory, [Cache](cache.md) | — (a sharing) | 1.02 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
@@ -163,7 +163,7 @@ install instead of `undefined is not a function`:
 | `.as('csv')` | `'csv'` is not assignable | `{ data: null, error: HttpError('No plugin adds "csv": …') }` |
 | `.onUploadProgress()`, `.onDownloadProgress()` | the methods do not exist; the options have type `never` | `{ data: null, error: HttpError('No plugin adds "progress": …') }`, nothing is sent |
 | `.dedupe()`, `dedupe: true` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, nothing is sent |
-| `cache: { ttl }` | the option has type `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, nothing is sent |
+| `.cache()`, `cache: { ttl }` | the method does not exist; the option has type `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, nothing is sent |
 | a response in a format with no decoder | — | decoded by the core: `text/*`, XML, NDJSON and urlencoded as a string, anything else as an `ArrayBuffer` |
 
 `sse()` throws because it returns a stream object, not a result; its errors are thrown from the loop anyway
@@ -182,7 +182,7 @@ core.get(url).as('csv'); // does not compile
 - `extend<P>(options: ExtendOptions<F | Installs<P[number]>, P>)` infers the tuple of plugins from `use` and returns
   `Http<F | Installs<P[number]>>`: the features of the parent plus those of the plugins.
 - A request carries the features too: `HttpRequest<T, E, F>` is `Chained<T, E, F, false>`, an intersection of
-  `RequestBase` (always) with `RequestDedupe` when `F` has `'dedupe'` and `RequestDownload` when it has
+  `RequestBase` (always) with `RequestDedupe` when `F` has `'dedupe'`, `RequestCache` when it has `'cache'` and `RequestDownload` when it has
   `'progress'`; `BodyRequest` adds `RequestBody` and, with `'progress'`, `RequestUpload`.
 - `.as<K extends FormatName<F>>(format: K)` takes only installed formats: the built-in ones and the names of the
   `decoder()` plugins; `FormatData<F, K, T>` is the type of the data for that format.

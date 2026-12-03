@@ -19,8 +19,8 @@ with every plugin is not smaller than ky and axios.
 
 | Package | min + gzip, KB |
 | --- | --- |
-| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.94** |
-| ofetch | 3.95 |
+| **`@metapraxis/jext-http`, the core** (JSON, text, retries, timeouts, hooks) | **3.95** (4041 bytes) |
+| ofetch | 3.95 (4042 bytes) |
 | **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **8.17** |
 | ky | 10.69 |
 | axios | 22.04 |

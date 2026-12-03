@@ -3,7 +3,7 @@
 [English version](../en/cache.md)
 
 Плагин cache хранит ответы GET-запросов в памяти, чтобы клиент не спрашивал сервер ещё раз о том, что получил только что.
-`cache: { ttl, stale, limit }` на клиенте или на одном запросе говорит, как долго:
+`cache: { ttl, stale, limit }` на клиенте или `.cache()` и опция `cache` на одном запросе говорят, как долго:
 
 ```ts
 import { cache } from '@metapraxis/jext-http/cache';
@@ -12,7 +12,7 @@ const api = http.extend({ use: [cache], cache: { ttl: 60_000, stale: 300_000 } }
 
 await api.get('/users'); // с сервера
 await api.get('/users'); // минуту из памяти, потом ещё пять минут сразу, пока запрос обновляет ответ
-await api.get('/users', { cache: false }); // с сервера, сохранённый ответ остаётся
+await api.get('/users').cache(false); // с сервера, сохранённый ответ остаётся; то же, что { cache: false }
 await api.post('/users').body(user); // 2xx сбрасывает /users, /users?page=2 и /users/42
 ```
 
@@ -23,6 +23,7 @@ await api.post('/users').body(user); // 2xx сбрасывает /users, /users?
 
 | Файл | Что делает |
 | --- | --- |
+| `src/Request/FluentRequest.ts`, `src/Contract/HttpRequest.ts` | `.cache()`, в типах через `RequestCache` только у клиента с плагином. |
 | `plugins/cache.ts` | Плагин: `{ name: 'cache', share: (next) => new Store(next) }`, тип `Plugin<'cache'>`. |
 | `src/Delivery/Store.ts` | `Store`, кэш одного клиента: отвечает из памяти, проверяет на сервере, сохраняет `200`, сбрасывает то, что устарело после изменения. |
 | `src/Contract/Cache.ts` | `Cache`, опция: `ttl`, `stale`, `limit`. |
@@ -96,7 +97,7 @@ flowchart LR
 плагина; TypeScript даёт опции тип `never`.
 
 `Http.send()` собирает опции запроса как `{ ...client, ...request }`, поэтому `cache` клиента доходит до sharing без
-кода в ядре, а `cache: false` на запросе его выключает.
+кода в ядре, а `.cache(false)` на запросе его выключает.
 
 ## Как `Store` отвечает на GET
 
@@ -150,7 +151,7 @@ POST, PUT, PATCH или DELETE, получивший 2xx, вызывает `drop
 | позже, с `ETag` или `Last-Modified` | запрос с `If-None-Match`, `If-Modified-Since`; `304` даёт сохранённое тело |
 | 201, 204, 404, 500 или 200 с `Cache-Control: no-store` | не хранится |
 | тот же URL с другими заголовками или query | другая запись |
-| `cache: false` на запросе или без `cache` | сервер, сохранённый ответ остаётся |
+| `.cache(false)` на запросе или без `cache` | сервер, сохранённый ответ остаётся |
 | HEAD, объект `Request`, слушатель прогресса | сервер, никогда не хранится |
 | два клиента из `extend()` | у каждого свой `Store` |
 | `cache` без плагина (JavaScript) | `HttpError('No plugin adds "cache": …')`, ничего не отправлено |
@@ -176,7 +177,8 @@ POST, PUT, PATCH или DELETE, получивший 2xx, вызывает `drop
 | Что | Тесты |
 | --- | --- |
 | `Store` | `tests/Unit/Delivery/Store/`: свежий, устаревший с обновлением в фоне, истёкший, `ETag` и `Last-Modified` с 304, не хранится (404, 201, `no-store`), выключен (нет `cache`, `false`, HEAD, `Request`, слушатель), изменение сбрасывает связанные пути, неудачное изменение их сохраняет, `limit`, одно обновление на два промаха, неудачное обновление сохраняет запись, `next` получает запрос без `cache`, `Store.path()` |
+| объект запроса | `FluentRequest.cache`, `.off`, `.immutable`; типы: `Http.extend.use.types.cache` |
 | `Kit` | `tests/Unit/Root/Kit/Kit.share.chain`: последний плагин впереди, с предыдущим как `next` |
 | `Inflight` | `tests/Unit/Delivery/Inflight/Inflight.share.*`: объединяет только при включённом `dedupe` |
-| `http` против локального сервера | `tests/Feature/Http/Http.cache` (один запрос на два), `.etag` (304), `.stale`, `.change` (POST), `.off` (`cache: false`), `.dedupe` (оба плагина в любом порядке), `.dedupe.missing`, `Http.core.cache` (без плагина) |
+| `http` против локального сервера | `tests/Feature/Http/Http.cache` (один запрос на два), `.chain` (`.cache()`), `.etag` (304), `.stale`, `.change` (POST), `.off` (`cache: false`), `.dedupe` (оба плагина в любом порядке), `.dedupe.missing`, `Http.core.cache` (без плагина) |
 | урок | `tests/Feature/Examples/Examples.cache.ttl`: `[1, 1]` у всех шести инструментов |

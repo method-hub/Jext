@@ -25,14 +25,14 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 ## Что добавляет каждый плагин
 
 Размер это то, что плагин добавляет к ядру после минификации и gzip, по `tests/Size/Http/Http.all.size.test.ts`
-(замер 2026-12-03). Ядро весит 3,94 КБ, ядро со всеми плагинами 8,17 КБ.
+(замер 2026-12-03). Ядро весит 3,95 КБ (4041 байт, ofetch 4042), ядро со всеми плагинами 8,17 КБ.
 
 | Плагин | Импорт | Что добавляет | Декодеры · ранг | + КБ |
 | --- | --- | --- | --- | --- |
 | `sse` | `@metapraxis/jext-http/sse` | `http.sse()`, `.as('sse')` | `SseParser` · 100 | 1,35 |
 | `progress` | `@metapraxis/jext-http/progress` | `.onUploadProgress()`, `.onDownloadProgress()` и одноимённые опции | — (транспорт) | 0,92 |
 | `dedupe` | `@metapraxis/jext-http/dedupe` | `.dedupe()` и `dedupe: true` | — (общий доступ к запросам) | 0,40 |
-| `cache` | `@metapraxis/jext-http/cache` | `cache: { ttl, stale, limit }`: ответы GET в памяти, [Кэш](cache.md) | — (общий доступ к запросам) | 1,02 |
+| `cache` | `@metapraxis/jext-http/cache` | `.cache()` и `cache: { ttl, stale, limit }`: ответы GET в памяти, [Кэш](cache.md) | — (общий доступ к запросам) | 1,02 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
 | `xml` | `@metapraxis/jext-http/xml` | XML как объект, `.as('xml')` | `XmlParser` · 20 | 0,14 + `fast-xml-parser` |
@@ -162,7 +162,7 @@ classDiagram
 | `.as('csv')` | `'csv'` не подходит по типу | `{ data: null, error: HttpError('No plugin adds "csv": …') }` |
 | `.onUploadProgress()`, `.onDownloadProgress()` | методов нет; у опций тип `never` | `{ data: null, error: HttpError('No plugin adds "progress": …') }`, ничего не отправляется |
 | `.dedupe()`, `dedupe: true` | метода нет; у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "dedupe": …') }`, ничего не отправляется |
-| `cache: { ttl }` | у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, ничего не отправляется |
+| `.cache()`, `cache: { ttl }` | метода нет; у опции тип `never` | `{ data: null, error: HttpError('No plugin adds "cache": …') }`, ничего не отправляется |
 | ответ в формате без декодера | — | разбирает ядро: `text/*`, XML, NDJSON и urlencoded строкой, остальное `ArrayBuffer` |
 
 `sse()` бросает, потому что возвращает объект потока, а не результат; его ошибки и так бросаются из цикла
@@ -181,7 +181,7 @@ core.get(url).as('csv'); // не компилируется
 - `extend<P>(options: ExtendOptions<F | Installs<P[number]>, P>)` выводит кортеж плагинов из `use` и возвращает
   `Http<F | Installs<P[number]>>`: возможности родителя плюс возможности плагинов.
 - Запрос тоже несёт возможности: `HttpRequest<T, E, F>` это `Chained<T, E, F, false>`, пересечение `RequestBase`
-  (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, и `RequestDownload`, когда есть `'progress'`;
+  (всегда) с `RequestDedupe`, когда в `F` есть `'dedupe'`, `RequestCache`, когда есть `'cache'`, и `RequestDownload`, когда есть `'progress'`;
   `BodyRequest` добавляет `RequestBody` и, с `'progress'`, `RequestUpload`.
 - `.as<K extends FormatName<F>>(format: K)` принимает только установленные форматы: встроенные и имена плагинов
   `decoder()`; `FormatData<F, K, T>` это тип данных для этого формата.

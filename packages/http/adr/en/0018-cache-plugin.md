@@ -18,7 +18,8 @@ ofetch 4042.
 ## Decision
 
 - A plugin `cache` (`@metapraxis/jext-http/cache`) with the class `Store`, a `Sharing`. The option
-  `cache: { ttl, stale, limit } | false` on a client or on a request (`Installed<'cache', F, …>`), no chain method.
+  `cache: { ttl, stale, limit } | false` on a client or on a request (`Installed<'cache', F, …>`), and
+  `.cache(options | false)` in the chain of a client with the plugin (`RequestCache`), like `.dedupe()` and `dedupe`.
 - A GET with a string URL and `cache` is answered from memory while the stored response is younger than `ttl`; for
   `stale` more ms the stored response is returned at once and a request refreshes it in the background
   (stale-while-revalidate); after that the request waits for the server with `If-None-Match` and `If-Modified-Since`
@@ -34,8 +35,9 @@ ofetch 4042.
 
 ## Consequences
 
-- The core grows by 4 bytes, to 4034 (3.94 KB): 8 bytes under ofetch. The spread in `send()` paid for the chain and
-  for the check of `cache`. The plugin is 1.02 KB, `Inflight` included; dedupe is 0.40 KB, 0.06 more, for `next`.
+- The core grows by 11 bytes, to 4041 (3.95 KB): 1 byte under ofetch. The spread in `send()` (−9 B) paid for most of
+  the chain, the check of `cache` and `.cache()` (+10 B). The next feature of the core must find its bytes first. The plugin is 1.02 KB, `Inflight` included; dedupe is 0.40 KB,
+  0.06 more, for `next`.
 - `.dedupe()` with dedupe and cache installed works in either order of `use`. `Inflight.share()` now checks `dedupe`
   itself.
 - A request with `retry: undefined` or `timeout: undefined` passed explicitly turns off the value of the client: a
@@ -47,8 +49,11 @@ ofetch 4042.
 
 ## Alternatives considered
 
-- `.cache()` as a method of the chain: 10 more bytes in `FluentRequest`, over the size of ofetch; rejected, the option
-  on a request does the same.
+- The option without `.cache()`: 10 bytes less, but the only option of a plugin without its method, against
+  HTTP-REQ-04; rejected.
+- Shorter output from `tooling/PrivateNames.ts` (the most used private names get the letters minified code uses most,
+  `t`, `e`, `s`…): 10 bytes less in the measurements, but a tuning for gzip whose gain moves with the code; rejected
+  for now.
 - A chain of sharings built from the order of `use` without `next` (each sharing knows the others): a sharing would
   depend on the plugins next to it; rejected.
 - The cache inside dedupe, one plugin: an app that wants only to join requests would pay for the cache; rejected.

@@ -69,7 +69,7 @@ classDiagram
 | `timeout` | replaced | `.timeout(ms)` wins, `.timeout(0)` turns it off |
 | `retry` | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
-| `cache` | replaced | the `cache` option of the request wins, `cache: false` turns it off |
+| `cache` | replaced | `.cache()` wins, `.cache(false)` turns it off |
 | `hooks` | appended: the hooks of the client first, then the new ones | — (hooks are set only on a client) |
 | `init` (options of `fetch`) | merged field by field; a field set again wins | merged; `.init()` of the request wins, its method, body, headers, signal and keepalive always win |
 | `fetch` | replaced | — (set only on a client) |

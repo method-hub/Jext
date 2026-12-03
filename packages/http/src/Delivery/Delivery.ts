@@ -23,7 +23,9 @@ interface Attempt {
  * @description The client gives the transport: `fetch`, or the one of the progress plugin for a request with a
  * progress listener, so every attempt reports its progress from zero. Resolves
  * with the last `Response`, whatever its status, and rejects with the last error when no attempt got a response.
- * The caller's `signal` cancels the current attempt and the wait between attempts.
+ * The caller's `signal` cancels the current attempt and the wait between attempts. A `Request` object is cloned
+ * for every attempt, so its body can be sent again; the original keeps a copy of a streamed body until the last
+ * attempt.
  */
 export default class Delivery {
     /**
@@ -64,8 +66,9 @@ export default class Delivery {
         let response: Response | null = null;
 
         try {
+            // Each attempt reads its own copy of a Request: a body read by one attempt cannot be sent again
             response = await transport.send(
-                url,
+                url instanceof Request ? url.clone() : url,
                 timeout > 0 ? { ...init, signal: Delivery.signal(init.signal ?? null, timeout) } : init
             );
         } catch (error: unknown) {

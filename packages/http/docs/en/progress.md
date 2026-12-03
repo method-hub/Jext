@@ -31,7 +31,7 @@ when someone listens to its upload, and through `fetch` otherwise.
 | The request has | Transport | Why |
 | --- | --- | --- |
 | no progress listener | `FetchTransport`: plain `fetch`, the response as it is | nothing changes for ordinary requests |
-| only `onDownloadProgress` | `FetchTransport`: `fetch`, the body counted while it is read | `fetch` streams the response, so it can count it |
+| only `onDownloadProgress` | `FetchTransport`: the `fetch` of the client (or the global one), the body counted while it is read | `fetch` streams the response, so it can count it |
 | `onUploadProgress` (and maybe `onDownloadProgress`) | `XhrTransport` | only XHR reports upload progress everywhere |
 | `onUploadProgress`, but no `XMLHttpRequest` (Node) | `FetchTransport`; the upload listener is not called | there is no XHR to ask |
 | `onUploadProgress` on a `Request` object given to `send()` | `FetchTransport`; the upload listener is not called | XHR cannot send a `Request` |
@@ -71,6 +71,7 @@ classDiagram
 
     class FetchTransport {
         -ProgressListener download
+        -Fetch fetch
         +send(url, init) Promise~Response~
     }
 
@@ -239,7 +240,7 @@ with both:
 | What | Tests |
 | --- | --- |
 | `Meter` | `tests/Unit/Transport/Meter/`: percent from a known total, unknown total, empty body, more bytes than the total, `Content-Length`, missing or invalid, compressed, counting chunks, lazy, cancel, an error of the source |
-| `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: no listener, download with and without `Content-Length`, nothing before the body is read, no body, status and headers kept, `fetch` rejected |
+| `FetchTransport` | `tests/Unit/Transport/FetchTransport/`: no listener, download with and without `Content-Length`, nothing before the body is read, no body, status and headers kept, `fetch` rejected, the `fetch` of the client (`client-fetch`; `tests/Feature/Http/Http.fetch.progress`) |
 | `XhrTransport` | `tests/Unit/Transport/XhrTransport/` with a fake `XMLHttpRequest`: what is opened and sent, credentials, the `Response`, 204, upload with a known total, total from the body and the 100% at the end, unknown total, download, network error, abort, aborted before, a stream body |
 | choosing the transport | `tests/Unit/Root/Kit/Kit.transport.*` (`fetch` without listeners, the error without the plugin), `tests/Unit/Delivery/Delivery/Delivery.send.transport.*` with the transport of the plugin: XHR for an upload listener, `fetch` for a download listener, no XHR (Node), a `Request` object, retries report each attempt |
 | the request object | `FluentRequest.onUploadProgress.*`, `FluentRequest.onDownloadProgress`; `Http.get.upload-progress.forbidden` (the compile-time check); `Http.send.download-progress` |

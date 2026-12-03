@@ -21,9 +21,9 @@ axios.
 
 | Пакет | min + gzip, КБ |
 | --- | --- |
-| **`@metapraxis/jext-http`, ядро** (JSON, текст, повторы, таймауты, хуки) | **3,81** (3903 байт) |
+| **`@metapraxis/jext-http`, ядро** (JSON, текст, повторы, таймауты, хуки) | **3,87** (3960 байт) |
 | ofetch | 3,95 (4042 байта) |
-| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **8,76** |
+| **`@metapraxis/jext-http` + все плагины** (`use: all`, без `fast-xml-parser`) | **8,84** |
 | ky | 10,69 |
 | axios | 22,04 |
 
@@ -31,8 +31,8 @@ axios.
 
 | Плагин | + КБ |
 | --- | --- |
-| `sse` | 1,42 |
-| `progress` | 0,92 |
+| `sse` | 1,44 |
+| `progress` | 0,93 |
 | `dedupe` | 0,55 |
 | `cache` | 1,27 |
 | `schema` | 0,28 |

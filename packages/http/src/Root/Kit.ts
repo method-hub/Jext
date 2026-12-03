@@ -100,7 +100,7 @@ export default class Kit {
             return { send: (target, init) => (send ?? fetch)(target, init) };
         }
 
-        return this.part('transport', 'progress')(url, options);
+        return this.part('transport', 'progress')(url, options, send);
     }
 
     /**

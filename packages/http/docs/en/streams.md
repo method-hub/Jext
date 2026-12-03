@@ -233,7 +233,8 @@ The count is "in a row": every event received resets it, so a stream that drops 
 ever, and a server that is down gives up after `retries` failures and throws the last error. The last `retry:`
 field from the server replaces the wait. `Last-Event-ID` carries the last id received, even from a block
 without `data:`, and the events of the new connection carry it until the server sends another; an empty `id:` clears
-it, and then no `Last-Event-ID` is sent. Reconnecting a POST sends the same body again, so a `ReadableStream` body
+it, and then no `Last-Event-ID` is sent. A wait longer than a timer holds (about 24.8 days, from `retry:` too) is not
+waited for: the drop throws instead of reconnecting at once. Reconnecting a POST sends the same body again, so a `ReadableStream` body
 cannot be reconnected.
 
 ## Closing a stream

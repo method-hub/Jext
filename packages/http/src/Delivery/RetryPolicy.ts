@@ -3,6 +3,8 @@ import type { Retry } from '@Http/Contract/RetryOptions';
 const METHODS = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'];
 const STATUSES = [408, 429, 500, 502, 503, 504];
 const DELAY = 300;
+// The longest wait a timer can hold: a longer one fires at once
+const LONGEST = 2_147_483_647;
 
 /**
  * @summary Decides whether a failed attempt is repeated and how long to wait before the repeat.
@@ -27,7 +29,8 @@ export default class RetryPolicy {
     }
 
     /**
-     * @summary Whether the response of attempt number `attempt` is repeated.
+     * @summary Whether the response of attempt number `attempt` is repeated; not when its wait is longer than a
+     * timer holds.
      *
      * @param attempt - The number of the attempt, from 1.
      * @param response - The response of the attempt.
@@ -35,7 +38,7 @@ export default class RetryPolicy {
      * @see tests/Unit/Delivery/RetryPolicy
      */
     public retries(attempt: number, response: Response): boolean {
-        return this.allows(attempt) && this.statuses.includes(response.status);
+        return this.allows(attempt, response) && this.statuses.includes(response.status);
     }
 
     /**
@@ -51,7 +54,7 @@ export default class RetryPolicy {
         // The caller or the timeout ended the attempt on purpose: repeating it would undo that
         const stopped = name === 'AbortError' || name === 'TimeoutError';
 
-        return this.allows(attempt) && !stopped;
+        return this.allows(attempt, null) && !stopped;
     }
 
     /**
@@ -72,13 +75,17 @@ export default class RetryPolicy {
     }
 
     /**
-     * @summary Whether the method may be repeated and the attempt is within the limit.
+     * @summary Whether the method may be repeated, the attempt is within the limit and the wait fits a timer.
+     *
+     * @description A wait longer than a timer holds (about 24.8 days, from `Retry-After` or the backoff) is not
+     * waited for: the attempt is not repeated, instead of being repeated at once.
      *
      * @param attempt - The number of the attempt, from 1.
+     * @param response - The response of the attempt, `null` when it got none.
      * @returns `true` when one more attempt is allowed.
      */
-    private allows(attempt: number): boolean {
-        return this.allowed && attempt <= this.limit;
+    private allows(attempt: number, response: Response | null): boolean {
+        return this.allowed && attempt <= this.limit && this.wait(attempt, response) <= LONGEST;
     }
 
     /**

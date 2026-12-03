@@ -2,7 +2,6 @@ import type { Result } from '@Http/Contract/Result';
 import type { Sender } from '@Http/Contract/Sender';
 import type { BodyRequest, HttpRequest } from '@Http/Contract/HttpRequest';
 import type { BodyRequestOptions, RequestOptions } from '@Http/Contract/RequestOptions';
-import type { Decoding } from '@Http/Contract/Decoding';
 import type { SendOptions } from '@Http/Contract/SendOptions';
 import type { ClientOptions } from '@Http/Contract/ClientOptions';
 import type { Outgoing } from '@Http/Contract/Hooks';
@@ -127,7 +126,10 @@ export default class Http implements Sender, Kernel {
 
             return {
                 data: null,
-                error: new HttpError<E>(Http.unanswered(cause, settings.timeout, init.signal), failure),
+                error: new HttpError<E>(
+                    Http.timedOut(cause, settings.timeout, init.signal) ?? 'The request got no response',
+                    failure
+                ),
             };
         }
 
@@ -135,7 +137,7 @@ export default class Http implements Sender, Kernel {
             return { data: null, error: (await this.failure(response)) as HttpError<E> };
         }
 
-        return this.success<T, E>(response, options, init.signal);
+        return this.success<T, E>(response, settings, init.signal);
     }
 
     /**
@@ -261,23 +263,23 @@ export default class Http implements Sender, Kernel {
     }
 
     /**
-     * @summary The message of the error for a request that got no response.
+     * @summary The message of an error caused by a timeout, before the headers or while the body is read.
      *
      * @description The number of milliseconds is named only when the timeout of an attempt ended it: a signal of the
      * caller made with `AbortSignal.timeout()` times out too, but its time is not known here.
-     * @param cause - What the transport rejected with.
+     * @param cause - What the transport or the reading of the body rejected with.
      * @param timeout - The timeout of one attempt in ms, `0` or none when it is off.
      * @param signal - The signal of the caller.
-     * @returns The message.
+     * @returns The message, `null` when the cause is not a timeout.
      * @see tests/Feature/Http
      */
-    private static unanswered(
+    private static timedOut(
         cause: unknown,
         timeout: number | undefined,
         signal: AbortSignal | null | undefined
-    ): string {
+    ): string | null {
         if (RetryPolicy.errorName(cause) !== 'TimeoutError') {
-            return 'The request got no response';
+            return null;
         }
 
         const attempt = timeout && !signal?.aborted;
@@ -303,13 +305,14 @@ export default class Http implements Sender, Kernel {
      * through the schema plugin.
      *
      * @param response - The 2xx response.
-     * @param decoding - The format and the schema.
+     * @param settings - The format and the schema, and the timeout of an attempt, which goes on while the body is read.
      * @param signal - The caller's signal: an abort before the body is decoded fails the request.
-     * @returns The data, or an `HttpError` when the body cannot be decoded, the caller aborted or a plugin is missing.
+     * @returns The data, or an `HttpError` when the body cannot be decoded, timed out, the caller aborted or a plugin
+     * is missing.
      */
     private async success<T, E>(
         response: Response,
-        { format, schema }: Decoding,
+        { format, schema, timeout }: SendOptions,
         signal: AbortSignal | null | undefined
     ): Promise<Result<T, E>> {
         let data: unknown;
@@ -329,8 +332,10 @@ export default class Http implements Sender, Kernel {
             }
 
             const failure = { status: response.status, response, data: null, cause };
+            // A timeout while the body is read says so, as before the headers; the status and the response stay
+            const message = Http.timedOut(cause, timeout, signal) ?? 'The response body could not be decoded';
 
-            return { data: null, error: new HttpError<E>('The response body could not be decoded', failure) };
+            return { data: null, error: new HttpError<E>(message, failure) };
         }
 
         return { data: data as T, error: null, response };

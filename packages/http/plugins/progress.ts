@@ -5,13 +5,14 @@ import XhrTransport from '@Http/Transport/XhrTransport';
 
 const extension: Extension = {
     name: 'progress',
-    // XHR for an upload listener, because fetch cannot report upload progress; there is no XHR in Node
-    transport: (url, { onUploadProgress, onDownloadProgress }) => {
+    // XHR for an upload listener, because fetch cannot report upload progress; there is no XHR in Node. A download
+    // goes through the fetch of the client, as without the plugin
+    transport: (url, { onUploadProgress, onDownloadProgress }, send) => {
         const xhr = typeof XMLHttpRequest === 'function' && !(url instanceof Request);
 
         return onUploadProgress && xhr
             ? new XhrTransport(onUploadProgress, onDownloadProgress ?? null)
-            : new FetchTransport(onDownloadProgress ?? null);
+            : new FetchTransport(onDownloadProgress ?? null, send);
     },
 };
 

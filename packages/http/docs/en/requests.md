@@ -308,6 +308,7 @@ Content-Type set by hand would break the request.
 | `/search` | `{ q: 'a&b' }` | `/search?q=a%26b` |
 | `/page#top` | `{ x: 1 }` | `/page?x=1#top` |
 | `/api/users?` | `{ page: 1 }` | `/api/users?page=1` |
+| `/api/items&` | `{ page: 1 }` | `/api/items&?page=1` (without `?` the `&` is part of the path) |
 | `/api/users` | `{ a: null }` | `/api/users` (unchanged) |
 
 Only `null` and `undefined` are dropped. `0`, `false` and `''` are real values and stay. Values are encoded by

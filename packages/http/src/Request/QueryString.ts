@@ -52,13 +52,14 @@ export default class QueryString {
      * @summary Picks what goes between the URL and the new parameters.
      *
      * @param base - The URL without its fragment.
-     * @returns `?`, `&`, or nothing when the URL already ends with one of them.
+     * @returns `?` when the URL has no query, otherwise `&`, or nothing when the query already ends with `?` or `&`.
      */
     private static separator(base: string): string {
-        if (/[?&]$/u.test(base)) {
-            return '';
+        // Without a `?` a trailing `&` belongs to the path (`/items&`), so the query still starts with `?`
+        if (!base.includes('?')) {
+            return '?';
         }
 
-        return base.includes('?') ? '&' : '?';
+        return /[?&]$/u.test(base) ? '' : '&';
     }
 }

@@ -2,6 +2,8 @@ import type { EventCursor } from '@Http/Contract/EventCursor';
 import type { Reconnect } from '@Http/Contract/Reconnect';
 
 const DELAY = 1000;
+// The longest wait a timer can hold: a longer one fires at once
+const LONGEST = 2_147_483_647;
 
 /**
  * @summary The reconnect state of one stream of `http.sse()`: the last event id, the wait and the count of
@@ -52,13 +54,14 @@ export default class Reconnection {
     }
 
     /**
-     * @summary Whether one more reconnect is allowed.
+     * @summary Whether one more reconnect is allowed: not when the wait, from `retry:` too, is longer than a timer
+     * holds (about 24.8 days), instead of reconnecting at once.
      *
-     * @returns `true` while the count of reconnects in a row is under the limit.
+     * @returns `true` while the count of reconnects in a row is under the limit and the wait fits a timer.
      * @see tests/Unit/Delivery/Reconnection
      */
     public allows(): boolean {
-        return this.failures < this.retries;
+        return this.failures < this.retries && (this.cursor.retry ?? this.delay) <= LONGEST;
     }
 
     /**

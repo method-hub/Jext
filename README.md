@@ -57,7 +57,7 @@ speed**. Not "as good as", but shorter, clearer code for the same task and faste
 take this on faith: performance tests run each package against its competitors, and the lessons solve the same task
 with jext and with the popular alternatives side by side.
 
-## 🔧 Raise the Harness!
+## 🔧 No Chaos, Only Harness
 
 ![Raise the Harness!](.github/docs/images/harness.jpeg)
 

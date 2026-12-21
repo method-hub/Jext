@@ -28,6 +28,7 @@ export default withMermaid(
                     nav: [
                         { text: 'API', link: '/api/', activeMatch: '^/api/' },
                         { text: 'Development', link: '/dev/', activeMatch: '^/dev/' },
+                        { text: 'Skills', link: '/skills', activeMatch: '^/skills' },
                     ],
                 },
             },
@@ -39,6 +40,7 @@ export default withMermaid(
                     nav: [
                         { text: 'API', link: '/ru/api/', activeMatch: '^/ru/api/' },
                         { text: 'Разработка', link: '/ru/dev/', activeMatch: '^/ru/dev/' },
+                        { text: 'Скилы', link: '/ru/skills', activeMatch: '^/ru/skills' },
                     ],
                     outline: { label: 'На этой странице', level: [2, 3] },
                     docFooter: { prev: 'Назад', next: 'Вперёд' },

@@ -184,3 +184,5 @@ fluent-запроса, цепочки декодеров или плагинов
 - Что пакет обязан уметь: [spec/](spec/ru/README.md)
 - Решения: [adr/](adr/ru/README.md)
 - Изменения: [CHANGELOG.md](CHANGELOG.md)
+- Скилы для ИИ-агентов (Claude Code, Cursor, Codex…): `npx skills add method-hub/jext --skill 'jext-http*'`,
+  [все команды](https://github.com/method-hub/jext/blob/HEAD/.github/docs/ru/SKILLS.md)

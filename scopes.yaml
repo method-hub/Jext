@@ -41,9 +41,10 @@ _shared:
 scopes:
   http:
     owns: [packages/http/**]
-    may: *may
+    # the shared `may` plus the skills of http: a plugin change updates its skill in the same pull request
+    may: [.changeset/**, .github/docs/**, tests/**, examples/**, AGENTS.md, .cursor/rules/**, website/**, skills/http/**]
     ask: *ask
-    never: [packages/collection/**, packages/jext/**, skills/**]
+    never: [packages/collection/**, packages/jext/**]
 
   collection:
     owns: [packages/collection/**]
@@ -65,7 +66,9 @@ scopes:
       - '*.md'
       - .cursor/**
       - skills/**
+      - .claude-plugin/**
       - website/**
+      - website/.vitepress/** # `**` skips dot folders
       - packages/*/*.md
       - packages/*/docs/**
       - packages/*/adr/**

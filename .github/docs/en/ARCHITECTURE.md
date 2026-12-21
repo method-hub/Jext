@@ -16,7 +16,8 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 ├── SECURITY.md               # how to report a vulnerability privately
 ├── CLAUDE.md, GEMINI.md      # one line each: @AGENTS.md
 ├── .cursor/rules/            # Cursor rules scoped by file globs
-├── skills/                   # skills for agents that use the Jext libraries (empty for now)
+├── skills/                   # skills for agents that use the Jext libraries (http/: jext-http-*)
+├── .claude-plugin/           # Claude Code marketplace: the plugins jext and jext-http (skills)
 ├── .github/
 │   ├── docs/{en,ru}/         # human docs: README, CONTRIBUTING, ARCHITECTURE
 │   ├── docs/adr/{en,ru}/     # decisions that affect the whole repository, in English and Russian

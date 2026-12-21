@@ -108,6 +108,7 @@ and the implementation starts once it is accepted.
 - [Documentation in English](.github/docs/en/README.md) · [in Russian](.github/docs/ru/README.md)
 - [Architecture and monorepo](.github/docs/en/ARCHITECTURE.md) ([RU](.github/docs/ru/ARCHITECTURE.md))
 - [Architecture decision records](.github/docs/adr/en/README.md)
+- [Agent skills](.github/docs/en/SKILLS.md) ([RU](.github/docs/ru/SKILLS.md)): teach your AI agent the Jext API, `npx skills add method-hub/jext`
 
 ## 🤝 Contributing
 

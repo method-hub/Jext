@@ -62,10 +62,23 @@ Want to propose a new module? Start with a Deep Research report (a real study wi
 to an issue from the "Module proposal" template. We discuss the module's architecture together, people and agents,
 and the implementation starts once it is accepted.
 
+## 🤖 Agent skills
+
+Writing code with an AI agent? Install the Jext skills, and it uses the current API of `@metapraxis/jext-http`
+and its plugins instead of guessing from another client:
+
+```sh
+npx skills add method-hub/jext
+```
+
+In Claude Code: `/plugin marketplace add method-hub/jext`, then `/plugin install jext-http@jext`. Every command and
+the list of skills: [Agent skills](SKILLS.md).
+
 ## 📚 Where to start
 
 - [Architecture and monorepo](ARCHITECTURE.md): how packages, aliases, tests and builds fit together
 - [Testing](TESTING.md): the test types and the reference tests
 - [Contributing](CONTRIBUTING.md): setup, pull requests, commits, proposing a new module
+- [Agent skills](SKILLS.md): skills that teach AI agents the Jext API, and how to install them
 - [Releasing](RELEASING.md): the `develop` and `main` branches, changesets, publishing
 - [Architecture decision records](../adr/en/README.md) and [requirements for every package](../spec/en/README.md)

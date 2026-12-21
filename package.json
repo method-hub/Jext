@@ -43,7 +43,7 @@
     "docs:collect": "npm run collect -w jext-website",
     "packages:build": "npm run build -w @metapraxis/jext-http -w @metapraxis/jext-collection && npm run build -w @metapraxis/jext",
     "pack:dry": "npm run packages:build && npm pack --dry-run -w @metapraxis/jext-http -w @metapraxis/jext-collection -w @metapraxis/jext",
-    "publish:dry": "npm run packages:build && npm publish --dry-run -w @metapraxis/jext-http -w @metapraxis/jext-collection -w @metapraxis/jext",
+    "publish:dry": "npm run packages:build && npm publish --dry-run -w @metapraxis/jext-http",
     "changeset": "changeset",
     "release:status": "changeset status --verbose",
     "release:version": "changeset version && npm install --package-lock-only",

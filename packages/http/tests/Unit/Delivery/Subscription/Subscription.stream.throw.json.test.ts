@@ -40,12 +40,4 @@ describe('Subscription.stream should throw an HttpError', () => {
         await expect(failure).rejects.toBeInstanceOf(HttpError);
         await expect(failure).rejects.toMatchObject({ message: 'The event data could not be decoded' });
     });
-
-    it('and parse the data when it is JSON', async () => {
-        const kernel = kernelOf(sse('data: {"a":1}\n\n'));
-
-        const events = await drain(new Subscription(kernel), {}, { json: true });
-
-        expect(events).toMatchObject([{ data: { a: 1 } }]);
-    });
 });

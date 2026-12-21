@@ -27,7 +27,7 @@ if (!error) {
 
 Плагины http берутся из того же пакета: `@metapraxis/jext/<name>` — это `@metapraxis/jext-http/<name>` (`sse`,
 `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `hooks`, `auth`, `queue`, `paginate`, `mock`, `xml`,
-`csv`, `ndjson`, `html`, `form`, `binary`, `decoder`, `all`). Приложение, которое импортирует плагин xml, ставит `fast-xml-parser`, необязательную peer-зависимость.
+`csv`, `ndjson`, `html`, `form`, `binary`, `charset`, `decoder`, `all`). Приложение, которое импортирует плагин xml, ставит `fast-xml-parser`, необязательную peer-зависимость.
 
 ```ts
 import { http } from '@metapraxis/jext';

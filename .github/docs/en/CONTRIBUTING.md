@@ -55,7 +55,7 @@ or newer.
 
 **1. Fork and Clone the Repository**
 
-Fork [`method-hub/Jext`](https://github.com/method-hub/Jext) on GitHub first, then clone your fork and add the upstream remote so you can push branches to `origin` and keep `develop` in sync with `upstream`:
+Fork [`method-hub/Jext`](https://github.com/method-hub/Jext) on GitHub first, then clone your fork and add the upstream remote so you can push branches to `origin` and keep `main` in sync with `upstream`:
 
 ```bash
 git clone https://github.com/<your-username>/Jext.git
@@ -102,8 +102,8 @@ When you are ready to change something, go through these steps.
 
 1. **Start from an issue.** Describe the bug or the idea in an [Issue](https://github.com/method-hub/Jext/issues)
    first, or pick an existing one. For a large change, agree on the approach in the issue before writing code.
-2. **Create a new branch from `develop`.** Never work directly in `develop` or `main`: `develop` collects the work,
-   `main` holds only released code ([ADR 0011](../adr/en/0011-develop-and-main-branches.md)). Name the branch
+2. **Create a new branch from `main`.** Never work directly in `main` or `release`: `main` collects the work,
+   `release` holds only released code ([ADR 0020](../adr/en/0020-main-and-release-branches.md)). Name the branch
    `<type>/<scope>-<task>`, for example `feat/collection-shuffle` or `fix/http-timeout`, and keep it short-lived:
    one task, days rather than weeks.
 3. **Write code and tests with your agent.** Every change comes with tests in the same commit: new behaviour gets new test files,
@@ -119,12 +119,12 @@ When you are ready to change something, go through these steps.
    package on the docs site, its docs or `website/`, run `npm run docs:build` as well.
 6. **Make a commit.** We use [Conventional Commits](https://www.conventionalcommits.org/) (see below). This is a
    **strict requirement**: the Git hook will not let you create a commit that does not follow it.
-7. **Open a Pull Request.** Push your branch and open a Pull Request to `develop` of `method-hub/Jext` (the default
+7. **Open a Pull Request.** Push your branch and open a Pull Request to `main` of `method-hub/Jext` (the default
    branch). Fill out the PR template that appears automatically and link the issue (`Closes #123`). Its title is a
-   Conventional Commit: the PR is squash-merged and the title becomes the commit in `develop`.
+   Conventional Commit: the PR is squash-merged and the title becomes the commit in `main`.
 8. **Go through the review.** CI must be green. Answer the review comments with new commits rather than force-pushes,
    so the reviewer sees what changed. A maintainer merges the PR once it is approved. Releases are cut by the
-   maintainers: `develop` goes into `main` through one pull request ([RELEASING.md](RELEASING.md)).
+   maintainers: `main` goes into `release` through one pull request ([RELEASING.md](RELEASING.md)).
 
 A change is done when:
 

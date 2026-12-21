@@ -73,7 +73,7 @@ keep the quality predictable, the agents work inside a harness: a set of rules a
 - **Budgets.** Every package has its own priorities: bundle size, speed, memory. Size and Performance tests compare
   it with the best competitors, and a budget cannot be exceeded.
 - **Tests.** Every scenario in its own file, negative cases are required, every fix has a regression test.
-- **CI.** The `ci`, `docs` and `scope` checks are required; without them nothing gets into `develop`.
+- **CI.** The `ci`, `docs` and `scope` checks are required; without them nothing gets into `main`.
 - **Review.** AI reviewers (Claude, Codex, Gemini, DeepSeek) look at every PR independently, and a maintainer makes
   the decision.
 

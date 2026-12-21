@@ -32,7 +32,7 @@ const setOffline: BrowserCommand<[boolean]> = async (context, offline) => {
  *
  * `--mode scenario` (`npm run tests:scenario:browser`) runs the browser scenarios instead (ADR 0019): the files in the
  * `Scenario/Browser` folder of each package, a longer timeout and the command `setOffline`. They run with the other
- * scenarios, when develop is merged into main, not on every pull request.
+ * scenarios, when main is merged into release, not on every pull request.
  */
 export default defineConfig(({ mode }) => {
   const scenario = mode === 'scenario';

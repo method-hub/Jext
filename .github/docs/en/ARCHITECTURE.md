@@ -179,7 +179,7 @@ browser tests have their own config.
   child processes), `npm run tests:scenario:browser` the browser ones in the three browsers; the browser config adds
   the command `setOffline`, which aborts the requests of the page to the test server as a lost network does. They take
   minutes and depend on timing, so they are not part of `npm run tests`: `scenario.yml` runs them only on a pull
-  request into `main` and a push to it, and a red scenario blocks the release.
+  request into `release` and a push to it, and a red scenario blocks the release.
 
 Vitest compiles TypeScript and ES modules (ky, ofetch) through Vite, so tests need no transform settings. A test file
 imports `describe`, `it`, `expect` and `vi` from `'vitest'`; there are no globals. `npm run tests:guardian` runs the
@@ -345,14 +345,14 @@ flowchart LR
 - The hooks are local only: every workflow sets `HUSKY: '0'`, so a `git push` inside CI (the release branch of
   changesets) does not run the tests a second time.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, tests, `pack:dry`) and `docs.yml` (site build) run on
-  pushes and pull requests to `develop` and `main`. `scope.yml` runs `npm run scope:check` on every pull request and
+  pushes and pull requests to `main` and `release`. `scope.yml` runs `npm run scope:check` on every pull request and
   again when its title or description changes: the changed files must belong to the scope of the title in
   `scopes.yaml`, a shared file needs a `Scope-exception: <path> <why>` line in the description
   ([ADR 0015](../adr/en/0015-work-scopes.md)). `scenario.yml` runs the scenario tests only on a pull request into
-  `main` and a push to it ([ADR 0019](../adr/en/0019-scenario-tests.md)). `release.yml` runs only on `main`: it opens the release pull request
-  into `main`, publishes to npm once it is merged and opens the pull request `main` → `develop`; `docs.yml` deploys the
-  site to Pages. Branches: work goes to `develop`, releases to `main`
-  ([ADR 0011](../adr/en/0011-develop-and-main-branches.md), [ADR 0017](../adr/en/0017-release-from-main.md)). Details: [RELEASING.md](RELEASING.md).
+  `release` and a push to it ([ADR 0019](../adr/en/0019-scenario-tests.md)). `release.yml` runs only on `release`: it opens the release pull request
+  into `release`, publishes to npm once it is merged and opens the pull request `release` → `main`; `docs.yml` deploys the
+  site to Pages. Branches: work goes to `main`, releases to `release`
+  ([ADR 0020](../adr/en/0020-main-and-release-branches.md)). Details: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

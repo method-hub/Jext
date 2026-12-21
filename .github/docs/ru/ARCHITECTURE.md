@@ -177,7 +177,7 @@ Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Перед тем ка�
   серверы и дочерние процессы), `npm run tests:scenario:browser` — браузерные в трёх браузерах; браузерный конфиг
   добавляет команду `setOffline`, которая обрывает запросы страницы к тестовому серверу, как пропавшая сеть. Они идут
   минуты и зависят от времени, поэтому не входят в `npm run tests`: `scenario.yml` запускает их только на pull request
-  в `main` и на push в него, и красный сценарий блокирует релиз.
+  в `release` и на push в него, и красный сценарий блокирует релиз.
 
 Vitest сам компилирует TypeScript и ES-модули (ky, ofetch) через Vite, поэтому настроек трансформации у тестов нет.
 Тестовый файл импортирует `describe`, `it`, `expect` и `vi` из `'vitest'`; глобальных функций нет.
@@ -343,14 +343,14 @@ flowchart LR
 - Хуки работают только локально: каждый workflow задаёт `HUSKY: '0'`, поэтому `git push` внутри CI (релизная ветка
   changesets) не запускает тесты второй раз.
 - GitHub Actions: `main.yml` (lint, prettier, typecheck, тесты, `pack:dry`) и `docs.yml` (сборка сайта)
-  запускаются на push и pull request в `develop` и `main`. `scope.yml` запускает `npm run scope:check` на каждом pull
+  запускаются на push и pull request в `main` и `release`. `scope.yml` запускает `npm run scope:check` на каждом pull
   request и снова, когда меняются его заголовок или описание: изменённые файлы должны принадлежать зоне из заголовка
   в `scopes.yaml`, общему файлу нужна строка `Scope-exception: <путь> <зачем>` в описании
   ([ADR 0015](../adr/ru/0015-work-scopes.md)). `scenario.yml` запускает сценарные тесты только на pull request в
-  `main` и на push в него ([ADR 0019](../adr/ru/0019-scenario-tests.md)). `release.yml` работает только в `main`: открывает релизный pull
-  request в `main`, после его слияния публикует в npm и открывает pull request `main` → `develop`; `docs.yml` выкладывает
-  сайт на Pages. Ветки: работа идёт в `develop`, релизы в `main`
-  ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md), [ADR 0017](../adr/ru/0017-release-from-main.md)). Подробности: [RELEASING.md](RELEASING.md).
+  `release` и на push в него ([ADR 0019](../adr/ru/0019-scenario-tests.md)). `release.yml` работает только в `release`: открывает релизный pull
+  request в `release`, после его слияния публикует в npm и открывает pull request `release` → `main`; `docs.yml` выкладывает
+  сайт на Pages. Ветки: работа идёт в `main`, релизы в `release`
+  ([ADR 0020](../adr/ru/0020-main-and-release-branches.md)). Подробности: [RELEASING.md](RELEASING.md).
 
 ## JSDoc
 

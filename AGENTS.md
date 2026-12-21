@@ -54,7 +54,7 @@ ADR: `.github/docs/adr/en/0015-work-scopes.md`. Every task works inside one scop
 - A file in `ask` (root `package.json`, lock file, shared configs, workflows) needs the person's agreement and a line
   `Scope-exception: <path> <why>` in the pull request description.
 - Blocked by a file outside the scope: stop and tell the person what has to change there and why. They choose a
-  separate pull request in that file's scope, merged first (then take `develop` and go on), or a wider scope for this
+  separate pull request in that file's scope, merged first (then take `main` and go on), or a wider scope for this
   one (`main` is the whole repository). Never widen the scope or open a pull request in another area on your own.
 - Before you push, run `npm run scope:check -- <scope>`; the workflow `scope.yml` runs the same check on the pull
   request.
@@ -74,7 +74,7 @@ Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 
 | `npm run tests:browser`     | Builds the packages, then Vitest in Chromium, Firefox, WebKit (`-- --project chromium` for one) |
 | `npm run tests:performance` | Timing tests from `packages/*/tests/Performance` (not part of `tests`)      |
 | `npm run tests:size`        | Size tests from `packages/*/tests/Size`: package vs competitors, min + gzip (`tests:size:http` for one) |
-| `npm run tests:scenario`    | Scenario tests from `packages/*/tests/Scenario` in Node (not part of `tests`; CI runs them only on the way to `main`) |
+| `npm run tests:scenario`    | Scenario tests from `packages/*/tests/Scenario` in Node (not part of `tests`; CI runs them only on the way to `release`) |
 | `npm run tests:scenario:browser` | Builds the packages, then the browser scenarios (`Scenario/Browser`) in Chromium, Firefox, WebKit |
 | `npm run tests`             | unit + integration + feature + size + browser in parallel                   |
 | `npm run tests:guardian`    | unit + integration + feature (what the pre-push hook runs)                  |
@@ -88,7 +88,7 @@ Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 
 | `npm run release:status`    | Lists pending changesets and the bumps they make                            |
 | `npm run release`           | Build + `changeset publish`: **CI only** (`release.yml`), never run it locally |
 | `npm run examples:serve -w @metapraxis/jext-http` | The lesson server of `packages/http/examples` on `localhost:4000`      |
-| `npm run scope:check -- <scope>` | Checks that the files changed since `origin/develop` belong to the scope (`scopes.yaml`) |
+| `npm run scope:check -- <scope>` | Checks that the files changed since `origin/main` belong to the scope (`scopes.yaml`) |
 | `npm run docs:check`        | Checks every site package has README, RUADME, en/ru docs and ADRs, ADR index |
 | `npm run docs:build`        | check + TypeDoc reference + collect + VitePress build into `website/.vitepress/dist` |
 | `npm run docs:dev`          | The same site with hot reload on `localhost:5173` for writing docs          |
@@ -229,7 +229,7 @@ gates CI. **Size** (ADR 0016, ADR 0018) bundles the package and each competitor 
 (minified, gzip level 9) and fails, CI included, when the package is over its budget (or, without one, not smaller).
 **Scenario** (ADR 0019) puts the public API under the faults of a real app at once (a cut stream, a killed process, a
 thousand callers, a hostile payload) against a local server, a child process or a real browser; it checks Jext only,
-never a competitor, and runs only on a pull request into `main` and a push to it (`scenario.yml`).
+never a competitor, and runs only on a pull request into `release` and a push to it (`scenario.yml`).
 
 - **Every change comes with tests in the same commit.** New behaviour gets new test files. An existing test is
   rewritten only when the API it covers changes or is modified; otherwise it stays as it is and new tests go next
@@ -362,17 +362,17 @@ use it, `ARCHITECTURE.md` how it is built, an ADR why.
 
 ## Branches and pull requests
 
-ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`, `0017-release-from-main.md`; the steps: `.github/docs/en/RELEASING.md`.
+ADR: `.github/docs/adr/en/0020-main-and-release-branches.md`; the steps: `.github/docs/en/RELEASING.md`.
 
-- `develop` is the default branch and collects all work. `main` holds only released code: it receives only the pull
-  request `develop` → `main` and the release pull request, and pushing to it opens the release pull request, publishes
-  to npm and deploys the site. Nothing about a release happens on `develop`.
-- Start every task on a fresh short-lived branch from the latest `develop` (`git fetch origin develop`), named
+- `main` is the default branch and collects all work. `release` holds only released code: it receives only the pull
+  request `main` → `release` and the release pull request, and pushing to it opens the release pull request, publishes
+  to npm and deploys the site. Nothing about a release happens on `main`.
+- Start every task on a fresh short-lived branch from the latest `main` (`git fetch origin main`), named
   `<type>/<scope>-<task>` (`feat/http-retry-jitter`, `docs/repo-skills-readme`), unless your harness names the branch.
-  Open the pull request against `develop`, never against `main`, and write its title as a Conventional Commit: it is
+  Open the pull request against `main`, never against `release`, and write its title as a Conventional Commit: it is
   squash-merged and the title becomes the commit, and its scope is the work scope that CI checks (see Work scope).
-- Never push to `develop` or `main` directly, never open or merge the pull request `develop` → `main` and never merge
-  the release pull request "chore(main): release packages" or the pull request `main` → `develop`: releasing is the
+- Never push to `main` or `release` directly, never open or merge the pull request `main` → `release` and never merge
+  the release pull request "chore(main): release packages" or the pull request `release` → `main`: releasing is the
   maintainer's call.
 - Fill the pull request template, including the agent section: which agent wrote the change.
 - Write everything on GitHub in English, whatever language the person speaks to you: issues, pull request titles
@@ -411,7 +411,7 @@ ADR: `.github/docs/adr/en/0011-develop-and-main-branches.md`, `0017-release-from
 ## Versions and releases
 
 How it works step by step: `.github/docs/en/RELEASING.md`; the decisions: `.github/docs/adr/en/0008-versioning-and-releases.md`,
-`.github/docs/adr/en/0011-develop-and-main-branches.md`.
+`.github/docs/adr/en/0020-main-and-release-branches.md`.
 
 - Every user-visible change comes with a changeset in the same pull request: `npm run changeset`, or write
   `.changeset/<short-name>.md` by hand (front matter `'@metapraxis/jext-http': patch`, then one line for the

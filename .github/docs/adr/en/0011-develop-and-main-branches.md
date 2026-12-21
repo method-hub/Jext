@@ -2,7 +2,7 @@
 
 [Русская версия](../ru/0011-develop-and-main-branches.md)
 
-- Status: accepted
+- Status: Superseded by [0020](0020-main-and-release-branches.md)
 - Date: 2026-12-02
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Agent: Gemini

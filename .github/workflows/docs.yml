@@ -1,13 +1,13 @@
-# Builds the documentation site on every push and pull request to develop and main that touches what the site is
-# built from; deploys it to GitHub Pages only from main, so the site always matches the released packages.
+# Builds the documentation site on every push and pull request to main and release that touches what the site is
+# built from; deploys it to GitHub Pages only from release, so the site always matches the released packages.
 # Pages must use "GitHub Actions" as the source (Settings › Pages). How it works: .github/docs/en/RELEASING.md
 name: Docs
 
 on:
   push:
-    branches: [develop, main]
+    branches: [main, release]
   pull_request:
-    branches: [develop, main]
+    branches: [main, release]
   workflow_dispatch:
 
 permissions:
@@ -38,12 +38,12 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
-  # The required check of the branch rules: skipped (and so passed) when nothing the site uses changed. main always
-  # builds, because it deploys.
+  # The required check of the branch rules: skipped (and so passed) when nothing the site uses changed. release
+  # always builds, because it deploys.
   build:
     name: docs
     needs: changes
-    if: needs.changes.outputs.docs == 'true' || github.ref == 'refs/heads/main'
+    if: needs.changes.outputs.docs == 'true' || github.ref == 'refs/heads/release'
     runs-on: ubuntu-latest
 
     env:
@@ -67,13 +67,13 @@ jobs:
         run: npm run docs:build
 
       - name: Upload the site for Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release'
         uses: actions/upload-pages-artifact@v4
         with:
           path: website/.vitepress/dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/release'
     needs: build
     runs-on: ubuntu-latest
 

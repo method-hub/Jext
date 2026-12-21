@@ -6,6 +6,8 @@ const STATUSES = [408, 429, 500, 502, 503, 504];
 const DELAY = 300;
 // The longest wait a timer can hold: a longer one fires at once
 const LONGEST = 2_147_483_647;
+// The longest Retry-After waited for: a server that asks for more gets its error back at once (ADR 0032)
+const CEILING = 60_000;
 
 /**
  * @summary Decides whether a failed attempt is repeated and how long to wait before the repeat.
@@ -77,15 +79,19 @@ export default class RetryPolicy {
     /**
      * @summary Whether the method may be repeated, the attempt is within the limit and the wait fits a timer.
      *
-     * @description A wait longer than a timer holds (about 24.8 days, from `Retry-After` or the backoff) is not
-     * waited for: the attempt is not repeated, instead of being repeated at once.
+     * @description A `Retry-After` longer than 60 s is not waited for: the attempt is not repeated, and its response
+     * is the result at once (ADR 0032). A backoff longer than a timer holds (about 24.8 days) is not waited for
+     * either, instead of being repeated at once.
      *
      * @param attempt - The number of the attempt, from 1.
      * @param response - The response of the attempt, `null` when it got none.
      * @returns `true` when one more attempt is allowed.
      */
     private allows(attempt: number, response: Response | null): boolean {
-        return this.allowed && attempt <= this.limit && this.wait(attempt, response) <= LONGEST;
+        const after = RetryPolicy.after(response?.headers.get('retry-after') ?? null);
+        const bearable = after === null ? this.wait(attempt, response) <= LONGEST : after <= CEILING;
+
+        return this.allowed && attempt <= this.limit && bearable;
     }
 
     /**

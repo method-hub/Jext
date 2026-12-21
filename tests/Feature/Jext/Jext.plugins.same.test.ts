@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { all as httpAll } from '@metapraxis/jext-http/all';
 import { binary as httpBinary } from '@metapraxis/jext-http/binary';
 import { cache as httpCache } from '@metapraxis/jext-http/cache';
+import { charset as httpCharset } from '@metapraxis/jext-http/charset';
 import { decoder as httpDecoder } from '@metapraxis/jext-http/decoder';
 import { csv as httpCsv } from '@metapraxis/jext-http/csv';
 import { dedupe as httpDedupe } from '@metapraxis/jext-http/dedupe';
@@ -23,6 +24,7 @@ import { all } from '../../../packages/jext/plugins/all';
 import { binary } from '../../../packages/jext/plugins/binary';
 import { cache } from '../../../packages/jext/plugins/cache';
 import { csv } from '../../../packages/jext/plugins/csv';
+import { charset } from '../../../packages/jext/plugins/charset';
 import { decoder } from '../../../packages/jext/plugins/decoder';
 import { dedupe } from '../../../packages/jext/plugins/dedupe';
 import { form } from '../../../packages/jext/plugins/form';
@@ -60,6 +62,7 @@ describe('Jext.plugins should be the same objects as the plugins of http', () =>
         ['html', html, httpHtml],
         ['form', form, httpForm],
         ['binary', binary, httpBinary],
+        ['charset', charset, httpCharset],
         ['decoder', decoder, httpDecoder],
         ['all', all, httpAll],
     ])('when @metapraxis/jext/%s is imported', (_name, plugin: unknown, original: unknown) => {

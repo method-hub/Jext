@@ -125,6 +125,11 @@
       "import": "./dist/plugins/binary.mjs",
       "require": "./dist/plugins/binary.cjs"
     },
+    "./charset": {
+      "types": "./dist/types/plugins/charset.d.ts",
+      "import": "./dist/plugins/charset.mjs",
+      "require": "./dist/plugins/charset.cjs"
+    },
     "./decoder": {
       "types": "./dist/types/plugins/decoder.d.ts",
       "import": "./dist/plugins/decoder.mjs",

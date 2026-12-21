@@ -184,12 +184,16 @@ takes a place, whatever the order of `use`.
 3. `pump()` drops the starts older than `rate.per`, then starts waiting requests from the first one while fewer than
    `limit` are active and fewer than `rate.count` started in the window. When only the rate holds the first one back,
    it sets a timer for the moment the oldest start leaves the window.
-4. The request runs; when its response arrives or it fails, `hold()` gives the place back and calls `pump()` again.
-5. A signal that aborts while the request waits takes it out of `waiting`; it rejects with the reason of the signal, as
-   `fetch` does, and never takes a place.
+4. The request runs. With a `rate`, `share()` also gives `run` a `pace()` in its options: the retry plugin calls it
+   before every repeated attempt, and it waits until the window has room and counts the start, so a retry never sends
+   more requests to the server than the rate allows (an attempt is a request to the server; the place in `limit` stays
+   the same).
+5. When the response arrives or the request fails, `hold()` gives the place back and calls `pump()` again.
+6. A signal that aborts while the request waits takes it out of `waiting`; it rejects with the reason of the signal, as
+   `fetch` does, and never takes a place. A retry that waits in `pace()` ends the same way.
 
 A place is held until the response headers arrive, not until the body is read. Retries of one request keep its
-place. Each client created with `extend()` has its own queue.
+place in `limit`, but each of them is a start for `rate`. Each client created with `extend()` has its own queue.
 
 ### Groups: `all`, `allSettled`, `any`, `race`
 

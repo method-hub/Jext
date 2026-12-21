@@ -42,7 +42,14 @@ export default class Queue implements Sharing {
         const { queue } = options as SendOptions & { queue?: QueueOptions };
         // Without limits the request goes on as it is: no copy of the options, no wrapped run
         const rest: SendOptions = queue ? ({ ...options, queue: void 0 } as SendOptions) : options;
-        const send: Run = queue ? (init, settings) => this.hold(queue, init.signal, () => run(init, settings)) : run;
+        // With a rate, every retry of the request waits for the rate too (`pace`): an attempt is a request to the server
+        const send: Run = queue
+            ? (init, settings) => {
+                  const paced = queue.rate ? { ...settings, pace: () => this.pace(queue, init.signal) } : settings;
+
+                  return this.hold(queue, init.signal, () => run(init, paced));
+              }
+            : run;
 
         return this.inner ? this.inner.share(request, rest, send) : send(request.init, rest);
     }
@@ -85,6 +92,37 @@ export default class Queue implements Sharing {
         } finally {
             this.active -= 1;
             this.pump(queue);
+        }
+    }
+
+    /**
+     * @summary Waits until the rate lets one more request start, and counts its start; the limit is not touched.
+     *
+     * @description A repeated attempt of a request that already holds its place in the queue calls this before it is
+     * sent, so the starts of retries count against `rate` like the first ones.
+     * @param queue - The limits; only `rate` is read.
+     * @param signal - Ends the wait with its reason when it aborts.
+     * @returns Resolves when the attempt may start.
+     * @throws The reason of the signal when it aborts.
+     * @see tests/Unit/Delivery/Queue
+     */
+    public async pace({ rate }: QueueOptions, signal: AbortSignal | null | undefined): Promise<void> {
+        for (;;) {
+            signal?.throwIfAborted();
+            const now = Date.now();
+
+            while (rate && this.starts.length > 0 && now - this.starts[0] >= rate.per) {
+                this.starts.shift();
+            }
+
+            if (!rate || this.starts.length < rate.count) {
+                this.starts.push(now);
+
+                return;
+            }
+
+            // The oldest start leaves the window first: wait for it, then look again
+            await Queue.sleep(this.starts[0] + rate.per - now, signal);
         }
     }
 
@@ -151,5 +189,25 @@ export default class Queue implements Sharing {
 
             this.waiting.shift()?.();
         }
+    }
+
+    /**
+     * @summary Waits for some time, or less when the signal aborts.
+     *
+     * @param ms - The wait in ms.
+     * @param signal - Ends the wait early when it aborts.
+     * @returns Resolves when the time is over or the signal aborted.
+     */
+    private static sleep(ms: number, signal: AbortSignal | null | undefined): Promise<void> {
+        return new Promise<void>((resolve) => {
+            const done = (): void => {
+                clearTimeout(timer);
+                signal?.removeEventListener('abort', done);
+                resolve();
+            };
+            const timer = setTimeout(done, ms);
+
+            signal?.addEventListener('abort', done, { once: true });
+        });
     }
 }

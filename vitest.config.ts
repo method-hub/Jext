@@ -26,7 +26,7 @@ export const alias = [
 ];
 
 /**
- * Unit, integration, feature, performance and size tests, one Vitest project each: `vitest run --project unit`.
+ * Unit, integration, feature, performance, size and scenario tests, one Vitest project each: `vitest run --project unit`.
  * They run in plain Node. A file that needs the DOM or XHR starts with `// @vitest-environment jsdom-with-fetch`:
  * the alias below points that name at tests/support/jsdom-with-fetch.ts (jsdom with the Fetch API of Node).
  * Browser tests have their own config: vitest.browser.config.ts.
@@ -58,6 +58,16 @@ export default defineConfig({
         },
       },
       { extends: true, test: { name: 'size', include: ['packages/*/tests/Size/**/*.size.test.ts'] } },
+      {
+        extends: true,
+        test: {
+          name: 'scenario',
+          include: ['packages/*/tests/Scenario/**/*.test.ts'],
+          exclude: ['packages/*/tests/Scenario/Browser/**'],
+          testTimeout: 120_000,
+          hookTimeout: 120_000,
+        },
+      },
     ],
   },
 });

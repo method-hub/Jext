@@ -74,6 +74,8 @@ Run everything from the repository root. Node >= 24 (CI runs 24 and 26), npm >= 
 | `npm run tests:browser`     | Builds the packages, then Vitest in Chromium, Firefox, WebKit (`-- --project chromium` for one) |
 | `npm run tests:performance` | Timing tests from `packages/*/tests/Performance` (not part of `tests`)      |
 | `npm run tests:size`        | Size tests from `packages/*/tests/Size`: package vs competitors, min + gzip (`tests:size:http` for one) |
+| `npm run tests:scenario`    | Scenario tests from `packages/*/tests/Scenario` in Node (not part of `tests`; CI runs them only on the way to `main`) |
+| `npm run tests:scenario:browser` | Builds the packages, then the browser scenarios (`Scenario/Browser`) in Chromium, Firefox, WebKit |
 | `npm run tests`             | unit + integration + feature + size + browser in parallel                   |
 | `npm run tests:guardian`    | unit + integration + feature (what the pre-push hook runs)                  |
 | `npm test -w @metapraxis/jext-<pkg>`   | One package's unit + integration + feature tests                            |
@@ -106,6 +108,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Browser tests (Vitest + Playwright)   | `tests/Browser` and `packages/<pkg>/tests/Browser`                 |
 | Performance tests                     | `packages/<pkg>/tests/Performance/*.perf.test.ts`                  |
 | Size tests                            | `packages/<pkg>/tests/Size/<Subject>/*.size.test.ts`               |
+| Scenario tests (real faults)          | `packages/<pkg>/tests/Scenario/<Group>/<Scenario>/<Scenario>.<invariant>.test.ts` |
 | Shared test environment               | `tests/support` (jsdom with fetch, the browser test server; no test helpers) |
 | Package readme (English / Russian)    | `packages/<pkg>/README.md` / `packages/<pkg>/RUADME.md` (the name is deliberate, never rename it) |
 | Package architecture, diagrams        | `packages/<pkg>/docs/{en,ru}/`: `README.md` (overview, list of chapters) + one file per chapter |
@@ -213,7 +216,7 @@ function sameProperties(left: object, right: object): boolean {
 **Before writing a test, read the reference tests in `.github/docs/en/TESTING.md`** (one per test type, with what
 to copy from each) and write yours the same way.
 
-Types (ADR 0005, ADR 0014, ADR 0016): **unit** checks one function or class with everything else stubbed. **Integration**
+Types (ADR 0005, ADR 0014, ADR 0016, ADR 0019): **unit** checks one function or class with everything else stubbed. **Integration**
 checks a module against something outside the code: for http, real requests to a local `node:http` server started in
 the test file, which serves `__fixtures__`. Tests never reach the internet. **Feature** runs a whole slice through the
 public API, from the call to the result, **without mocks** (no `vi.spyOn`, `vi.mock` or fake globals): for http,
@@ -223,6 +226,9 @@ shows (XHR upload progress, streams, the UMD file in a `<script>` tag), in Chrom
 **Performance** measures and logs timings; it fails locally when jext is slower (collection ADR 0010) and never
 gates CI. **Size** (ADR 0016, ADR 0018) bundles the package and each competitor with esbuild for the browser
 (minified, gzip level 9) and fails, CI included, when the package is over its budget (or, without one, not smaller).
+**Scenario** (ADR 0019) puts the public API under the faults of a real app at once (a cut stream, a killed process, a
+thousand callers, a hostile payload) against a local server, a child process or a real browser; it checks Jext only,
+never a competitor, and runs only on a pull request into `main` and a push to it (`scenario.yml`).
 
 - **Every change comes with tests in the same commit.** New behaviour gets new test files. An existing test is
   rewritten only when the API it covers changes or is modified; otherwise it stays as it is and new tests go next
@@ -240,6 +246,11 @@ gates CI. **Size** (ADR 0016, ADR 0018) bundles the package and each competitor 
   after its folder without the number: `examples/20.error.not-found` → `Examples.error.not-found.test.ts`, one
   `it.each` over the six variants. Vitest only picks up names that end with `.test.ts`; performance
   tests end with `.perf.test.ts`, size tests with `.size.test.ts`.
+- A scenario test lives in `tests/Scenario/<Group>/<Scenario>/<Scenario>.<invariant>.test.ts` (a group is a kind of
+  fault: Integrity, Load, Network, Security, Formats, Streams, Lifecycle, Client, Browser) and starts with a header
+  comment: `Scenario <id> · <Name> · invariant: <invariant>`, then `What happens:`, `What must hold:`, `Why:` and
+  `Covers:` (the requirements and plugins). A bug a scenario finds is fixed in its own pull request with its unit or
+  feature test; a scenario never lands red. Copy the reference in `.github/docs/en/TESTING.md`.
 - Names read as a sentence: `describe('<Subject>.<method> should <result>')` and `it('when <condition>')`, so the
   report says "JsonParser.parse should accept the response › when Content-Type is application/json". The expected
   result goes into `describe`, the condition into `it`.

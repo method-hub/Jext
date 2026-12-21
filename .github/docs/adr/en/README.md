@@ -27,5 +27,6 @@ template [0000-template.md](0000-template.md).
 | [0016](0016-size-tests.md) | Size tests compare each package with its competitors and gate CI | accepted, amended by 0018 |
 | [0017](0017-release-from-main.md) | The release pull request is opened from main | accepted |
 | [0018](0018-size-budgets.md) | A package may set a size budget instead of its competitors | accepted |
+| [0019](0019-scenario-tests.md) | Scenario tests: real faults, run only on the way to main | accepted |
 
 Package decisions: [collection](../../../../packages/collection/adr/en/README.md), [http](../../../../packages/http/adr/en/README.md).

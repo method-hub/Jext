@@ -37,11 +37,11 @@ Decisions behind it are recorded in [ADRs](../adr/en/README.md). Instructions fo
 │   ├── Browser/              # browser tests across packages (Vitest + Playwright)
 │   └── support/              # shared test environment: jsdom with fetch, the browser test server
 ├── examples/                 # how the packages work together instead of the standard API (empty for now)
-├── vitest.config.ts          # unit, integration, feature, performance, size: one Vitest project each
+├── vitest.config.ts          # unit, integration, feature, performance, size, scenario: one Vitest project each
 ├── eslint.config.cjs         # ESLint 9 flat config
 ├── .prettierrc.cjs, .editorconfig
 ├── commitlint.config.cjs
-├── vitest.browser.config.ts  # browser tests
+├── vitest.browser.config.ts  # browser tests; `--mode scenario`: the browser scenarios
 └── tsconfig.json             # base TypeScript config and path aliases (`npm run typecheck`)
 ```
 
@@ -57,7 +57,7 @@ packages/<pkg>/
 ├── docs/{en,ru}/             # how it is built: README.md (overview, chapters) + a file per chapter
 ├── examples/                 # lessons: one task with jext, fetch, XHR, axios, ky, ofetch (see the package docs)
 ├── src/
-├── tests/{Unit,Integration,Feature,Browser,Performance,Size}/
+├── tests/{Unit,Integration,Feature,Browser,Performance,Size,Scenario}/
 ├── package.json, tsconfig.json, vite.config.ts
 ```
 
@@ -106,9 +106,10 @@ plugins of collection follow the same rule: `@metapraxis/jext-collection/<name>`
 
 ## Tests
 
-There are six test types ([ADR 0005](../adr/en/0005-test-taxonomy.md), [ADR 0016](../adr/en/0016-size-tests.md)), all on
+There are seven test types ([ADR 0005](../adr/en/0005-test-taxonomy.md), [ADR 0016](../adr/en/0016-size-tests.md),
+[ADR 0019](../adr/en/0019-scenario-tests.md)), all on
 Vitest ([ADR 0010](../adr/en/0010-all-tests-vitest.md)). Before writing one, read the reference test of its type in
-[TESTING.md](TESTING.md). Five are projects of the root `vitest.config.ts` and run in Node;
+[TESTING.md](TESTING.md). Six are projects of the root `vitest.config.ts` and run in Node;
 browser tests have their own config.
 
 | Type        | Config                                    | Looks in                                      |
@@ -119,6 +120,7 @@ browser tests have their own config.
 | Browser     | `vitest.browser.config.ts`                | `tests/Browser`, `packages/*/tests/Browser`   |
 | Performance | `vitest.config.ts`, project `performance` | `packages/*/tests/Performance/*.perf.test.ts` |
 | Size        | `vitest.config.ts`, project `size`        | `packages/*/tests/Size/**/*.size.test.ts`     |
+| Scenario    | `vitest.config.ts`, project `scenario`; `vitest.browser.config.ts --mode scenario` | `packages/*/tests/Scenario` (`Scenario/Browser` in a browser) |
 
 - **Unit**: one function or class in isolation. Only inside packages.
 - **Integration**: a package against something outside the code. For http that is a real request to a local
@@ -166,6 +168,17 @@ browser tests have their own config.
       G --> X{"ours < theirs?"}
       X -- no --> F[test fails, CI red]
   ```
+
+- **Scenario**: the public API under the faults of a real app at once ([ADR 0019](../adr/en/0019-scenario-tests.md)):
+  a cut stream, a stalled or lying server, a thousand callers, a killed process, a hostile payload, a lost network in
+  a real browser. A scenario is `packages/<pkg>/tests/Scenario/<Group>/<Scenario>/<Scenario>.<invariant>.test.ts`, the
+  group is the kind of fault (Integrity, Load, Network, Security, Formats, Streams, Lifecycle, Client, Browser), and
+  the file starts with a header comment: what happens, what must hold, why, which requirements and plugins it covers.
+  It checks Jext only. `npm run tests:scenario` runs the Node scenarios one file at a time (they hold servers and
+  child processes), `npm run tests:scenario:browser` the browser ones in the three browsers; the browser config adds
+  the command `setOffline`, which aborts the requests of the page to the test server as a lost network does. They take
+  minutes and depend on timing, so they are not part of `npm run tests`: `scenario.yml` runs them only on a pull
+  request into `main` and a push to it, and a red scenario blocks the release.
 
 Vitest compiles TypeScript and ES modules (ky, ofetch) through Vite, so tests need no transform settings. A test file
 imports `describe`, `it`, `expect` and `vi` from `'vitest'`; there are no globals. `npm run tests:guardian` runs the
@@ -322,7 +335,7 @@ flowchart LR
     C --> D[commit-msg<br/>commitlint]
     D --> E[git push]
     E --> F[pre-push<br/>tests:guardian]
-    F --> G[GitHub Actions<br/>main.yml, scope.yml, docs.yml, release.yml]
+    F --> G[GitHub Actions<br/>main.yml, scope.yml, docs.yml, scenario.yml, release.yml]
 ```
 
 - `lint-staged` runs only on staged `packages/**/*.ts` files.
@@ -334,7 +347,8 @@ flowchart LR
   pushes and pull requests to `develop` and `main`. `scope.yml` runs `npm run scope:check` on every pull request and
   again when its title or description changes: the changed files must belong to the scope of the title in
   `scopes.yaml`, a shared file needs a `Scope-exception: <path> <why>` line in the description
-  ([ADR 0015](../adr/en/0015-work-scopes.md)). `release.yml` runs only on `main`: it opens the release pull request
+  ([ADR 0015](../adr/en/0015-work-scopes.md)). `scenario.yml` runs the scenario tests only on a pull request into
+  `main` and a push to it ([ADR 0019](../adr/en/0019-scenario-tests.md)). `release.yml` runs only on `main`: it opens the release pull request
   into `main`, publishes to npm once it is merged and opens the pull request `main` → `develop`; `docs.yml` deploys the
   site to Pages. Branches: work goes to `develop`, releases to `main`
   ([ADR 0011](../adr/en/0011-develop-and-main-branches.md), [ADR 0017](../adr/en/0017-release-from-main.md)). Details: [RELEASING.md](RELEASING.md).

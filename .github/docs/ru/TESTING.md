@@ -28,6 +28,7 @@
 | Integration | [Http.get.retry](../../../packages/http/tests/Integration/Http/Http.get.retry.test.ts) | локальный сервер `node:http` в `beforeAll`, закрывается в `afterAll`; сброс состояния в `beforeEach`; ленивый запрос: собрать его — Arrange, дождаться — Act |
 | Feature | [Http.error.problem-json](../../../packages/http/tests/Feature/Http/Http.error.problem-json.test.ts) | публичное API от вызова до результата, без моков: сервер отвечает то, что нужно сценарию, тест импортирует `@metapraxis/jext-http` |
 | Browser | [Http.post.upload-progress](../../../packages/http/tests/Browser/Http/Http.post.upload-progress.test.ts) | только то, чего не покажет jsdom (настоящий прогресс отправки `XMLHttpRequest`), через `/__test/echo` браузерного тестового сервера |
+| Scenario | [Stampede.one-request](../../../packages/http/tests/Scenario/Load/Stampede/Stampede.one-request.test.ts) | комментарий-шапка (что происходит, что должно выполняться, зачем, что покрывает), публичное API с плагинами, которые ставит настоящее приложение, сервер, считающий, что получил; `describe` называет инвариант, `it` — ситуацию |
 
 У тестов производительности и размера эталона пока нет: он появится вместе с тестами производительности модуля Array
 пакета `collection`.

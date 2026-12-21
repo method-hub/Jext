@@ -13,8 +13,13 @@ npm install @metapraxis/jext
 ```ts
 import { collection, http } from '@metapraxis/jext';
 
-const user = await http.send<{ id: number; tags: string[] }>('/api/user');
-const tags = collection(user.tags);
+const { data: user, error } = await http.send<{ id: number; tags: string[] }>('/api/user');
+
+if (error) {
+    console.error(error.status, error.data);
+} else {
+    console.log(collection(user.tags).unique().get());
+}
 ```
 
 Плагины http берутся из того же пакета: `@metapraxis/jext/<name>` — это `@metapraxis/jext-http/<name>` (`sse`,

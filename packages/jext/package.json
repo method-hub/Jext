@@ -8,7 +8,14 @@
     "http",
     "collection",
     "utilities",
-    "typescript"
+    "typescript",
+    "fetch",
+    "ajax",
+    "request",
+    "retry",
+    "cache",
+    "server-sent-events",
+    "plugins"
   ],
   "license": "MIT",
   "author": {

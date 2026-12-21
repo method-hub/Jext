@@ -10,7 +10,15 @@
     "xml",
     "csv",
     "ndjson",
-    "typescript"
+    "typescript",
+    "ajax",
+    "request",
+    "retry",
+    "cache",
+    "server-sent-events",
+    "browser",
+    "plugins",
+    "standard-schema"
   ],
   "license": "MIT",
   "author": {

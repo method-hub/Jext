@@ -5,7 +5,7 @@ import type { Result } from '@Http/Contract/Result';
  * @summary Walks the pages of a request: the paginate plugin.
  *
  * @description Sends the first page, gives its result, finds the URL of the next page and sends it, until a page has
- * no next one, `max` pages were given or a page failed. The next page is the `rel="next"` link of the `Link` header,
+ * no next one, its next one was already read (the links form a loop), `max` pages were given or a page failed. The next page is the `rel="next"` link of the `Link` header,
  * or what `next(data, response)` returns, resolved against the URL of the page (a response without a URL leaves it
  * as it is, for the `baseUrl` of the client).
  */
@@ -25,6 +25,8 @@ export default class Pager {
         { next, max = Infinity }: Pagination<T>
     ): AsyncIterable<Result<T, E>> {
         let request = page();
+        // The URLs already read: a next link to one of them is a loop, and the walk ends there
+        const seen = new Set<string>();
 
         for (let count = 1; ; count++) {
             const result = await request;
@@ -38,13 +40,29 @@ export default class Pager {
             const { data, response } = result;
             const target = next ? next(data, response) : Pager.link(response.headers.get('Link'));
 
-            if (!target) {
+            const address = target ? Pager.resolve(target, response) : null;
+
+            seen.add(response.url);
+
+            if (!address || seen.has(address)) {
                 return;
             }
 
-            // A response built in memory has no URL: a relative link then goes through the baseUrl of the client
-            request = page(response.url ? new URL(target, response.url).href : String(target));
+            seen.add(address);
+            request = page(address);
         }
+    }
+
+    /**
+     * @summary The URL of the next page, resolved against the URL of the page that links to it.
+     *
+     * @param target - The link or the URL `next()` gave.
+     * @param response - The response of the page.
+     * @returns The absolute URL, or the link as it is when the response has no URL.
+     */
+    private static resolve(target: string | URL, response: Response): string {
+        // A response built in memory has no URL: a relative link then goes through the baseUrl of the client
+        return response.url ? new URL(target, response.url).href : String(target);
     }
 
     /**

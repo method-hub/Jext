@@ -19,7 +19,7 @@
 
 Пока выпускается только `@metapraxis/jext-http`: у `@metapraxis/jext-collection` и `@metapraxis/jext` стоит
 `"private": true`, и они в `ignore` в `.changeset/config.json`, поэтому changesets их не поднимает и не публикует, а
-их changeset ждут в `.changeset/later/`, которую changesets не читает (ожидающий changeset пакета из ignore не дал бы
+их changeset ждут в `.changeset-later/`, которую changesets не читает (ожидающий changeset пакета из ignore не дал бы
 `release.yml` опубликовать релиз). Чтобы вернуть пакет в релиз, уберите обе строки и верните его changeset в
 `.changeset/`.
 

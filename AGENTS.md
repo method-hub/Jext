@@ -18,7 +18,7 @@ with no runtime dependencies unless an ADR allows one.
 
 Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008). For now only
 `@metapraxis/jext-http` is released; the other two are `"private": true` and ignored by changesets, and their changesets wait
-in `.changeset/later/` (RELEASING.md).
+in `.changeset-later/` (RELEASING.md).
 
 ## Goal
 

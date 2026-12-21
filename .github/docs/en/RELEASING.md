@@ -19,7 +19,7 @@ the other two). `prepack` copies the root `LICENSE` into the package; the copy i
 
 For now only `@metapraxis/jext-http` is released: `@metapraxis/jext-collection` and `@metapraxis/jext` are
 `"private": true` and in `ignore` of `.changeset/config.json`, so changesets neither bumps nor publishes them, and
-their changesets wait in `.changeset/later/`, which changesets does not read (a pending changeset of an ignored
+their changesets wait in `.changeset-later/`, which changesets does not read (a pending changeset of an ignored
 package would keep `release.yml` from publishing). To bring a package back, remove both lines and move its changesets
 back to `.changeset/`.
 

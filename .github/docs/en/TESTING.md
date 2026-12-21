@@ -28,6 +28,7 @@ same way: the same order of blocks, the same names, the same Arrange-Act-Assert.
 | Integration | [Http.get.retry](../../../packages/http/tests/Integration/Http/Http.get.retry.test.ts) | a local `node:http` server in `beforeAll`, closed in `afterAll`; state reset in `beforeEach`; a lazy request: building it is the Arrange, awaiting it is the Act |
 | Feature | [Http.error.problem-json](../../../packages/http/tests/Feature/Http/Http.error.problem-json.test.ts) | the public API end to end, no mocks: the server answers what the scenario needs, the test imports `@metapraxis/jext-http` |
 | Browser | [Http.post.upload-progress](../../../packages/http/tests/Browser/Http/Http.post.upload-progress.test.ts) | only what jsdom cannot show (real `XMLHttpRequest` upload progress), against `/__test/echo` of the browser test server |
+| Scenario | [Stampede.one-request](../../../packages/http/tests/Scenario/Load/Stampede/Stampede.one-request.test.ts) | the header comment (what happens, what must hold, why, covers), the public API with the plugins a real app installs, a server that counts what it received; `describe` names the invariant, `it` the situation |
 
 Performance and size tests have no reference yet: they come with the performance tests of the Array module of
 `collection`.

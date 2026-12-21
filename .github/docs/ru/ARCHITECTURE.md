@@ -37,11 +37,11 @@
 │   ├── Browser/              # браузерные тесты между пакетами (Vitest + Playwright)
 │   └── support/              # общее окружение тестов: jsdom с fetch, сервер браузерных тестов
 ├── examples/                 # как пакеты работают вместе вместо стандартного API (пока пусто)
-├── vitest.config.ts          # unit, integration, feature, performance, size: по проекту Vitest на каждый
+├── vitest.config.ts          # unit, integration, feature, performance, size, scenario: по проекту Vitest на каждый
 ├── eslint.config.cjs         # flat config ESLint 9
 ├── .prettierrc.cjs, .editorconfig
 ├── commitlint.config.cjs
-├── vitest.browser.config.ts  # браузерные тесты
+├── vitest.browser.config.ts  # браузерные тесты; `--mode scenario`: браузерные сценарии
 └── tsconfig.json             # базовый конфиг TypeScript и алиасы путей (`npm run typecheck`)
 ```
 
@@ -57,7 +57,7 @@ packages/<pkg>/
 ├── docs/{en,ru}/             # как устроен: README.md (обзор, главы) + файл на главу
 ├── examples/                 # уроки: одна задача через jext, fetch, XHR, axios, ky, ofetch (см. доки пакета)
 ├── src/
-├── tests/{Unit,Integration,Feature,Browser,Performance,Size}/
+├── tests/{Unit,Integration,Feature,Browser,Performance,Size,Scenario}/
 ├── package.json, tsconfig.json, vite.config.ts
 ```
 
@@ -104,9 +104,10 @@ collection устроены так же: `@metapraxis/jext-collection/<name>` �
 
 ## Тесты
 
-Видов тестов шесть ([ADR 0005](../adr/ru/0005-test-taxonomy.md), [ADR 0016](../adr/ru/0016-size-tests.md)), все на
+Видов тестов семь ([ADR 0005](../adr/ru/0005-test-taxonomy.md), [ADR 0016](../adr/ru/0016-size-tests.md),
+[ADR 0019](../adr/ru/0019-scenario-tests.md)), все на
 Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Перед тем как писать тест, прочитайте эталон его типа в
-[TESTING.md](TESTING.md). Пять из них — проекты корневого `vitest.config.ts`, они идут в Node;
+[TESTING.md](TESTING.md). Шесть из них — проекты корневого `vitest.config.ts`, они идут в Node;
 у браузерных тестов свой конфиг.
 
 | Вид         | Конфиг                                    | Где ищет                                      |
@@ -117,6 +118,7 @@ Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Перед тем ка�
 | Browser     | `vitest.browser.config.ts`                | `tests/Browser`, `packages/*/tests/Browser`   |
 | Performance | `vitest.config.ts`, проект `performance`  | `packages/*/tests/Performance/*.perf.test.ts` |
 | Size        | `vitest.config.ts`, проект `size`         | `packages/*/tests/Size/**/*.size.test.ts`     |
+| Scenario    | `vitest.config.ts`, проект `scenario`; `vitest.browser.config.ts --mode scenario` | `packages/*/tests/Scenario` (`Scenario/Browser` в браузере) |
 
 - **Unit**: одна функция или класс в изоляции. Только внутри пакетов.
 - **Integration**: пакет вместе с чем-то внешним. Для http это реальный запрос к локальному серверу на
@@ -164,6 +166,17 @@ Vitest ([ADR 0010](../adr/ru/0010-all-tests-vitest.md)). Перед тем ка�
       G --> X{"ours < theirs?"}
       X -- no --> F[test fails, CI red]
   ```
+
+- **Scenario**: публичное API под сбоями настоящего приложения разом ([ADR 0019](../adr/ru/0019-scenario-tests.md)):
+  оборванный поток, зависший или врущий сервер, тысяча вызовов, убитый процесс, враждебное тело, пропавшая сеть в
+  настоящем браузере. Сценарий лежит в `packages/<pkg>/tests/Scenario/<Group>/<Scenario>/<Scenario>.<invariant>.test.ts`,
+  группа — вид сбоя (Integrity, Load, Network, Security, Formats, Streams, Lifecycle, Client, Browser), а файл
+  начинается с комментария-шапки: что происходит, что должно выполняться, зачем, какие требования и плагины он
+  покрывает. Он проверяет только Jext. `npm run tests:scenario` запускает Node-сценарии по одному файлу (они держат
+  серверы и дочерние процессы), `npm run tests:scenario:browser` — браузерные в трёх браузерах; браузерный конфиг
+  добавляет команду `setOffline`, которая обрывает запросы страницы к тестовому серверу, как пропавшая сеть. Они идут
+  минуты и зависят от времени, поэтому не входят в `npm run tests`: `scenario.yml` запускает их только на pull request
+  в `main` и на push в него, и красный сценарий блокирует релиз.
 
 Vitest сам компилирует TypeScript и ES-модули (ky, ofetch) через Vite, поэтому настроек трансформации у тестов нет.
 Тестовый файл импортирует `describe`, `it`, `expect` и `vi` из `'vitest'`; глобальных функций нет.
@@ -320,7 +333,7 @@ flowchart LR
     C --> D[commit-msg<br/>commitlint]
     D --> E[git push]
     E --> F[pre-push<br/>tests:guardian]
-    F --> G[GitHub Actions<br/>main.yml, scope.yml, docs.yml, release.yml]
+    F --> G[GitHub Actions<br/>main.yml, scope.yml, docs.yml, scenario.yml, release.yml]
 ```
 
 - `lint-staged` проверяет только застейдженные файлы `packages/**/*.ts`.
@@ -332,7 +345,8 @@ flowchart LR
   запускаются на push и pull request в `develop` и `main`. `scope.yml` запускает `npm run scope:check` на каждом pull
   request и снова, когда меняются его заголовок или описание: изменённые файлы должны принадлежать зоне из заголовка
   в `scopes.yaml`, общему файлу нужна строка `Scope-exception: <путь> <зачем>` в описании
-  ([ADR 0015](../adr/ru/0015-work-scopes.md)). `release.yml` работает только в `main`: открывает релизный pull
+  ([ADR 0015](../adr/ru/0015-work-scopes.md)). `scenario.yml` запускает сценарные тесты только на pull request в
+  `main` и на push в него ([ADR 0019](../adr/ru/0019-scenario-tests.md)). `release.yml` работает только в `main`: открывает релизный pull
   request в `main`, после его слияния публикует в npm и открывает pull request `main` → `develop`; `docs.yml` выкладывает
   сайт на Pages. Ветки: работа идёт в `develop`, релизы в `main`
   ([ADR 0011](../adr/ru/0011-develop-and-main-branches.md), [ADR 0017](../adr/ru/0017-release-from-main.md)). Подробности: [RELEASING.md](RELEASING.md).

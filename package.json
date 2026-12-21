@@ -29,6 +29,8 @@
     "tests:browser": "npm run packages:build && vitest run --config vitest.browser.config.ts",
     "tests:performance": "vitest run --project performance --no-file-parallelism --silent=false",
     "tests:size": "vitest run --project size --reporter=verbose",
+    "tests:scenario": "vitest run --project scenario --no-file-parallelism --reporter=verbose --silent=false",
+    "tests:scenario:browser": "npm run packages:build && vitest run --config vitest.browser.config.ts --mode scenario",
     "tests:size:http": "vitest run --project size --reporter=verbose packages/http/",
     "tests:http": "npm run tests:guardian -- packages/http/",
     "tests:collection": "npm run tests:guardian -- packages/collection/",

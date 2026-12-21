@@ -1,0 +1,81 @@
+# Runs the scenario tests (ADR 0019): the public API of each package under real faults, a cut stream, a killed
+# process, a thousand callers, a hostile payload, in Node and in Chromium, Firefox and WebKit. They take minutes and
+# depend on timing, so they run only on the way to a release: on a pull request into main (develop → main) and on a
+# push to main, not on every pull request into develop. A red scenario blocks the release.
+name: Scenario
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scenario-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+
+jobs:
+  # The Playwright version of package-lock.json, for the browser image of the same version
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      playwright: ${{ steps.version.outputs.playwright }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        run: echo "playwright=$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+
+  node:
+    name: scenario (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'npm'
+      - run: npm ci
+      - name: Scenario tests
+        run: npm run tests:scenario
+
+  browser:
+    name: scenario (browser)
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.version.outputs.playwright }}
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
+      # Builds the packages first, like npm run tests:browser
+      - name: Browser scenarios in Chromium, Firefox and WebKit
+        run: npm run tests:scenario:browser
+
+  scenario:
+    name: scenario
+    needs: [node, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every scenario passed
+        run: |
+          [ "${{ needs.node.result }}" = success ] && [ "${{ needs.browser.result }}" = success ]

@@ -1,0 +1,21 @@
+{
+  "name": "jext",
+  "owner": { "name": "METHOD" },
+  "metadata": { "description": "Agent skills for the Jext libraries" },
+  "plugins": [
+    {
+      "name": "jext",
+      "description": "Every Jext skill: all packages",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/http/"]
+    },
+    {
+      "name": "jext-http",
+      "description": "Skills for @metapraxis/jext-http: the core, migration and every plugin",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/http/"]
+    }
+  ]
+}

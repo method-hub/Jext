@@ -378,6 +378,8 @@ function pages() {
         { source: '.github/docs/ru/RELEASING.md', route: 'ru/dev/repo/releasing.md', lang: 'ru' },
         { source: '.github/docs/en/TESTING.md', route: 'dev/repo/testing.md', lang: 'en' },
         { source: '.github/docs/ru/TESTING.md', route: 'ru/dev/repo/testing.md', lang: 'ru' },
+        { source: '.github/docs/en/SKILLS.md', route: 'skills.md', lang: 'en' },
+        { source: '.github/docs/ru/SKILLS.md', route: 'ru/skills.md', lang: 'ru' },
         ...adr('.github/docs/adr', 'dev/repo/adr'),
         ...spec('.github/docs/spec', 'dev/repo/spec'),
     ];

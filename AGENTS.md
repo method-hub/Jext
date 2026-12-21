@@ -125,7 +125,7 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 | Release notes for the next release    | `.changeset/*.md` (`npm run changeset`)                            |
 | CI/CD workflows, release process      | `.github/workflows/`, `.github/docs/{en,ru}/RELEASING.md`          |
 | Work scopes, the check of them        | `scopes.yaml`, `.github/scripts/check-scope.mjs`                   |
-| Skills for using the Jext libraries   | `skills/` (reserved, empty for now; not instructions for this repo) |
+| Skills for using the Jext libraries   | `skills/<pkg>/<name>/SKILL.md` (`skills/http/jext-http-retry/`), English only; not instructions for this repo |
 | Cursor rules                          | `.cursor/rules/*.mdc`                                              |
 | Documentation site (config, scripts)  | `website/`; pages are generated into `website/.content/`, never edit or commit them |
 
@@ -153,7 +153,8 @@ Known problems in the code, do not "fix" the tooling to hide them: `.github/docs
 - `@deprecated <replacement>` before a public method is removed; `@since <version>` on public methods added after
   1.0.0.
 - Changing a public method means updating its JSDoc and every example that uses it, in the same commit, including
-  the lessons in `examples/` (variants and both texts). A new behaviour worth showing gets a new lesson with all six
+  the lessons in `examples/` (variants and both texts), and the agent skill that describes it
+  (`skills/<pkg>/`). A new behaviour worth showing gets a new lesson with all six
   variants.
 - `eslint-plugin-jsdoc` checks all of this in `eslint.config.cjs` (`jsdoc/require-example` only on the public API
   files listed there). It covers `packages/http` and `packages/collection` (for collection every ladder class is public
@@ -308,6 +309,12 @@ never a competitor, and runs only on a pull request into `main` and a push to it
   aliases, test layout, build), update the matching architecture docs in the same change, in both languages:
   `.github/docs/{en,ru}/ARCHITECTURE.md` for the repository, the chapter in `packages/<pkg>/docs/{en,ru}/` for a
   package (a new subject gets a new chapter and a line in the list of `docs/{en,ru}/README.md`).
+
+- Agent skills (`skills/<pkg>/<name>/SKILL.md`) teach agents to use a package in an app: English only, the folder
+  name equals `name` in the front matter, a skill name is the import path (`jext-http-retry` →
+  `@metapraxis/jext-http/retry`). A new plugin gets its skill and a row in `.github/docs/{en,ru}/SKILLS.md` in the
+  same pull request; a change to its public API updates the skill. `.claude-plugin/marketplace.json` lists the
+  folders for Claude Code; how users install them: `.github/docs/en/SKILLS.md`.
 
 ## Specifications
 

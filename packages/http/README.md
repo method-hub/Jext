@@ -184,3 +184,5 @@ large JSON body and an error status are faster than with any of them: [Lessons â
 - What the package must do: [spec/](spec/en/README.md)
 - Decisions: [adr/](adr/en/README.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
+- Skills for AI agents (Claude Code, Cursor, Codexâ€¦): `npx skills add method-hub/jext --skill 'jext-http*'`,
+  [all commands](https://github.com/method-hub/jext/blob/HEAD/.github/docs/en/SKILLS.md)

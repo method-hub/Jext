@@ -16,7 +16,8 @@
 ├── SECURITY.md               # как сообщить об уязвимости приватно
 ├── CLAUDE.md, GEMINI.md      # по одной строке: @AGENTS.md
 ├── .cursor/rules/            # правила Cursor, привязанные к маскам файлов
-├── skills/                   # скиллы для агентов, которые используют библиотеки Jext (пока пусто)
+├── skills/                   # скилы для агентов, которые используют библиотеки Jext (http/: jext-http-*)
+├── .claude-plugin/           # маркетплейс Claude Code: плагины jext и jext-http (скилы)
 ├── .github/
 │   ├── docs/{en,ru}/         # документация для людей: README, CONTRIBUTING, ARCHITECTURE
 │   ├── docs/adr/{en,ru}/     # решения, которые касаются всего репозитория, на английском и русском

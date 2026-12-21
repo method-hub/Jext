@@ -24,6 +24,7 @@ const plugins = [
   'html',
   'form',
   'binary',
+  'charset',
   'all',
   'decoder',
 ];

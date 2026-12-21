@@ -70,6 +70,7 @@ const plugins = [
     'html',
     'form',
     'binary',
+    'charset',
     'decoder',
 ];
 

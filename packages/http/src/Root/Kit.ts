@@ -19,6 +19,7 @@ import Root from '@Http/Root/Root';
 export default class Kit {
     private readonly globalTransport: Transport = { send: (url, init) => fetch(url, init) };
     private readonly pluginFetch?: Fetch;
+    private readonly recode?: Extension['recode'];
     private readonly placed: readonly Placed[];
     private readonly extensions: readonly Extension[];
     private readonly chain = new Root<unknown>();
@@ -29,6 +30,7 @@ export default class Kit {
         this.placed = placed;
         this.extensions = extensions;
         this.pluginFetch = extensions.find((extension) => extension.fetch)?.fetch;
+        this.recode = extensions.find((extension) => extension.recode)?.recode;
 
         const all = [...placed, ...extensions.flatMap((extension) => extension.parsers ?? [])];
         const formats: Partial<Record<string, Placed['decoder']>> = {};
@@ -56,19 +58,23 @@ export default class Kit {
     }
 
     /**
-     * @summary Decodes a response by its Content-Type with the chain.
+     * @summary Decodes a response by its Content-Type with the chain; the charset plugin, when installed, first
+     * turns a body in another charset into UTF-8.
      *
      * @param response - The response.
      * @returns The decoded body.
      * @see tests/Unit/Root/Kit
      */
     public decode(response: Response): Promise<unknown> {
-        return this.chain.decode(response, this.lastUntyped);
+        const read = (body: Response): Promise<unknown> => this.chain.decode(body, this.lastUntyped);
+
+        // Without the plugin nothing is awaited: each await is one more turn of the microtask queue
+        return this.recode ? this.recode(response).then(read) : read(response);
     }
 
     /**
      * @summary Decodes a response with the decoder of the format given to `.as()`; `'response'` gives the response
-     * itself, its body not read.
+     * itself, its body not read. The charset plugin, when installed, first turns a body in another charset into UTF-8.
      *
      * @param response - The response.
      * @param format - The format.
@@ -85,7 +91,9 @@ export default class Kit {
             throw Kit.missing(format);
         }
 
-        return this.picker.decode(response, format);
+        const read = (body: Response): Promise<unknown> => this.picker.decode(body, format);
+
+        return this.recode ? this.recode(response, format).then(read) : read(response);
     }
 
     /**

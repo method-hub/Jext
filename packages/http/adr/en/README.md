@@ -38,3 +38,4 @@ Decisions that affect only `@metapraxis/jext-http`. Repository-wide decisions: [
 | [0030](0030-all-budget.md) | The budget of the core with every plugin is 12 KB | accepted |
 | [0031](0031-speed-for-core-bytes.md) | 241 bytes of the core for the speed of groups and of JSON without Content-Type | accepted |
 | [0032](0032-retry-after-ceiling.md) | A Retry-After longer than 60 seconds is not waited for | accepted |
+| [0033](0033-charset-plugin.md) | Charsets other than UTF-8: the charset plugin and the `recode` extension point | accepted |

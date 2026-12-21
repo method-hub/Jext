@@ -169,6 +169,38 @@ with http.extend({ use: [plugin] })') }` and no decoder is called. Without `.as(
 a body whose decoder is not installed falls to `TextParser` (`text/*`, XML, NDJSON, urlencoded) or to the
 `ArrayBuffer` fallback (images, PDF, octet-stream).
 
+## A charset other than UTF-8
+
+The core reads every text body as UTF-8, whatever `charset` its `Content-Type` names (HTTP-FMT-11): `Response.text()`
+and `JsonParser` decode UTF-8 only, and the decoders of the plugins read the body the same way. A legacy server that
+answers `text/plain; charset=windows-1251` gives `'\uFFFD'` for each Cyrillic letter.
+
+The charset plugin ([ADR 0033](../../adr/en/0033-charset-plugin.md)) fills the `recode` part. `Kit.decode()` and
+`Kit.pick()` hand the response to it before `Root` or `Picker` see it; without the plugin nothing is awaited:
+
+```mermaid
+sequenceDiagram
+    participant Http
+    participant Kit
+    participant charset as charset.recode
+    participant Root
+    Http->>Kit: decode(response)
+    Kit->>charset: recode(response)
+    charset-->>Kit: new Response(text in UTF-8)
+    Kit->>Root: decode(recoded, lastUntyped)
+    Root-->>Http: data
+```
+
+1. `text/plain; charset=windows-1251` with the bytes `CF F0 E8 E2 E5 F2` reaches `recode()`.
+2. `TextDecoder('windows-1251')` reads them as `'Привет'`.
+3. `recode()` returns `new Response('Привет')` with the status, the headers, `charset=utf-8` and no `Content-Length`.
+4. `Root` decodes it as before: `TextParser` gives `'Привет'`; JSON, XML, CSV and `decoder()` work the same way.
+
+A response without a charset or with UTF-8, without a body (204, HEAD), an attachment and `.as('blob')` or
+`.as('arrayBuffer')` are passed on as they came: a file keeps its bytes. A charset that `TextDecoder` does not know
+throws a `RangeError`: `{ data: null, error: HttpError('The response body could not be decoded') }` with it as `cause`.
+`http.sse()` and `http.ndjson()` read their streams as UTF-8: the SSE standard allows nothing else.
+
 ## Where it is tested
 
 | What | Tests |
@@ -178,6 +210,7 @@ a body whose decoder is not installed falls to `TextParser` (`text/*`, XML, NDJS
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: what reaches `send()`, the original is unchanged, the last call wins, options = chain, the types (`@ts-expect-error`) |
 | `http` against a local server | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML given to `json` |
 | over the wire | `tests/Integration/Http/Http.get.as.json` |
+| a charset other than UTF-8 | `tests/Unit/Root/Kit/Kit.decode.recode*`, `Kit.pick.recode*`; `tests/Feature/Http/Http.charset.*`: text, JSON, XML, `.as('text')`, the error body, without the plugin, `.as('arrayBuffer')`, an attachment, an unknown charset, UTF-8 |
 
 ## The order of the chain
 

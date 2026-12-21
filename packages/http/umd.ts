@@ -21,5 +21,6 @@ export { ndjson } from './plugins/ndjson';
 export { html } from './plugins/html';
 export { form } from './plugins/form';
 export { binary } from './plugins/binary';
+export { charset } from './plugins/charset';
 export { all } from './plugins/all';
 export { decoder } from './plugins/decoder';

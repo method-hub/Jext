@@ -133,6 +133,11 @@
       "import": "./dist/plugins/all.mjs",
       "require": "./dist/plugins/all.cjs"
     },
+    "./charset": {
+      "types": "./dist/types/plugins/charset.d.ts",
+      "import": "./dist/plugins/charset.mjs",
+      "require": "./dist/plugins/charset.cjs"
+    },
     "./decoder": {
       "types": "./dist/types/plugins/decoder.d.ts",
       "import": "./dist/plugins/decoder.mjs",

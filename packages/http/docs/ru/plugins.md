@@ -41,6 +41,7 @@ for await (const { data } of api.sse('/news').reconnect()) feed.prepend(data);
 | `authorize` | подписывает запрос токеном и один раз обновляет его после 401 | auth | `Kit.part('authorize', 'auth')` |
 | `paginate` | обходит страницы запроса | paginate | `Kit.part('paginate', 'paginate')` |
 | `fetch` | отвечает на каждый запрос вместо сети | `mock()` | `Kit.fetch()` |
+| `recode` | переводит текстовое тело в другой кодировке в UTF-8 до разбора | charset | `Kit.decode()`, `Kit.pick()` |
 | `group` | отправляет группу запросов и заканчивает её как `all`, `allSettled`, `any` или `race` | queue | `Kit.part('group', 'queue')` |
 
 Опция (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `retry: 2`, `hooks`, `.schema()`) только включает часть,
@@ -68,6 +69,7 @@ ADR, а не плагин приложения.
 | `paginate` | `@metapraxis/jext-http/paginate` | `.paginate()`: `for await` по страницам, [Авторизация, очередь, страницы и моки](auth-queue-pages.md#paginate) | — (paginate) | 0,23 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV и TSV как `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0,28 |
 | `binary` | `@metapraxis/jext-http/binary` | файлы и медиа как `Blob`, octet-stream как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0,15 |
+| `charset` | `@metapraxis/jext-http/charset` | текст в кодировке из `Content-Type` (`windows-1251`, `koi8-r`, `shift_jis`…) вместо UTF-8, для любого формата и для `error.data`; вложения, `.as('blob')` и `.as('arrayBuffer')` сохраняют свои байты ([ADR 0033](../../adr/ru/0033-charset-plugin.md)) | — (recode) | 0,24 |
 | `xml` | `@metapraxis/jext-http/xml` | XML как объект, `.as('xml')` | `XmlParser` · 20 | 0,14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, поток строк по мере прихода; NDJSON и JSON Lines как массив, `.as('ndjson')` | `NdjsonParser` · 80 | 0,83 |
 | `form` | `@metapraxis/jext-http/form` | ответы `FormData` и `URLSearchParams`, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0,09 |

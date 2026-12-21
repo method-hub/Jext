@@ -287,7 +287,7 @@ the others come with plugins.
 | `index.ts` | the ready client `http`, `HttpError`, `ValidationError`, the `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` and other types |
 | `src/Bootstrap.ts` | the core: `EmptyParser`, `JsonParser`, `TextParser` with their ranks, in a `Kit` |
 | `src/Root/Kit.ts` | the decoders of the core and of the installed plugins sorted by rank into `Root` and `Picker`; the transport, the sharing and the stream opener of the plugins; the `HttpError` of a missing plugin |
-| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` and `decoder()`, which makes a plugin of a format of the app; each is a subpath export |
+| `plugins/` | one plugin per file (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`, `charset`), `all` and `decoder()`, which makes a plugin of a format of the app; each is a subpath export |
 | `umd.ts` | the entry of the UMD file: the core and every plugin |
 | `src/Http.ts` | `send()`: the client settings, the hooks, the sharings of the dedupe and cache plugins or `Delivery`, then `kit.decode()` or `kit.pick()`, then the schema, wrapped into `Result`; `extend()` with `use`; `sse()` through the kit; `exchange()` and `failure()` for plugins |
 | `src/Error/HttpError.ts` | the error of a request that produced no data |

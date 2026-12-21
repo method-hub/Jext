@@ -1,6 +1,7 @@
 import { auth } from './auth';
 import { binary } from './binary';
 import { cache } from './cache';
+import { charset } from './charset';
 import { csv } from './csv';
 import { dedupe } from './dedupe';
 import { form } from './form';
@@ -45,4 +46,5 @@ export const all = [
     html,
     form,
     binary,
+    charset,
 ] as const;

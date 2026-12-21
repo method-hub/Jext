@@ -66,6 +66,7 @@ api.sse('/events'); // http.sse does not exist: TypeScript says so, JavaScript g
 | `ndjson` | `http.ndjson()`: the lines of NDJSON while they arrive; `application/x-ndjson` and JSON Lines as an array, `.as('ndjson')` |
 | `form` | `multipart/form-data` as `FormData`, `application/x-www-form-urlencoded` as `URLSearchParams` |
 | `binary` | files and media as `Blob`, `application/octet-stream` as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` |
+| `charset` | text in the charset the server declares (`windows-1251`, `koi8-r`, `shift_jis`…) instead of UTF-8: JSON, text, XML, CSV and the error body |
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` and `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` and `dedupe: true` |

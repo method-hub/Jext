@@ -70,6 +70,11 @@ export interface Extension {
     readonly group?: (mode: GroupMode, requests: Requests, options?: GroupOptions) => Promise<unknown>;
     /** The `fetch` that answers every request of the client instead of the network: the mock plugin. */
     readonly fetch?: Fetch;
+    /**
+     * Re-reads a text body in the charset its `Content-Type` declares and gives the decoders a UTF-8 response
+     * instead (charset plugin); `format` is the format of `.as()`, when the request names one.
+     */
+    readonly recode?: (response: Response, format?: string) => Promise<Response>;
     /** Validates the decoded data of a 2xx response with a Standard Schema. */
     readonly check?: (data: unknown, schema: StandardSchema, response: Response) => Promise<Result<unknown, unknown>>;
 }

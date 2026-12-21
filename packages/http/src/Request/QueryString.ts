@@ -12,6 +12,7 @@ export default class QueryString {
      * @param url - The URL, maybe with its own parameters and a fragment.
      * @param query - The parameters to add.
      * @returns The URL with the parameters.
+     * @see tests/Unit/Request/QueryString
      */
     public static append(url: string, query: Query): string {
         const search = QueryString.encode(query);
@@ -20,9 +21,8 @@ export default class QueryString {
             return url;
         }
 
-        const hashAt = url.indexOf('#');
-        const base = hashAt === -1 ? url : url.slice(0, hashAt);
-        const hash = hashAt === -1 ? '' : url.slice(hashAt);
+        const [base] = url.split('#', 1);
+        const hash = url.slice(base.length);
         const separator = QueryString.separator(base);
 
         return `${base}${separator}${search}${hash}`;
@@ -52,13 +52,14 @@ export default class QueryString {
      * @summary Picks what goes between the URL and the new parameters.
      *
      * @param base - The URL without its fragment.
-     * @returns `?`, `&`, or nothing when the URL already ends with one of them.
+     * @returns `?` when the URL has no query, otherwise `&`, or nothing when the query already ends with `?` or `&`.
      */
     private static separator(base: string): string {
-        if (base.endsWith('?') || base.endsWith('&')) {
-            return '';
+        // Without a `?` a trailing `&` belongs to the path (`/items&`), so the query still starts with `?`
+        if (!base.includes('?')) {
+            return '?';
         }
 
-        return base.includes('?') ? '&' : '?';
+        return /[?&]$/u.test(base) ? '' : '&';
     }
 }

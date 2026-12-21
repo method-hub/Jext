@@ -30,6 +30,7 @@ async function* read(body: ReadableStream<Uint8Array>): AsyncGenerator<ServerEve
 
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         const { events, rest: unfinished } = parse(rest + decoder.decode(chunk.value, { stream: true }));
+
         rest = unfinished;
         yield* events;
     }
@@ -48,7 +49,7 @@ export default async function run(): Promise<string[]> {
     } catch (error) {
         // An error status: ofetch throws FetchError with the response
         if (error instanceof FetchError && error.response) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

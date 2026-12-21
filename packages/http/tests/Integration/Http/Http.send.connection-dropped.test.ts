@@ -18,18 +18,19 @@ describe('Http.send should return an HttpError from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/json`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server drops the connection in the middle of the body', async () => {
         const http = new Bootstrap().init();
 
         const { data, error } = await http.send<unknown>(url);
+
         expect(data).toBeNull();
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(200);
         expect(error?.cause).toHaveProperty('name', 'TypeError');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

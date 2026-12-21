@@ -5,5 +5,10 @@
  *
  * @param array - The array to filter.
  * @returns A new array without falsy values.
+ *
+ * @example
+ * compact([0, 1, '', 'a', null, undefined, false, NaN]); // [1, 'a']
+ *
+ * @see tests/Unit/Array/Extensions/Units/compact
  */
-export const compact = <T>(array: T[]): T[] => array.filter((item) => !!item);
+export const compact = <T>(array: readonly T[]): T[] => array.filter((item) => !!item);

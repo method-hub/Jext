@@ -30,6 +30,7 @@ export function clone<T extends object>(value: T): T;
  * @returns A deep copy of the value.
  */
 export function clone<T>(value: T): T;
+
 /**
  * @summary Implementation of `clone`.
  *
@@ -110,5 +111,8 @@ function xmlBody(value: unknown, item: string): string {
             .join('');
     }
 
-    return escapeXml(String(value as Primitive));
+    // Objects were handled above: what is left is a primitive (or, rarely, a function)
+    const primitive = value as Primitive;
+
+    return escapeXml(String(primitive));
 }

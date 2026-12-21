@@ -24,6 +24,7 @@ describe('EventStream should ask the streamer to parse data as JSON', () => {
         }
 
         const [[, , settings]] = stream.mock.calls;
+
         expect(settings.json).toBe(true);
     });
 });

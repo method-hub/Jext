@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('Http.extend should apply its retries to every request', () => {
     let fetch: MockInstance;
@@ -13,15 +14,15 @@ describe('Http.extend should apply its retries to every request', () => {
             .mockImplementation(() => Promise.resolve(new Response('ok')));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the first attempt is answered with 503', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [retry]));
         const api = http.extend({ retry: { limit: 1, delay: 0 } });
 
         const result = await api.get<string>('/users');
 
-        expect(result).toEqual({ data: 'ok', error: null });
+        expect(result).toEqual({ data: 'ok', error: null, response: expect.any(Response) as Response });
         expect(fetch).toHaveBeenCalledTimes(2);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

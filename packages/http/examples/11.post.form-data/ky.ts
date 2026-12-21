@@ -9,6 +9,7 @@ interface Feedback {
 export default async function run(): Promise<Feedback> {
     try {
         const form = new FormData();
+
         form.append('name', 'Eve Laurent');
         form.append('message', 'The lessons helped a lot!');
 
@@ -16,7 +17,7 @@ export default async function run(): Promise<Feedback> {
     } catch (error) {
         // An error status: ky throws HTTPError with the response
         if (error instanceof HTTPError) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

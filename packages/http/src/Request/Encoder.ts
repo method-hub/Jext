@@ -12,6 +12,7 @@ export default class Encoder {
      *
      * @param payload - The value given to `.body()`.
      * @returns The body and its Content-Type.
+     * @see tests/Unit/Request/Encoder
      */
     public static encode(payload: Payload): { body: BodyInit | null; contentType: string | null } {
         if (payload === null || typeof payload === 'undefined') {

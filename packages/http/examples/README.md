@@ -11,6 +11,72 @@ line (`404 Not Found`), and an error without a response (the network, a timeout)
 error in `error` and the tab throws it (in the stream lessons its `for await` throws `HttpError` itself); fetch and XMLHttpRequest check the status; axios, ky and ofetch catch their
 own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Errors group look at each failure closer.
 
+## Size
+
+Measured by the Size tests (`packages/http/tests/Size/`) on 2026-12-03: jext as it is published (the built `dist`),
+each package bundled for the browser with esbuild, minified and gzipped (level 9). CI fails when the core is over its budget of 4096 bytes, a
+plugin adds more than 2048 bytes, or the core with every plugin is over 12288 bytes (HTTP-NFR-01). The other clients are
+for comparison: the Size tests log ofetch, ky and axios; the rest were measured the same way on the same day.
+
+| Package | min + gzip, KB |
+| --- | --- |
+| redaxios 0.5.1 (no retries, timeouts or hooks) | 0.92 |
+| up-fetch 2.6.3 (no `.get()`/`.post()` or fluent request) | 1.64 |
+| wretch 3.0.9, the core (retries are a middleware) | 1.74 |
+| ofetch 2.0.0-alpha.3 | 2.33 |
+| xior 0.8.5 | 3.18 |
+| **`@metapraxis/jext-http`, the core** (JSON, text, timeouts) | **3.7** (3792 bytes) |
+| ofetch 1.5.1 | 3.95 (4042 bytes) |
+| @better-fetch/fetch 1.3.3 | 4.43 |
+| ky 2.2.0 | 10.69 |
+| **`@metapraxis/jext-http` + every plugin** (`use: all`, without `fast-xml-parser`) | **11.13** |
+| axios 1.22.0 | 22.04 |
+
+What each plugin adds to the core:
+
+| Plugin | + KB |
+| --- | --- |
+| `sse` | 1.55 |
+| `progress` | 1.05 |
+| `dedupe` | 0.67 |
+| `cache` | 1.39 |
+| `schema` | 0.31 |
+| `same-origin` | 0.18 |
+| `retry` | 0.69 |
+| `hooks` | 0.33 |
+| `auth` | 0.32 |
+| `queue` | 1.01 |
+| `paginate` | 0.23 |
+| `mock()`, answers for tests | 0.47 |
+| `csv` | 0.27 |
+| `binary` | 0.15 |
+| `xml` | 0.14 plus `fast-xml-parser` |
+| `ndjson` | 0.86 |
+| `form` | 0.09 |
+| `html` | 0.07 |
+| `decoder()`, your own format | 0.14 |
+
+`fast-xml-parser` is an optional peer dependency: only an app that imports the xml plugin installs it, and then the
+bundle grows by about 21 KB. A bundler keeps only the plugins an app imports, so an app pays for what it uses.
+
+## Speed
+
+Measured by the Performance tests (`packages/http/tests/Performance/`) on 2026-12-02, Node 24: `fetch` answers from
+memory, so the table shows the work of each client, not the network. Every variant returns the same value, the test
+checks it. The median time of one request in µs, the middle of three runs (lower is better); the numbers move by
+about 5% from run to run, so a smaller difference is a tie. Performance tests are logged and never fail CI.
+
+| Scenario | fetch | **jext** | ofetch | ky | axios |
+| --- | --- | --- | --- | --- | --- |
+| GET, a small JSON object | 5.70 | **7.22** | 7.04 | 21.16 | 40.83 |
+| GET, a JSON array of 5000 objects (412 KB) | 2071 | **2195** | 2703 | 2751 | 2828 |
+| POST, a JSON body, the created object back | 13.79 | **15.65** | 16.14 | 48.72 | 76.29 |
+| A client: base URL, `Authorization`, a `beforeRequest` hook | 8.84 | **11.34** | 11.68 | 32.37 | 54.08 |
+| GET, a 404 with a JSON body | 5.79 | **10.07** | 16.96 | 42.28 | 170.38 |
+
+jext reads JSON with `response.json()`, which is faster on a large body than `text()` and `JSON.parse`; an error
+status is a value, not a thrown error, which is what makes the 404 cheap.
+
 ## Basics
 
 - [Get a list of users](01.get.json/en.md)
@@ -19,6 +85,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 - [Read plain text](04.get.text/en.md)
 - [Read an HTML page](05.get.html/en.md)
 - [Check that a resource exists](06.head.exists/en.md)
+- [Read a header of a successful response](07.get.total/en.md)
 
 ## Request body
 
@@ -46,6 +113,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 - [Download an image as a Blob](33.format.blob/en.md)
 - [Download a file attachment](34.format.attachment/en.md)
 - [Read JSON sent as plain text](35.format.as/en.md)
+- [Read a format of your application](36.format.custom/en.md)
 
 ## Schemas
 
@@ -59,6 +127,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 - [Send a token with every request](51.client.auth/en.md)
 - [Renew an expired token](52.client.hooks.refresh-token/en.md)
 - [Build a client on top of another](53.client.extend.nested/en.md)
+- [Renew an expired token with the auth plugin](54.client.auth.refresh-token/en.md)
 
 ## Reliability
 
@@ -66,6 +135,8 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 - [Wait as long as Retry-After asks](61.retry.retry-after/en.md)
 - [Cancel a request](62.abort.signal/en.md)
 - [Send one request for identical ones](63.dedupe.parallel/en.md)
+- [Keep a response for a minute](64.cache.ttl/en.md)
+- [Load several users, two at a time](65.parallel.limit/en.md)
 
 ## Progress
 
@@ -77,6 +148,7 @@ own error type (`AxiosError`, `HTTPError`, `FetchError`). The lessons of the Err
 - [Read Server-Sent Events](80.sse.read/en.md)
 - [Continue a stream after a drop](81.sse.reconnect/en.md)
 - [Stream the reply to a POST](82.sse.post/en.md)
+- [Read NDJSON lines as they arrive](83.ndjson.stream/en.md)
 
 ## Running the lessons
 

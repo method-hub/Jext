@@ -10,7 +10,7 @@ describe('FluentRequest should leave the original request unchanged', () => {
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'GET',
             url: 'https://api.example.com/users',
@@ -24,6 +24,7 @@ describe('FluentRequest should leave the original request unchanged', () => {
         await request;
 
         const [[url, init]] = send.mock.calls;
+
         expect(linked).not.toBe(request);
         expect(url).toBe('https://api.example.com/users');
         expect(new Headers(init.headers).has('X-A')).toBe(false);

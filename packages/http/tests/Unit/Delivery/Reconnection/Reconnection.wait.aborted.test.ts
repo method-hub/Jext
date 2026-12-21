@@ -4,8 +4,6 @@ import Reconnection from '@Http/Delivery/Reconnection';
 describe('Reconnection.wait should resolve with false', () => {
     beforeEach(() => vi.useFakeTimers());
 
-    afterEach(() => vi.useRealTimers());
-
     it('when the signal aborts during the wait', async () => {
         const reconnection = new Reconnection({ delay: 5000 });
         const controller = new AbortController();
@@ -15,4 +13,6 @@ describe('Reconnection.wait should resolve with false', () => {
 
         await expect(waiting).resolves.toBe(false);
     });
+
+    afterEach(() => vi.useRealTimers());
 });

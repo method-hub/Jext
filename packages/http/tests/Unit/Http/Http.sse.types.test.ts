@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 import type { StreamRequest } from '@Http/Contract/StreamRequest';
 
 describe('Http.sse should give a stream without the methods of a request', () => {
     it('when a stream is built', () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
 
         const events: StreamRequest<{ n: number }> = http.sse('/events').json<{ n: number }>();
 

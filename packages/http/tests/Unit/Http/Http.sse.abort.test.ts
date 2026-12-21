@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.sse should end the loop without an error', () => {
@@ -17,18 +18,19 @@ describe('Http.sse should end the loop without an error', () => {
         });
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the signal aborts while the stream is open, even with reconnect', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
         const controller = new AbortController();
         const received: string[] = [];
+        const events = http.sse('https://api.example.com/events').signal(controller.signal).reconnect();
 
-        for await (const event of http.sse('https://api.example.com/events').signal(controller.signal).reconnect()) {
+        for await (const event of events) {
             received.push(event.data);
             controller.abort();
         }
 
         expect(received).toEqual(['a']);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -4,6 +4,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import Bootstrap from '@Http/Bootstrap';
+import { sse } from '@metapraxis/jext-http/sse';
 import type { ServerEvent } from '@Http/Contract/ServerEvent';
 
 const body = readFileSync(join(__dirname, '..', '__fixtures__', 'events.sse'));
@@ -34,17 +35,13 @@ describe('Http.send should stream server events from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends the events in small chunks', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [sse] });
         const received: ServerEvent[] = [];
 
         const { data: events } = await http.send<AsyncIterable<ServerEvent>>(url);
-        for await (const event of events) {
+
+        for await (const event of events ?? []) {
             received.push(event);
         }
 
@@ -53,5 +50,10 @@ describe('Http.send should stream server events from a local server', () => {
             { event: 'progress', data: '{"percent":100}', id: '2', retry: null },
             { event: 'message', data: 'done\nbye', id: '2', retry: null },
         ]);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

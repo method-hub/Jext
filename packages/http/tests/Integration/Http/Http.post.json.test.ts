@@ -20,6 +20,7 @@ describe('Http.post should send JSON to a local server', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             const chunks: Buffer[] = [];
+
             request.on('data', (chunk: Buffer) => chunks.push(chunk));
             request.on('end', () => {
                 const echo: Echo = {
@@ -28,6 +29,7 @@ describe('Http.post should send JSON to a local server', () => {
                     contentType: request.headers['content-type'] ?? null,
                     body: Buffer.concat(chunks).toString(),
                 };
+
                 response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(echo));
             });
         });
@@ -36,18 +38,19 @@ describe('Http.post should send JSON to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the body is an object', async () => {
         const http = new Bootstrap().init();
+        const request = http.post<Echo>(url).body({ name: 'Alice', tags: ['a'] });
 
-        const { data } = await http.post<Echo>(url).body({ name: 'Alice', tags: ['a'] });
+        const { data } = await request;
 
         expect(data?.method).toBe('POST');
         expect(data?.contentType).toBe('application/json');
         expect(data?.body).toBe('{"name":"Alice","tags":["a"]}');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

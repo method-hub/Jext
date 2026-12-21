@@ -10,7 +10,7 @@ describe('FluentRequest.query should merge the parameters, the later value winni
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'GET',
             url: 'https://api.example.com/users',
@@ -22,6 +22,7 @@ describe('FluentRequest.query should merge the parameters, the later value winni
         await request.query({ page: 1, sort: 'name' }).query({ page: 2 });
 
         const [[url]] = send.mock.calls;
+
         expect(url).toBe('https://api.example.com/users?page=2&sort=name');
     });
 });

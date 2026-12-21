@@ -1,6 +1,7 @@
 {
   "name": "@metapraxis/jext",
   "version": "0.0.1",
+  "private": true,
   "description": "Jext in one package: the collection and http packages together",
   "keywords": [
     "jext",
@@ -35,6 +36,111 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
     },
+    "./sse": {
+      "types": "./dist/types/plugins/sse.d.ts",
+      "import": "./dist/plugins/sse.mjs",
+      "require": "./dist/plugins/sse.cjs"
+    },
+    "./progress": {
+      "types": "./dist/types/plugins/progress.d.ts",
+      "import": "./dist/plugins/progress.mjs",
+      "require": "./dist/plugins/progress.cjs"
+    },
+    "./dedupe": {
+      "types": "./dist/types/plugins/dedupe.d.ts",
+      "import": "./dist/plugins/dedupe.mjs",
+      "require": "./dist/plugins/dedupe.cjs"
+    },
+    "./cache": {
+      "types": "./dist/types/plugins/cache.d.ts",
+      "import": "./dist/plugins/cache.mjs",
+      "require": "./dist/plugins/cache.cjs"
+    },
+    "./schema": {
+      "types": "./dist/types/plugins/schema.d.ts",
+      "import": "./dist/plugins/schema.mjs",
+      "require": "./dist/plugins/schema.cjs"
+    },
+    "./same-origin": {
+      "types": "./dist/types/plugins/same-origin.d.ts",
+      "import": "./dist/plugins/same-origin.mjs",
+      "require": "./dist/plugins/same-origin.cjs"
+    },
+    "./retry": {
+      "types": "./dist/types/plugins/retry.d.ts",
+      "import": "./dist/plugins/retry.mjs",
+      "require": "./dist/plugins/retry.cjs"
+    },
+    "./hooks": {
+      "types": "./dist/types/plugins/hooks.d.ts",
+      "import": "./dist/plugins/hooks.mjs",
+      "require": "./dist/plugins/hooks.cjs"
+    },
+    "./auth": {
+      "types": "./dist/types/plugins/auth.d.ts",
+      "import": "./dist/plugins/auth.mjs",
+      "require": "./dist/plugins/auth.cjs"
+    },
+    "./queue": {
+      "types": "./dist/types/plugins/queue.d.ts",
+      "import": "./dist/plugins/queue.mjs",
+      "require": "./dist/plugins/queue.cjs"
+    },
+    "./paginate": {
+      "types": "./dist/types/plugins/paginate.d.ts",
+      "import": "./dist/plugins/paginate.mjs",
+      "require": "./dist/plugins/paginate.cjs"
+    },
+    "./mock": {
+      "types": "./dist/types/plugins/mock.d.ts",
+      "import": "./dist/plugins/mock.mjs",
+      "require": "./dist/plugins/mock.cjs"
+    },
+    "./xml": {
+      "types": "./dist/types/plugins/xml.d.ts",
+      "import": "./dist/plugins/xml.mjs",
+      "require": "./dist/plugins/xml.cjs"
+    },
+    "./csv": {
+      "types": "./dist/types/plugins/csv.d.ts",
+      "import": "./dist/plugins/csv.mjs",
+      "require": "./dist/plugins/csv.cjs"
+    },
+    "./ndjson": {
+      "types": "./dist/types/plugins/ndjson.d.ts",
+      "import": "./dist/plugins/ndjson.mjs",
+      "require": "./dist/plugins/ndjson.cjs"
+    },
+    "./html": {
+      "types": "./dist/types/plugins/html.d.ts",
+      "import": "./dist/plugins/html.mjs",
+      "require": "./dist/plugins/html.cjs"
+    },
+    "./form": {
+      "types": "./dist/types/plugins/form.d.ts",
+      "import": "./dist/plugins/form.mjs",
+      "require": "./dist/plugins/form.cjs"
+    },
+    "./binary": {
+      "types": "./dist/types/plugins/binary.d.ts",
+      "import": "./dist/plugins/binary.mjs",
+      "require": "./dist/plugins/binary.cjs"
+    },
+    "./charset": {
+      "types": "./dist/types/plugins/charset.d.ts",
+      "import": "./dist/plugins/charset.mjs",
+      "require": "./dist/plugins/charset.cjs"
+    },
+    "./decoder": {
+      "types": "./dist/types/plugins/decoder.d.ts",
+      "import": "./dist/plugins/decoder.mjs",
+      "require": "./dist/plugins/decoder.cjs"
+    },
+    "./all": {
+      "types": "./dist/types/plugins/all.d.ts",
+      "import": "./dist/plugins/all.mjs",
+      "require": "./dist/plugins/all.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -51,5 +157,13 @@
   "dependencies": {
     "@metapraxis/jext-collection": "0.0.1",
     "@metapraxis/jext-http": "0.0.1"
+  },
+  "peerDependencies": {
+    "fast-xml-parser": "^5.11.2"
+  },
+  "peerDependenciesMeta": {
+    "fast-xml-parser": {
+      "optional": true
+    }
   }
 }

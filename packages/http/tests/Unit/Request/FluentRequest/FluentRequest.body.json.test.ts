@@ -10,7 +10,7 @@ describe('FluentRequest.body should send an object as JSON', () => {
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'POST',
             url: 'https://api.example.com/users',
@@ -22,6 +22,7 @@ describe('FluentRequest.body should send an object as JSON', () => {
         await request.body({ name: 'Alice' });
 
         const [[, init]] = send.mock.calls;
+
         expect(init.body).toBe('{"name":"Alice"}');
         expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
     });

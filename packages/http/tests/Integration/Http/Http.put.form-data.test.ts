@@ -20,6 +20,7 @@ describe('Http.put should send multipart to a local server', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             const chunks: Buffer[] = [];
+
             request.on('data', (chunk: Buffer) => chunks.push(chunk));
             request.on('end', () => {
                 const echo: Echo = {
@@ -28,6 +29,7 @@ describe('Http.put should send multipart to a local server', () => {
                     contentType: request.headers['content-type'] ?? null,
                     body: Buffer.concat(chunks).toString(),
                 };
+
                 response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(echo));
             });
         });
@@ -36,20 +38,22 @@ describe('Http.put should send multipart to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the body is FormData', async () => {
         const http = new Bootstrap().init();
         const form = new FormData();
-        form.append('name', 'Alice');
 
-        const { data } = await http.put<Echo>(url).body(form);
+        form.append('name', 'Alice');
+        const request = http.put<Echo>(url).body(form);
+
+        const { data } = await request;
 
         expect(data?.method).toBe('PUT');
         expect(data?.contentType).toMatch(/^multipart\/form-data; boundary=/);
         expect(data?.body).toContain('Alice');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

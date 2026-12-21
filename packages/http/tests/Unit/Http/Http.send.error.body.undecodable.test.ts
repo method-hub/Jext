@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import JsonParser from '@Http/Parsers/JsonParser';
 import HttpError from '@Http/Error/HttpError';
 
@@ -11,10 +11,8 @@ describe('Http.send should return the HttpError with null data', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the error body cannot be decoded', async () => {
-        const http = new Http(new Root<unknown>().add(new JsonParser<unknown>()));
+        const http = new Http(new Kit([{ decoder: new JsonParser<unknown>(), rank: 0 }]));
 
         const { error } = await http.send<unknown>('https://api.example.com/data');
 
@@ -22,4 +20,6 @@ describe('Http.send should return the HttpError with null data', () => {
         expect(error?.status).toBe(502);
         expect(error?.data).toBeNull();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

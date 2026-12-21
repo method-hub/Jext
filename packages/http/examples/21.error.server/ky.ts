@@ -13,6 +13,7 @@ export default async function run(): Promise<Failure> {
         if (isHTTPError(error)) {
             return { status: error.response.status, body: error.data as string };
         }
+
         throw error;
     }
 

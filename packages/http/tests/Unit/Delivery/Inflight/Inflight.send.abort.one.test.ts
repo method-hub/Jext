@@ -5,9 +5,10 @@ describe('Inflight.send should stop only the wait of the caller that aborted', (
     it('when one of two callers aborts before the response', async () => {
         const inflight = new Inflight();
         let respond: (response: Response) => void = () => {};
-        let shared: AbortSignal | null = null;
+        let shared = null as AbortSignal | null;
         const start = (signal: AbortSignal): Promise<Response> => {
             shared = signal;
+
             return new Promise<Response>((resolve) => (respond = resolve));
         };
         const controller = new AbortController();

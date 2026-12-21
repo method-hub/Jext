@@ -1,85 +1,35 @@
-import Root from '@Http/Root/Root';
+import type { Http as Client } from '@Http/Contract/Client';
 import EmptyParser from '@Http/Parsers/EmptyParser';
 import JsonParser from '@Http/Parsers/JsonParser';
-import XmlParser from '@Http/Parsers/XmlParser';
-import UrlEncodedParser from '@Http/Parsers/UrlEncodedParser';
-import FormDataParser from '@Http/Parsers/FormDataParser';
-import DomParser from '@Http/Parsers/DomParser';
-import BinaryParser from '@Http/Parsers/BinaryParser';
-import BlobParser from '@Http/Parsers/BlobParser';
-import NdjsonParser from '@Http/Parsers/NdjsonParser';
-import CsvParser from '@Http/Parsers/CsvParser';
-import SseParser from '@Http/Parsers/SseParser';
-import MediaParser from '@Http/Parsers/MediaParser';
 import TextParser from '@Http/Parsers/TextParser';
 import Http from '@Http/Http';
-import Picker from '@Http/Root/Picker';
+import Kit from '@Http/Root/Kit';
 
 /**
- * @summary Factory that assembles and configures the Fluent HTTP client.
+ * @summary Factory that assembles the core client: JSON and text, without plugins.
  *
- * @description Composes the parser chain in the correct priority order
- * and returns a ready-to-use `Http` instance.
+ * @description The core chain is `EmptyParser`, `JsonParser`, `TextParser`; the rank of each decoder leaves room
+ * for the decoders of the plugins between them (`docs/en/formats.md` lists every rank). A response that no decoder
+ * accepts is an `ArrayBuffer`. `.as()` reads `json` and `text`; plugins add the other formats.
  */
 export default class Bootstrap {
     /**
-     * @summary Builds the parser chain and initializes the client.
+     * @summary Builds the core chain and initializes the client.
      *
-     * @returns A ready-to-use fluent client instance.
+     * @returns A ready-to-use client without plugins.
      *
      * @example
-     * export const http = new Bootstrap().init();
+     * const http = new Bootstrap().init();
      */
-    public init(): Http {
-        const { empty, json, xml, urlencoded, formData, html, binary, attachment, ndjson, csv, sse, media, text } =
-            Bootstrap.decoders();
+    public init(): Client {
+        const json = new JsonParser();
+        const text = new TextParser();
+        const kit = new Kit([
+            { decoder: new EmptyParser(), rank: 0 },
+            { decoder: json, rank: 10, formats: ['json'] },
+            { decoder: text, rank: 120, formats: ['text'] },
+        ]);
 
-        // A response without a body goes first, so that nothing below tries to read it.
-        // Attachments (BlobParser) win over the formats after them: a downloaded CSV or image stays a file.
-        // TextParser is the catch-all for text/* and common text formats.
-        const root = new Root();
-        [empty, json, xml, urlencoded, formData, html, binary, attachment, ndjson, csv, sse, media, text].forEach(
-            (parser) => root.add(parser)
-        );
-
-        // The decoders .as(format) uses: the same instances as in the chain
-        const picker = new Picker(empty, {
-            json,
-            ndjson,
-            xml,
-            html,
-            text,
-            csv,
-            formData,
-            urlencoded,
-            blob: media,
-            arrayBuffer: binary,
-            sse,
-        });
-
-        return new Http(root, picker);
-    }
-
-    /**
-     * @summary Creates one instance of every decoder, shared by the chain and the `Picker`.
-     *
-     * @returns The decoders by name.
-     */
-    private static decoders() {
-        return {
-            empty: new EmptyParser(),
-            json: new JsonParser(),
-            xml: new XmlParser(),
-            urlencoded: new UrlEncodedParser(),
-            formData: new FormDataParser(),
-            html: new DomParser(),
-            binary: new BinaryParser(),
-            attachment: new BlobParser(),
-            ndjson: new NdjsonParser(),
-            csv: new CsvParser(),
-            sse: new SseParser(),
-            media: new MediaParser(),
-            text: new TextParser(),
-        };
+        return new Http(kit) as unknown as Client;
     }
 }

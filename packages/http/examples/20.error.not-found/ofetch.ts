@@ -12,8 +12,10 @@ export default async function run(): Promise<Problem> {
     } catch (error) {
         if (error instanceof FetchError && error.response) {
             const body = error.data as { message: string };
+
             return { status: error.response.status, message: body.message };
         }
+
         throw error;
     }
 

@@ -9,7 +9,7 @@ describe('FluentRequest should send the same request from options as from chain 
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
     });
 
     it('when query, headers, body and keepalive come in the options object', async () => {
@@ -25,6 +25,7 @@ describe('FluentRequest should send the same request from options as from chain 
             .keepalive();
 
         const [[fromOptions, optionsInit], [fromChain, chainInit]] = send.mock.calls;
+
         expect(fromOptions).toBe(fromChain);
         expect({ ...optionsInit, headers: [...new Headers(optionsInit.headers)] }).toEqual({
             ...chainInit,

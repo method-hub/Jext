@@ -1,5 +1,7 @@
 import { capitalize, palindrome } from '@Collection/String/extensions';
 import StringPrototype from '@Collection/String/StringPrototype';
+import wrapAny from '@Collection/Abstracts/wrapAny';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 
 /**
  * @summary The string wrapper that `collection()` returns.
@@ -27,13 +29,13 @@ export default class StringExtensions extends StringPrototype {
     /**
      * @summary Checks that the string reads the same backwards.
      *
-     * @returns `true` when the string equals its reverse; case and spaces count.
+     * @returns A boolean wrapper, `true` when the string equals its reverse; case and spaces count.
      *
      * @example
-     * collection('level').palindrome(); // true
+     * collection('level').palindrome().get(); // true
      */
-    public palindrome(): boolean {
-        return palindrome(this.value);
+    public palindrome(): BooleanExtensions {
+        return new BooleanExtensions(palindrome(this.value));
     }
 
     /**
@@ -56,5 +58,10 @@ export default class StringExtensions extends StringPrototype {
     /** @inheritDoc */
     protected wrap(value: string): StringExtensions {
         return new StringExtensions(value);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

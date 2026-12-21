@@ -11,11 +11,14 @@ const TSV_TYPE = 'text/tab-separated-values';
  * `text/tab-separated-values` uses a tab as the delimiter.
  */
 export default class CsvParser implements Decoder<string[][]> {
+    public readonly requiresContentType = true;
+
     /**
      * @summary Accepts `text/csv`, `application/csv` and `text/tab-separated-values`.
      *
      * @param data - The response with its Content-Type and Content-Disposition already read.
      * @returns `true` when this decoder handles the response.
+     * @see tests/Unit/Parsers/CsvParser
      */
     public parse({ contentType }: Data): boolean {
         return (
@@ -30,6 +33,7 @@ export default class CsvParser implements Decoder<string[][]> {
      *
      * @param response - The accepted response.
      * @returns The rows, each an array of fields.
+     * @see tests/Unit/Parsers/CsvParser
      */
     public async wrap(response: Response): Promise<string[][]> {
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
@@ -53,19 +57,25 @@ export default class CsvParser implements Decoder<string[][]> {
         const rows: string[][] = [];
         let row: string[] = [];
 
-        for (const { groups } of text.matchAll(pattern)) {
-            if (groups.end === '' && groups.field === '' && row.length === 0) {
+        for (const match of text.matchAll(pattern)) {
+            // The pattern names every group, so groups is always set; a group that did not match is undefined
+            const { field, quoted, end } = match.groups ?? {};
+
+            // The pattern also matches the empty string at the very end of the text: no field, no row
+            const past = end === '' && field === '' && row.length === 0;
+
+            if (past) {
                 break;
             }
 
-            row.push(typeof groups.quoted === 'string' ? groups.quoted.replace(/""/g, '"') : groups.field);
+            row.push(typeof quoted === 'string' ? quoted.replace(/""/g, '"') : field);
 
-            if (groups.end !== delimiter) {
+            if (end !== delimiter) {
                 rows.push(row);
                 row = [];
             }
 
-            if (groups.end === '') {
+            if (end === '') {
                 break;
             }
         }

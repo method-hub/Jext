@@ -10,7 +10,7 @@ describe('FluentRequest should send no body', () => {
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'GET',
             url: 'https://api.example.com/users',
@@ -22,6 +22,7 @@ describe('FluentRequest should send no body', () => {
         await request;
 
         const [[, init]] = send.mock.calls;
+
         expect(init.body).toBeNull();
     });
 });

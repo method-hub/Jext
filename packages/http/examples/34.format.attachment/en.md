@@ -9,6 +9,9 @@ returns the type and the size of the file.
 
 ## What differs
 
+- **jext** installs the `binary` plugin on its client, `http.extend({ use: [binary] })` from
+  `@metapraxis/jext-http/binary`: the core reads JSON and text, and without it the file comes back as the text of the
+  CSV.
 - **jext** reads `Content-Disposition`: an attachment stays a `Blob` even when its type is CSV or text, so the file can
   be saved as it came. JSON is still parsed.
 - **fetch**, **XMLHttpRequest**, **axios** and **ky** ignore the header; the lesson asks each of them for a `Blob`.

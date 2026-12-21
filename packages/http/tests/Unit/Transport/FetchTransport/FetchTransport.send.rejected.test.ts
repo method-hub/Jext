@@ -6,8 +6,6 @@ describe('FetchTransport.send should reject without reporting progress', () => {
         vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when fetch rejects', async () => {
         const listener = vi.fn();
 
@@ -16,4 +14,6 @@ describe('FetchTransport.send should reject without reporting progress', () => {
         await expect(sending).rejects.toHaveProperty('name', 'TypeError');
         expect(listener).not.toHaveBeenCalled();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

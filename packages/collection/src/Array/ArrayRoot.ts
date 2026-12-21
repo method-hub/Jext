@@ -1,6 +1,5 @@
 import ArrayPipeline from '@Collection/Array/ArrayPipeline';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
-import SetExtensions from '@Collection/Set/SetExtensions';
 import { toXml } from '@Collection/utils';
 
 /**
@@ -20,6 +19,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 2, 3]).toString(); // '1, 2, 3'
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toString(separator: string = ', '): string {
         return this.value.join(separator);
@@ -32,6 +33,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 'a']).toJson(); // '[1,"a"]'
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toJson(): string {
         return JSON.stringify(this.value);
@@ -49,6 +52,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection([1, 2]).toXML(); // '<items><item>1</item><item>2</item></items>'
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toXML(root: string = 'items', item: string = 'item'): string {
         return toXml(root, this.value, item);
@@ -61,6 +66,8 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
      *
      * @example
      * collection(['a', 'b']).toObject().get(); // { 0: 'a', 1: 'b' }
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
     public toObject(): ObjectExtensions<Record<number, T>> {
         return new ObjectExtensions<Record<number, T>>({ ...this.value });
@@ -69,12 +76,31 @@ export default abstract class ArrayRoot<T> extends ArrayPipeline<T> {
     /**
      * @summary Turns the array into a set, dropping duplicates.
      *
-     * @returns A wrapper of a new `Set`.
+     * @description A set is a plugin type (collection ADR 0009), so the core returns the raw `Set` and ends the
+     * chain; an extended `collection` with the `set` plugin wraps it again.
+     *
+     * @returns A new `Set`.
      *
      * @example
-     * collection([1, 1, 2]).toSet().get(); // Set { 1, 2 }
+     * collection([1, 1, 2]).toSet(); // Set { 1, 2 }
+     *
+     * @see tests/Unit/Array/ArrayRoot
      */
-    public toSet(): SetExtensions<T> {
-        return new SetExtensions<T>(new Set(this.value));
+    public toSet(): Set<T> {
+        return new Set(this.value);
+    }
+
+    /**
+     * @summary Iterates over the elements, so the wrapper works in `for…of` and spread.
+     *
+     * @returns An iterator of the elements.
+     *
+     * @example
+     * [...collection([1, 2])]; // [1, 2]
+     *
+     * @see tests/Unit/Array/ArrayRoot
+     */
+    public [Symbol.iterator](): Iterator<T> {
+        return this.value[Symbol.iterator]();
     }
 }

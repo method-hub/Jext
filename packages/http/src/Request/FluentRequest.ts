@@ -4,12 +4,18 @@ import type { Payload } from '@Http/Contract/Payload';
 import type { Query } from '@Http/Contract/Query';
 import type { Result } from '@Http/Contract/Result';
 import type { Sender } from '@Http/Contract/Sender';
-import type { Format, Formats } from '@Http/Contract/Format';
+import type { Feature } from '@Http/Contract/Feature';
+import type { FormatData, FormatName } from '@Http/Contract/Format';
 import type { InferOutput, StandardSchema } from '@Http/Contract/StandardSchema';
 import type { Retry } from '@Http/Contract/RetryOptions';
 import type { ProgressListener } from '@Http/Contract/Progress';
+import type { FetchInit } from '@Http/Contract/FetchInit';
+import type { Cache } from '@Http/Contract/Cache';
+import type { Pagination } from '@Http/Contract/Pagination';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import HttpError from '@Http/Error/HttpError';
 import Encoder from '@Http/Request/Encoder';
+import HeaderFields from '@Http/Request/HeaderFields';
 import QueryString from '@Http/Request/QueryString';
 
 /**
@@ -34,6 +40,7 @@ interface Target {
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
+ * @see tests/Unit/Request/FluentRequest
  */
 export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> {
     private readonly sender: Sender;
@@ -46,9 +53,9 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
-    public headers(headers: HeadersInit): FluentRequest<T, E> {
-        const merged = new Headers(this.target.options.headers);
-        new Headers(headers).forEach((value, name) => merged.set(name, value));
+    public headers(headers: HeadersInput): FluentRequest<T, E> {
+        // A plain object keeps a removed header (undefined) until the headers of the client are merged in send()
+        const merged = { ...HeaderFields.record(this.target.options.headers), ...HeaderFields.record(headers) };
 
         return this.with({ headers: merged });
     }
@@ -65,12 +72,17 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
 
     /** @inheritDoc */
     public signal(signal: AbortSignal): FluentRequest<T, E> {
-        return this.with({ signal });
+        return this.with({ signal: this.join(signal) });
     }
 
     /** @inheritDoc */
     public keepalive(enabled = true): FluentRequest<T, E> {
         return this.with({ keepalive: enabled });
+    }
+
+    /** @inheritDoc */
+    public init(init: FetchInit): FluentRequest<T, E> {
+        return this.with({ init });
     }
 
     /** @inheritDoc */
@@ -89,6 +101,11 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
+    public cache(cache: Cache | false): FluentRequest<T, E> {
+        return this.with({ cache });
+    }
+
+    /** @inheritDoc */
     public onUploadProgress(listener: ProgressListener): FluentRequest<T, E> {
         return this.with({ onUploadProgress: listener });
     }
@@ -99,8 +116,8 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
-    public as<F extends Format>(format: F): FluentRequest<Formats<T>[F], E> {
-        return this.with<Formats<T>[F]>({ as: format });
+    public as<K extends FormatName<Feature>>(format: K): FluentRequest<FormatData<Feature, K, T>, E> {
+        return this.with<FormatData<Feature, K, T>>({ as: format });
     }
 
     /** @inheritDoc */
@@ -118,6 +135,7 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      * @param onFulfilled - Called with the result.
      * @param onRejected - Called if the sender rejects, which `Http` never does.
      * @returns The promise of what the callbacks return.
+     * @see tests/Unit/Request/FluentRequest
      */
     public then<F = Result<T, E>, R = never>(
         onFulfilled?: ((result: Result<T, E>) => F | PromiseLike<F>) | null,
@@ -128,29 +146,58 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
         return this.pending.then(onFulfilled, onRejected);
     }
 
+    /** @inheritDoc */
+    public async unwrap(): Promise<T> {
+        const { data, error } = await this;
+
+        if (error) {
+            throw error;
+        }
+
+        return data;
+    }
+
+    /** @inheritDoc */
+    public paginate(options: Pagination<T> = {}): AsyncIterable<Result<T, E>> {
+        return this.sender.paginate<T, E>((url) => (url ? this.at(url) : this), options);
+    }
+
     /**
      * @summary Builds the URL and `RequestInit` and hands them to the sender with the decoding and delivery options.
      *
+     * @param group - The signal of a group starting its own execution of this request.
      * @returns The result of the sender, or an `HttpError` with status `0` when the request cannot be built.
      */
-    private dispatch(): Promise<Result<T, E>> {
+    public dispatch(group?: AbortSignal): Promise<Result<T, E>> {
         try {
-            const {
-                as: format,
-                schema,
-                timeout,
-                retry,
-                dedupe,
-                onUploadProgress,
-                onDownloadProgress,
-            } = this.target.options;
-            const options = { format, schema, timeout, retry, dedupe, onUploadProgress, onDownloadProgress };
+            const { options } = this.target;
+            const init = this.build(group);
 
-            return this.sender.send<T, E>(this.url(), this.init(), options);
+            // The settings that went into the URL and RequestInit go along too: the sender reads only its own
+            if ('as' in options) {
+                const { as: format, ...rest } = options;
+
+                return this.sender.send<T, E>(this.url(), init, { ...rest, format });
+            }
+
+            return this.sender.send<T, E>(this.url(), init, options);
         } catch (cause: unknown) {
             const failure = { status: 0, response: null, data: null, cause };
+
             return Promise.resolve({ data: null, error: new HttpError<E>('The request could not be built', failure) });
         }
+    }
+
+    /**
+     * @summary Combines cancellation of this execution with the signal already on the request.
+     *
+     * @param signal - The additional signal.
+     * @returns The signal to pass to fetch.
+     */
+    private join(signal: AbortSignal): AbortSignal {
+        const own = this.target.options.signal;
+
+        return own ? AbortSignal.any([own, signal]) : signal;
     }
 
     /**
@@ -160,9 +207,23 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
      * @returns The new request.
      */
     private with<U = T>(options: BodyRequestOptions): FluentRequest<U, E> {
-        const { method, url } = this.target;
+        return new FluentRequest<U, E>(this.sender, {
+            ...this.target,
+            options: { ...this.target.options, ...options },
+        });
+    }
 
-        return new FluentRequest<U, E>(this.sender, { method, url, options: { ...this.target.options, ...options } });
+    /**
+     * @summary Copies this request to another URL, a page of `.paginate()`: the URL of a next page already holds its
+     * query, so the parameters of `.query()` are left out.
+     *
+     * @param url - The URL of the page.
+     * @returns The new request.
+     */
+    private at(url: string): FluentRequest<T, E> {
+        const { query: _query, ...options } = this.target.options;
+
+        return new FluentRequest<T, E>(this.sender, { ...this.target, url, options });
     }
 
     /**
@@ -177,19 +238,39 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /**
-     * @summary Builds the `RequestInit`: method, headers, the encoded body with its Content-Type, signal, keepalive.
+     * @summary Builds the `RequestInit`: the options of `fetch` from `.init()`, then the method, headers, the encoded
+     * body with its Content-Type, signal and keepalive; `duplex: 'half'` for a streamed body.
      *
+     * @param group - The signal of the current group, when present.
      * @returns The settings for `fetch`.
      */
-    private init(): RequestInit {
+    private build(group?: AbortSignal): RequestInit {
         const { method, options } = this.target;
-        const headers = new Headers(options.headers);
         const { body, contentType } = Encoder.encode(options.body ?? null);
+        const init: RequestInit = {
+            ...options.init,
+            method,
+            body,
+            signal: group ? this.join(group) : (options.signal ?? null),
+            keepalive: options.keepalive ?? false,
+        };
 
-        if (contentType && !headers.has('Content-Type')) {
-            headers.set('Content-Type', contentType);
+        // fetch sends a streamed body only with duplex 'half' (Node, Chromium); lib.dom does not type it yet
+        if (body instanceof ReadableStream) {
+            Object.assign(init, { duplex: 'half' });
         }
 
-        return { method, headers, body, signal: options.signal ?? null, keepalive: options.keepalive ?? false };
+        // Headers are built only when there are any: a request without them skips the cost of a Headers object
+        if (options.headers || contentType) {
+            const headers = HeaderFields.apply(new Headers(), options.headers);
+
+            if (contentType && !headers.has('Content-Type')) {
+                headers.set('Content-Type', contentType);
+            }
+
+            init.headers = headers;
+        }
+
+        return init;
     }
 }

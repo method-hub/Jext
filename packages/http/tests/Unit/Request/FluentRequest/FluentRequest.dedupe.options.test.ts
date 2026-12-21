@@ -10,7 +10,7 @@ describe('FluentRequest.dedupe should give the same options as the dedupe option
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, SendOptions]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
     });
 
     it('when one request uses the chain and the other the options object', async () => {
@@ -21,6 +21,7 @@ describe('FluentRequest.dedupe should give the same options as the dedupe option
         await new FluentRequest<string>(sender, { ...target, options: { dedupe: true } });
 
         const [[, , fromChain], [, , fromOptions]] = send.mock.calls;
+
         expect(fromOptions).toEqual(fromChain);
     });
 });

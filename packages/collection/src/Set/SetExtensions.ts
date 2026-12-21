@@ -1,5 +1,6 @@
 import { filter, map } from '@Collection/Set/extensions';
 import SetPrototype from '@Collection/Set/SetPrototype';
+import wrapAny from '@Collection/Abstracts/wrapAny';
 
 /**
  * @summary The set wrapper that `collection()` returns.
@@ -36,7 +37,11 @@ export default class SetExtensions<T> extends SetPrototype<T> {
      * collection(new Set([1, 2])).map((n) => n * 10).get(); // Set { 10, 20 }
      */
     public map<U>(callback: (value: T) => U): SetExtensions<U> {
-        return new SetExtensions<U>(map(this.value, callback));
+        try {
+            return new SetExtensions<U>(map(this.value, callback));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /**
@@ -49,7 +54,11 @@ export default class SetExtensions<T> extends SetPrototype<T> {
      * collection(new Set([1, 2, 3])).filter((n) => n > 1).get(); // Set { 2, 3 }
      */
     public filter(predicate: (value: T) => boolean): SetExtensions<T> {
-        return new SetExtensions<T>(filter(this.value, predicate));
+        try {
+            return new SetExtensions<T>(filter(this.value, predicate));
+        } catch (error) {
+            return this.failed(error);
+        }
     }
 
     /** @inheritDoc */
@@ -60,5 +69,10 @@ export default class SetExtensions<T> extends SetPrototype<T> {
     /** @inheritDoc */
     protected wrap<U>(set: Set<U>): SetExtensions<U> {
         return new SetExtensions<U>(set);
+    }
+
+    /** @inheritDoc */
+    protected wrapAny(value: unknown): unknown {
+        return wrapAny(value);
     }
 }

@@ -20,16 +20,16 @@ describe('Http.send should return null from a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/json`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the method is HEAD', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<null>(url, { method: 'HEAD' });
 
         expect(data).toBeNull();
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

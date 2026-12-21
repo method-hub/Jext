@@ -10,8 +10,6 @@ describe('FetchTransport.send should return the response of fetch as it is', () 
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when no download listener is given', async () => {
         const init = { method: 'GET' };
 
@@ -20,4 +18,6 @@ describe('FetchTransport.send should return the response of fetch as it is', () 
         expect(received).toBe(response);
         expect(fetch).toHaveBeenCalledWith('https://api.example.com/x', init);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

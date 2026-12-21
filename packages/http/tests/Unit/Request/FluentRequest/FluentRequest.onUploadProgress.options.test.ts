@@ -10,7 +10,7 @@ describe('FluentRequest should pass the same listeners from options as from chai
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, SendOptions]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
     });
 
     it('when onUploadProgress and onDownloadProgress come in the options object', async () => {
@@ -25,6 +25,7 @@ describe('FluentRequest should pass the same listeners from options as from chai
             .onDownloadProgress(onDownloadProgress);
 
         const [[, , fromOptions], [, , fromChain]] = send.mock.calls;
+
         expect(fromOptions).toEqual(expect.objectContaining({ onUploadProgress, onDownloadProgress }));
         expect(fromChain).toEqual(fromOptions);
     });

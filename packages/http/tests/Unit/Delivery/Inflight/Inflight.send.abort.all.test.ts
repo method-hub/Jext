@@ -4,9 +4,10 @@ import Inflight from '@Http/Delivery/Inflight';
 describe('Inflight.send should abort the shared request', () => {
     it('when every caller aborts', async () => {
         const inflight = new Inflight();
-        let shared: AbortSignal | null = null;
+        let shared = null as AbortSignal | null;
         const start = (signal: AbortSignal): Promise<Response> => {
             shared = signal;
+
             return new Promise<Response>(() => {});
         };
         const first = new AbortController();
@@ -17,6 +18,7 @@ describe('Inflight.send should abort the shared request', () => {
         second.abort();
 
         const results = await Promise.allSettled(waits);
+
         expect(results.map(({ status }) => status)).toEqual(['rejected', 'rejected']);
         expect(shared?.aborted).toBe(true);
     });

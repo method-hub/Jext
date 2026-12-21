@@ -21,3 +21,9 @@ export interface StreamOptions {
     /** Same as `.json()`; the type is not inferred from the options object, use `.json<T>()` for that. */
     json?: boolean;
 }
+
+/**
+ * @summary Options of `http.ndjson()`, named exactly like the chain methods of `NdjsonRequest`: those of a stream
+ * of server events without `reconnect` and `json`.
+ */
+export type NdjsonOptions = Pick<StreamOptions, 'method' | 'headers' | 'query' | 'body' | 'signal'>;

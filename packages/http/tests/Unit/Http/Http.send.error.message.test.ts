@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.send should name the status in the error message', () => {
@@ -10,13 +10,13 @@ describe('Http.send should name the status in the error message', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the server answers with an error status', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }]));
 
         const { error } = await http.send<string>('https://api.example.com/text');
 
         expect(error?.message).toBe('503 Service Unavailable');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

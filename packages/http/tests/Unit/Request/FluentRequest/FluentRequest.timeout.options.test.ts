@@ -10,7 +10,7 @@ describe('FluentRequest should pass the same timeout and retries from options as
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, SendOptions]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
     });
 
     it('when timeout and retry come in the options object', async () => {
@@ -21,6 +21,7 @@ describe('FluentRequest should pass the same timeout and retries from options as
         await new FluentRequest<unknown>(sender, { ...target, options: {} }).timeout(5000).retry(2);
 
         const [[, , fromOptions], [, , fromChain]] = send.mock.calls;
+
         expect(fromOptions).toEqual(expect.objectContaining({ timeout: 5000, retry: 2 }));
         expect(fromChain).toEqual(fromOptions);
     });

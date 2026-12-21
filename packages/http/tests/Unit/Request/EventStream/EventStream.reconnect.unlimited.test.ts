@@ -24,6 +24,7 @@ describe('EventStream should ask the streamer to reconnect without a limit', () 
         }
 
         const [[, , settings]] = stream.mock.calls;
+
         expect(settings.reconnect).toEqual({});
     });
 });

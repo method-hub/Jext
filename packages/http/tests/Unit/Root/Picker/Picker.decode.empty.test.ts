@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import Picker from '@Http/Root/Picker';
 import EmptyParser from '@Http/Parsers/EmptyParser';
 import JsonParser from '@Http/Parsers/JsonParser';
-import type { Decoder } from '@Http/Contract/Decoder';
-import type { Format } from '@Http/Contract/Format';
 
 describe('Picker.decode should return null without calling the chosen decoder', () => {
     let json: JsonParser<unknown>;
@@ -14,10 +12,8 @@ describe('Picker.decode should return null without calling the chosen decoder', 
         wrap = vi.spyOn(json, 'wrap');
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the response has no body', async () => {
-        const picker = new Picker(new EmptyParser(), { json } as unknown as Record<Format, Decoder<unknown>>);
+        const picker = new Picker(new EmptyParser(), { json });
         const response = new Response(null, { status: 204 });
 
         const data = await picker.decode(response, 'json');
@@ -25,4 +21,6 @@ describe('Picker.decode should return null without calling the chosen decoder', 
         expect(data).toBeNull();
         expect(wrap).not.toHaveBeenCalled();
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

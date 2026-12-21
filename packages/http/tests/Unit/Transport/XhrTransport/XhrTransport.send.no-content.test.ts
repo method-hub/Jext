@@ -54,14 +54,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should resolve with a Response without a body', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when the status is 204', async () => {
@@ -69,5 +65,10 @@ describe('XhrTransport.send should resolve with a Response without a body', () =
 
         expect(response.status).toBe(204);
         expect(response.body).toBeNull();
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

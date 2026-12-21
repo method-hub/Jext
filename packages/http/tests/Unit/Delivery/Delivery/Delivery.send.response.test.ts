@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Delivery from '@Http/Delivery/Delivery';
+import FetchTransport from '@Http/Transport/FetchTransport';
 
 describe('Delivery.send should call fetch once with the same arguments', () => {
     let fetch: MockInstance;
@@ -10,15 +11,15 @@ describe('Delivery.send should call fetch once with the same arguments', () => {
         fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
-    it('when neither a timeout nor retries are given', async () => {
+    it('when no timeout is given', async () => {
         const init = { method: 'GET' };
 
-        const received = await Delivery.send('https://api.example.com/users', init, {});
+        const received = await Delivery.send({ url: 'https://api.example.com/users', init }, 0, new FetchTransport());
 
         expect(received).toBe(response);
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(fetch).toHaveBeenCalledWith('https://api.example.com/users', init);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

@@ -14,8 +14,12 @@ const api = http.extend({ baseUrl: API, headers: { Authorization: 'Bearer secret
 export default async function run(): Promise<string[]> {
     const [me, seen] = await Promise.all([api.get<User>('/me'), api.get<Seen>('/echo/headers')]);
 
-    if (me.error ?? seen.error) {
-        throw me.error ?? seen.error;
+    if (me.error) {
+        throw me.error;
+    }
+
+    if (seen.error) {
+        throw seen.error;
     }
 
     return [me.data.name, seen.data.authorization ?? ''];

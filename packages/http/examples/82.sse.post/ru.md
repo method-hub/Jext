@@ -9,6 +9,8 @@
 
 ## В чём разница
 
+- **jext** ставит на свой клиент плагин `sse`, `http.extend({ use: [sse] })` из `@metapraxis/jext-http/sse`: ядро читает
+  JSON и текст, а без него `http.sse()` нет в типах.
 - **jext**: `.body()` делает поток POST-запросом, `.headers()` может добавить токен, `.json<T>()` разбирает `data`
   каждого события.
 - **fetch**, **XMLHttpRequest**, **axios**, **ky** и **ofetch** отправляют POST как обычно и читают поток так же, как в

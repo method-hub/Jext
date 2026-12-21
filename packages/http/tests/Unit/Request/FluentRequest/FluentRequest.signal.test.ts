@@ -10,7 +10,7 @@ describe('FluentRequest.signal should pass the signal to the sender', () => {
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'GET',
             url: 'https://api.example.com/users',
@@ -24,6 +24,7 @@ describe('FluentRequest.signal should pass the signal to the sender', () => {
         await request.signal(controller.signal);
 
         const [[, init]] = send.mock.calls;
+
         expect(init.signal).toBe(controller.signal);
     });
 });

@@ -52,14 +52,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should resolve with a real Response built from the XHR', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when the XHR loads', async () => {
@@ -71,5 +67,10 @@ describe('XhrTransport.send should resolve with a real Response built from the X
         expect(response.headers.get('Content-Type')).toBe('application/json');
         expect(response.headers.get('X-Id')).toBe('7');
         expect(await response.json()).toEqual({ id: 1 });
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

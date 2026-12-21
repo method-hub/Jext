@@ -20,6 +20,7 @@ describe('Http.get should send the query to a local server', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             const chunks: Buffer[] = [];
+
             request.on('data', (chunk: Buffer) => chunks.push(chunk));
             request.on('end', () => {
                 const echo: Echo = {
@@ -28,6 +29,7 @@ describe('Http.get should send the query to a local server', () => {
                     contentType: request.headers['content-type'] ?? null,
                     body: Buffer.concat(chunks).toString(),
                 };
+
                 response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(echo));
             });
         });
@@ -36,16 +38,17 @@ describe('Http.get should send the query to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
+    it('when query parameters are chained', async () => {
+        const http = new Bootstrap().init();
+        const request = http.get<Echo>(url).query({ page: 2, tags: ['a', 'b'], q: 'a&b' });
+
+        const { data } = await request;
+
+        expect(data?.url).toBe('/users?page=2&tags=a&tags=b&q=a%26b');
+    });
+
     afterAll(async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
-    });
-
-    it('when query parameters are chained', async () => {
-        const http = new Bootstrap().init();
-
-        const { data } = await http.get<Echo>(url).query({ page: 2, tags: ['a', 'b'], q: 'a&b' });
-
-        expect(data?.url).toBe('/users?page=2&tags=a&tags=b&q=a%26b');
     });
 });

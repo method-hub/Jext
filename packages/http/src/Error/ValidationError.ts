@@ -15,6 +15,7 @@ import HttpError from '@Http/Error/HttpError';
  * if (error instanceof ValidationError) {
  *     console.log(error.issues); // [{ message: 'Expected string', path: ['name'] }]
  * }
+ * @see tests/Unit/Error/ValidationError
  */
 export default class ValidationError<E = unknown> extends HttpError<E> {
     /** Every problem the schema found, with its path. */
@@ -30,10 +31,24 @@ export default class ValidationError<E = unknown> extends HttpError<E> {
     }
 
     /**
+     * @summary The error as a plain object, with the issues and the value that failed the schema.
+     *
+     * @returns What `HttpError.toJSON()` returns, with `issues` and `value`.
+     *
+     * @example
+     * JSON.stringify(error); // '{"name":"ValidationError",…,"issues":[{"message":"Expected string","path":["name"]}],…}'
+     * @see tests/Unit/Error/ValidationError
+     */
+    public override toJSON(): Record<string, unknown> {
+        return { ...super.toJSON(), issues: this.issues, value: this.value };
+    }
+
+    /**
      * @summary Builds the message from the first issue: its path, its message and how many issues follow.
      *
      * @param issues - The issues found by the schema.
      * @returns The message, e.g. `name: Expected string (and 1 more)`.
+     * @see tests/Unit/Error/ValidationError
      */
     private static describe(issues: ReadonlyArray<StandardIssue>): string {
         const [first] = issues;

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import TextParser from '@Http/Parsers/TextParser';
+import { retry } from '@metapraxis/jext-http/retry';
 
 describe('Http.send should return the HttpError of the last attempt', () => {
     let fetch: MockInstance;
@@ -14,10 +15,8 @@ describe('Http.send should return the HttpError of the last attempt', () => {
             );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when every attempt is answered with 503', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }], [retry]));
 
         const { error } = await http.send<string, string>(
             'https://api.example.com/x',
@@ -30,4 +29,6 @@ describe('Http.send should return the HttpError of the last attempt', () => {
         expect(error?.data).toBe('busy');
         expect(fetch).toHaveBeenCalledTimes(3);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

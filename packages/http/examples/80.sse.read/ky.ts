@@ -23,13 +23,19 @@ function parse(text: string): { events: ServerEvent[]; rest: string } {
     return { events, rest };
 }
 
-async function* read(body: ReadableStream<Uint8Array>): AsyncGenerator<ServerEvent, void, undefined> {
+async function* read(body: ReadableStream<Uint8Array> | null): AsyncGenerator<ServerEvent, void, undefined> {
+    // A response without a body has no events
+    if (!body) {
+        return;
+    }
+
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let rest = '';
 
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
         const { events, rest: unfinished } = parse(rest + decoder.decode(chunk.value, { stream: true }));
+
         rest = unfinished;
         yield* events;
     }
@@ -48,7 +54,7 @@ export default async function run(): Promise<string[]> {
     } catch (error) {
         // An error status: ky throws HTTPError with the response
         if (error instanceof HTTPError) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

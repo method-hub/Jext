@@ -1,12 +1,15 @@
+import { diff } from './diff';
+
 /**
- * @summary Creates a new array excluding specified values.
+ * @summary Drops every element equal to one of `items`.
  *
- * @description The function returns a copy of the source array with all occurrences of the elements listed in
- * `extracting` removed.
+ * @param array - The array; it is not changed.
+ * @param items - The values to drop; an array argument is one value.
+ * @returns A new array without those values.
  *
- * @param target - The array to filter.
- * @param extracting - One value or an array of values to remove.
- * @returns A new array without the given values.
+ * @example
+ * except([1, 1, 2, 3], 2, 3); // [1, 1]
+ *
+ * @see tests/Unit/Array/Extensions/Units/except
  */
-export const except = <A>(target: readonly A[], extracting: A | ReadonlyArray<A>): A[] =>
-    target.filter((item) => (Array.isArray(extracting) ? !extracting.includes(item) : item !== extracting));
+export const except = <T>(array: readonly T[], ...items: T[]): T[] => diff(array, items);

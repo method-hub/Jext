@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.sse should throw an HttpError after the events that parsed', () => {
@@ -10,14 +11,14 @@ describe('Http.sse should throw an HttpError after the events that parsed', () =
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when data of an event is not JSON', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
         const received: unknown[] = [];
 
         const loop = async (): Promise<void> => {
-            for await (const event of http.sse('https://api.example.com/chat').json().reconnect()) {
+            const events = http.sse('https://api.example.com/chat').json().reconnect();
+
+            for await (const event of events) {
                 received.push(event.data);
             }
         };
@@ -29,4 +30,6 @@ describe('Http.sse should throw an HttpError after the events that parsed', () =
         });
         expect(received).toEqual([{ n: 1 }]);
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

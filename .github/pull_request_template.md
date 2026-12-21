@@ -12,6 +12,17 @@
 
 ---
 
+### AI agent
+
+<!--
+Every contribution is made with an AI agent that reads AGENTS.md (CONTRIBUTING › Development with AI Agents).
+Name the agent and, if you know it, the model.
+-->
+
+- Agent:
+
+---
+
 ### Related issues
 
 <!-- 
@@ -57,3 +68,6 @@ Provide instructions so we can reproduce the testing environment.
 - [ ] I have added tests that cover my changes.
 - [ ] I have updated the documentation (if necessary).
 - [ ] All new and existing tests pass successfully.
+- [ ] Every file is inside the scope of the title: `npm run scope:check -- <scope>` passes.
+- [ ] Every commit the agent wrote has its `Co-authored-by` line.
+- [ ] I read the whole diff and the output of the checks myself.

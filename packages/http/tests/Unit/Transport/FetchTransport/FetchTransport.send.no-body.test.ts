@@ -9,8 +9,6 @@ describe('FetchTransport.send should report a complete empty body once', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the response has no body', async () => {
         const listener = vi.fn();
 
@@ -20,4 +18,6 @@ describe('FetchTransport.send should report a complete empty body once', () => {
         expect(listener).toHaveBeenCalledTimes(1);
         expect(listener).toHaveBeenCalledWith({ loaded: 0, total: 0, percent: 100 });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

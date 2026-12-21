@@ -27,7 +27,9 @@ const api = ky.create({
                     .post(`${API}/login`, { body: new URLSearchParams({ username: 'alice', password: 'wonderland' }) })
                     .json<{ token: string }>());
                 const headers = new Headers(request.headers);
+
                 headers.set('Authorization', `Bearer ${token}`);
+
                 return ky.retry({ request: new Request(request, { headers }) });
             },
         ],
@@ -43,7 +45,7 @@ export default async function run(): Promise<string> {
     } catch (error) {
         // An error status: ky throws HTTPError with the response
         if (error instanceof HTTPError) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

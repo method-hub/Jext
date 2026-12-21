@@ -10,6 +10,7 @@ const inflight = new Map<string, Promise<Counter>>();
 
 function once(url: string, request: (target: string) => Promise<Counter>): Promise<Counter> {
     const pending = inflight.get(url) ?? request(url).finally(() => inflight.delete(url));
+
     inflight.set(url, pending);
 
     return pending;
@@ -31,7 +32,7 @@ export default async function run(): Promise<number[]> {
     } catch (error) {
         // An error status: ky throws HTTPError with the response
         if (error instanceof HTTPError) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

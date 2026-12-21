@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
 import JsonParser from '@Http/Parsers/JsonParser';
 import type { StandardSchema } from '@Http/Contract/StandardSchema';
 
@@ -14,10 +14,8 @@ describe('Http.send should not call the schema', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the body cannot be decoded', async () => {
-        const http = new Http(new Root<unknown>().add(new JsonParser()));
+        const http = new Http(new Kit([{ decoder: new JsonParser(), rank: 0 }]));
         const schema: StandardSchema = { '~standard': { version: 1, vendor: 'test', validate } };
 
         const { error } = await http.send<unknown>('https://api.example.com/users/1', {}, { schema });
@@ -25,4 +23,6 @@ describe('Http.send should not call the schema', () => {
         expect(validate).not.toHaveBeenCalled();
         expect(error?.message).toBe('The response body could not be decoded');
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

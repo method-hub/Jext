@@ -52,14 +52,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should reject with a TypeError', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when the body is a ReadableStream', async () => {
@@ -68,5 +64,10 @@ describe('XhrTransport.send should reject with a TypeError', () => {
         const sending = new XhrTransport(vi.fn()).send('/x', { method: 'POST', body });
 
         await expect(sending).rejects.toHaveProperty('name', 'TypeError');
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

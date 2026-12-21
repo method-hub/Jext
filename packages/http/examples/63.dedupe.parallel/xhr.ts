@@ -9,6 +9,7 @@ const inflight = new Map<string, Promise<Counter>>();
 
 function once(url: string, request: (target: string) => Promise<Counter>): Promise<Counter> {
     const pending = inflight.get(url) ?? request(url).finally(() => inflight.delete(url));
+
     inflight.set(url, pending);
 
     return pending;
@@ -17,16 +18,20 @@ function once(url: string, request: (target: string) => Promise<Counter>): Promi
 function load(url: string): Promise<Counter> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
+
         xhr.open('GET', url);
         xhr.responseType = 'json';
+
         xhr.onload = () => {
             if (xhr.status < 200 || xhr.status >= 300) {
                 reject(new Error(`${xhr.status} ${xhr.statusText}`));
+
                 return;
             }
 
             resolve(xhr.response as Counter);
         };
+
         xhr.onerror = () => reject(new Error('Network error'));
         xhr.send();
     });

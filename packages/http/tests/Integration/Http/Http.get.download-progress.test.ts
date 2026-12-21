@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Bootstrap from '@Http/Bootstrap';
+import { progress } from '@metapraxis/jext-http/progress';
 import type { Progress } from '@Http/Contract/Progress';
 
 const size = 256 * 1024;
@@ -21,20 +22,22 @@ describe('Http.get should report the download from a local server chunk by chunk
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server sends Content-Length', async () => {
-        const http = new Bootstrap().init();
+        const http = new Bootstrap().init().extend({ use: [progress] });
         const reports: Progress[] = [];
+        const request = http.get<ArrayBuffer>(`${origin}/file.bin`).onDownloadProgress((p) => reports.push(p));
 
-        const { data } = await http.get<ArrayBuffer>(`${origin}/file.bin`).onDownloadProgress((p) => reports.push(p));
+        const { data } = await request;
 
         const loaded = reports.map((report) => report.loaded);
+
         expect(data?.byteLength).toBe(size);
         expect(loaded).toEqual([...loaded].sort((a, b) => a - b));
         expect(reports[reports.length - 1]).toEqual({ loaded: size, total: size, percent: 100 });
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

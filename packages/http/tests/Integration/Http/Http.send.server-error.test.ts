@@ -17,11 +17,6 @@ describe('Http.send should return an HttpError with the decoded body from a loca
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users/42`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the server answers 500 with a text body', async () => {
         const http = new Bootstrap().init();
 
@@ -31,5 +26,10 @@ describe('Http.send should return an HttpError with the decoded body from a loca
         expect(error).toBeInstanceOf(HttpError);
         expect(error?.status).toBe(500);
         expect(error?.data).toBe('Something broke');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

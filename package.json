@@ -21,13 +21,17 @@
     "lint:fix": "eslint packages --fix",
     "prettier": "prettier --check \"packages/**/*.ts\"",
     "prettier:fix": "prettier --write \"packages/**/*.ts\"",
-    "tests": "npm-run-all --parallel tests:guardian tests:browser",
+    "tests": "npm-run-all --parallel tests:guardian tests:size tests:browser",
     "tests:guardian": "vitest run --project unit --project integration --project feature",
     "tests:unit": "vitest run --project unit",
     "tests:integration": "vitest run --project integration",
     "tests:feature": "vitest run --project feature",
     "tests:browser": "npm run packages:build && vitest run --config vitest.browser.config.ts",
-    "tests:performance": "vitest run --project performance",
+    "tests:performance": "vitest run --project performance --no-file-parallelism --silent=false",
+    "tests:size": "vitest run --project size --reporter=verbose",
+    "tests:scenario": "vitest run --project scenario --no-file-parallelism --reporter=verbose --silent=false",
+    "tests:scenario:browser": "npm run packages:build && vitest run --config vitest.browser.config.ts --mode scenario",
+    "tests:size:http": "vitest run --project size --reporter=verbose packages/http/",
     "tests:http": "npm run tests:guardian -- packages/http/",
     "tests:collection": "npm run tests:guardian -- packages/collection/",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
@@ -39,12 +43,13 @@
     "docs:collect": "npm run collect -w jext-website",
     "packages:build": "npm run build -w @metapraxis/jext-http -w @metapraxis/jext-collection && npm run build -w @metapraxis/jext",
     "pack:dry": "npm run packages:build && npm pack --dry-run -w @metapraxis/jext-http -w @metapraxis/jext-collection -w @metapraxis/jext",
-    "publish:dry": "npm run packages:build && npm publish --dry-run -w @metapraxis/jext-http -w @metapraxis/jext-collection -w @metapraxis/jext",
+    "publish:dry": "npm run packages:build && npm publish --dry-run -w @metapraxis/jext-http",
     "changeset": "changeset",
     "release:status": "changeset status --verbose",
     "release:version": "changeset version && npm install --package-lock-only",
     "release": "npm run packages:build && changeset publish",
-    "prepare": "husky"
+    "prepare": "husky",
+    "scope:check": "node .github/scripts/check-scope.mjs"
   },
   "lint-staged": {
     "packages/**/*.ts": [
@@ -57,9 +62,12 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/node": "^24.19.4",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "@vitest/browser-playwright": "^5.1.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-jsdoc": "^65.4.3",
@@ -73,7 +81,8 @@
     "typescript": "^6.0.2",
     "vite": "^8.3.5",
     "vite-plugin-dts": "^5.1.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "yaml": "^2.9.1"
   },
   "repository": {
     "type": "git",

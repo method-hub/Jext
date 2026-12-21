@@ -12,6 +12,7 @@ function sleep(ms: number): Promise<void> {
 function send(url: string): Promise<XMLHttpRequest> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
+
         xhr.open('GET', url);
         xhr.responseType = 'json';
         xhr.onload = () => resolve(xhr);

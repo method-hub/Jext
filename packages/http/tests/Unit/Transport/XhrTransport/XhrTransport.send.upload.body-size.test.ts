@@ -56,14 +56,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should take the total from the body and finish at 100 percent', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when the XHR does not know the total and fires no last event', async () => {
@@ -75,5 +71,10 @@ describe('XhrTransport.send should take the total from the body and finish at 10
             { loaded: 0, total: 6, percent: 0 },
             { loaded: 6, total: 6, percent: 100 },
         ]);
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

@@ -52,19 +52,16 @@ class FakeXhr {
 
 describe('XhrTransport.send should reject without opening an XHR', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
     });
 
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
-    });
-
     it('when the signal is already aborted', async () => {
         FakeXhr.last = null;
         const controller = new AbortController();
+
         controller.abort();
 
         const sending = new XhrTransport(vi.fn()).send('/x', {
@@ -75,5 +72,10 @@ describe('XhrTransport.send should reject without opening an XHR', () => {
 
         await expect(sending).rejects.toHaveProperty('name', 'AbortError');
         expect(FakeXhr.last).toBeNull();
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

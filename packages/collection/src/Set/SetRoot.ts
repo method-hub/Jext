@@ -64,4 +64,32 @@ export default abstract class SetRoot<T> extends SetPipeline<T> {
     public toArray(): ArrayExtensions<T> {
         return new ArrayExtensions<T>([...this.value]);
     }
+
+    /**
+     * @summary Gives `JSON.stringify` the values as an array, like `toJson`.
+     *
+     * @returns The values, in insertion order.
+     *
+     * @example
+     * JSON.stringify(collection(new Set([1, 2]))); // '[1,2]'
+     *
+     * @see tests/Unit/Set/SetRoot
+     */
+    public toJSON(): T[] {
+        return [...this.value];
+    }
+
+    /**
+     * @summary Iterates over the values, so the wrapper works in `for…of` and spread.
+     *
+     * @returns An iterator of the values, in insertion order.
+     *
+     * @example
+     * [...collection(new Set([1, 2]))]; // [1, 2]
+     *
+     * @see tests/Unit/Set/SetRoot
+     */
+    public [Symbol.iterator](): Iterator<T> {
+        return this.value[Symbol.iterator]();
+    }
 }

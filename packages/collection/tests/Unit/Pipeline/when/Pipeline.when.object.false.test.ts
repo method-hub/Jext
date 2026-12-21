@@ -7,7 +7,7 @@ describe('Pipeline.when should return the original wrapper', () => {
 
         const result = utils.when(
             (object) => object.name === 'Ann',
-            (self) => self.transform<{ name: string; age?: number }>((object) => ({ ...object, age: 34 }))
+            (self) => self.transform((object) => ({ ...object, age: 34 }))
         );
 
         expect(result.get()).toEqual({ name: 'Dan' });

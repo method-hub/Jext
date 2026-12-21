@@ -10,6 +10,7 @@ describe('SseParser.wrap should pass a stream error to the reader', () => {
             pull(controller) {
                 if (sent) {
                     controller.error(new Error('connection lost'));
+
                     return;
                 }
 

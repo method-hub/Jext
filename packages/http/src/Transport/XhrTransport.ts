@@ -1,6 +1,7 @@
 import type { Transport } from '@Http/Contract/Transport';
 import type { ProgressListener } from '@Http/Contract/Progress';
 import Meter from '@Http/Transport/Meter';
+import Abort from '@Http/Delivery/Abort';
 
 /**
  * @summary Statuses whose response must not have a body: `new Response()` rejects one for them.
@@ -32,6 +33,7 @@ export default class XhrTransport implements Transport {
      * @param url - The resource URL or a `Request` (only its URL is used).
      * @param init - The settings of the request; its signal aborts the XHR.
      * @returns The response, whatever its status.
+     * @see tests/Unit/Transport/XhrTransport
      */
     public send(url: string | Request, init: RequestInit): Promise<Response> {
         this.sent = 0;
@@ -40,7 +42,8 @@ export default class XhrTransport implements Transport {
             const { signal } = init;
 
             if (signal?.aborted) {
-                reject(XhrTransport.reason(signal));
+                reject(Abort.reason(signal));
+
                 return;
             }
 
@@ -51,8 +54,9 @@ export default class XhrTransport implements Transport {
                 this.finish(init.body ?? null);
                 resolve(XhrTransport.response(xhr));
             };
+
             xhr.onerror = (): void => reject(new TypeError('Network request failed'));
-            xhr.onabort = (): void => reject(XhrTransport.reason(signal ?? null));
+            xhr.onabort = (): void => reject(Abort.reason(signal ?? null));
             xhr.onloadend = (): void => signal?.removeEventListener('abort', abort);
             signal?.addEventListener('abort', abort, { once: true });
 
@@ -74,12 +78,14 @@ export default class XhrTransport implements Transport {
         }
 
         const xhr = new XMLHttpRequest();
+
         xhr.open(init.method ?? 'GET', url);
         xhr.responseType = 'arraybuffer';
         xhr.withCredentials = init.credentials === 'include';
         new Headers(init.headers).forEach((value, name) => xhr.setRequestHeader(name, value));
 
         const size = XhrTransport.bodySize(init.body ?? null);
+
         xhr.upload.onprogress = (event): void => {
             this.sent = event.loaded;
             this.upload(Meter.of(event.loaded, event.lengthComputable ? event.total : size));
@@ -87,6 +93,7 @@ export default class XhrTransport implements Transport {
 
         if (this.download) {
             const { download } = this;
+
             xhr.onprogress = (event): void => download(Meter.of(event.loaded, XhrTransport.size(event)));
         }
 
@@ -126,7 +133,9 @@ export default class XhrTransport implements Transport {
             return body.size;
         }
 
-        return body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? body.byteLength : null;
+        const bytes = body instanceof ArrayBuffer || ArrayBuffer.isView(body);
+
+        return bytes ? body.byteLength : null;
     }
 
     /**
@@ -162,20 +171,5 @@ export default class XhrTransport implements Transport {
         const body = EMPTY.includes(xhr.status) ? null : new Uint8Array(xhr.response as ArrayBuffer);
 
         return new Response(body, { status: xhr.status, statusText: xhr.statusText, headers });
-    }
-
-    /**
-     * @summary The error an aborted request rejects with: the reason of the signal, or an `AbortError`.
-     *
-     * @param signal - The aborted signal.
-     * @returns The error.
-     */
-    private static reason(signal: AbortSignal | null): Error {
-        const reason: unknown = signal?.reason;
-
-        // Not instanceof Error: a reason made by AbortSignal.timeout() may come from another realm
-        return typeof reason === 'object' && reason !== null
-            ? (reason as Error)
-            : new DOMException('The operation was aborted', 'AbortError');
     }
 }

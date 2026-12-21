@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import type { Extension } from '@Http/Contract/Extension';
 import Delivery from '@Http/Delivery/Delivery';
+import { progress } from '@metapraxis/jext-http/progress';
+
+/** The transport the progress plugin picks for a request. */
+const pick = (progress as Extension).transport as NonNullable<Extension['transport']>;
 
 class FakeXhr {
     public static last: FakeXhr | null = null;
@@ -60,17 +65,18 @@ describe('Delivery.send should send through XMLHttpRequest', () => {
         fetch = vi.spyOn(globalThis, 'fetch');
     });
 
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
-    });
-
     it('when an upload listener is given', async () => {
         FakeXhr.last = null;
+        const options = { onUploadProgress: vi.fn() };
 
-        await Delivery.send('/upload', { method: 'POST', body: 'x' }, { onUploadProgress: vi.fn() });
+        await Delivery.send({ url: '/upload', init: { method: 'POST', body: 'x' } }, 0, pick('/upload', options));
 
         expect(FakeXhr.last).not.toBeNull();
         expect(fetch).not.toHaveBeenCalled();
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

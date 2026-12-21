@@ -17,6 +17,7 @@ import type { Failure } from '@Http/Contract/Failure';
  * if (error) {
  *     console.log(error.status, error.message, error.data); // 404 '404 Not Found' { message: 'User not found' }
  * }
+ * @see tests/Unit/Error/HttpError
  */
 export default class HttpError<E = unknown> extends Error {
     /** HTTP status of the response, `0` when no response arrived (network error, timeout, abort). */
@@ -35,5 +36,27 @@ export default class HttpError<E = unknown> extends Error {
         this.response = failure.response;
         this.data = failure.data;
         this.cause = failure.cause;
+    }
+
+    /**
+     * @summary The error as a plain object, for logs and `JSON.stringify()`: an `Error` alone serializes to `{}`.
+     *
+     * @description The response and the cause are left out: neither turns into JSON; the URL of the response stays.
+     *
+     * @returns The name, the message, the status, the URL of the response (`null` without one) and the decoded body.
+     *
+     * @example
+     * const { error } = await http.get('/api/users/42');
+     * JSON.stringify(error); // '{"name":"HttpError","message":"404 Not Found","status":404,"url":"…","data":{…}}'
+     * @see tests/Unit/Error/HttpError
+     */
+    public toJSON(): Record<string, unknown> {
+        return {
+            name: this.name,
+            message: this.message,
+            status: this.status,
+            url: this.response?.url ?? null,
+            data: this.data,
+        };
     }
 }

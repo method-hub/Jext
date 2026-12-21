@@ -57,14 +57,10 @@ class FakeXhr {
 
 describe('XhrTransport.send should report the upload progress of the XHR', () => {
     let original: typeof XMLHttpRequest;
+
     beforeEach(() => {
         original = globalThis.XMLHttpRequest;
         globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
-    });
-
-    afterEach(() => {
-        globalThis.XMLHttpRequest = original;
-        vi.restoreAllMocks();
     });
 
     it('when the XHR knows the total', async () => {
@@ -76,5 +72,10 @@ describe('XhrTransport.send should report the upload progress of the XHR', () =>
             { loaded: 50, total: 100, percent: 50 },
             { loaded: 100, total: 100, percent: 100 },
         ]);
+    });
+
+    afterEach(() => {
+        globalThis.XMLHttpRequest = original;
+        vi.restoreAllMocks();
     });
 });

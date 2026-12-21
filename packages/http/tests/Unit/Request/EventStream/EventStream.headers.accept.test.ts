@@ -24,6 +24,7 @@ describe('EventStream should keep the Accept header that was set', () => {
         }
 
         const [[, init]] = stream.mock.calls;
+
         expect(new Headers(init.headers).get('Accept')).toBe('text/plain');
     });
 });

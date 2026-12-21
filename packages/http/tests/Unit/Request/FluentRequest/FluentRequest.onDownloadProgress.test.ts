@@ -11,7 +11,7 @@ describe('FluentRequest.onDownloadProgress should pass the listener to the sende
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit, SendOptions]) => Promise<Result<unknown>>>()
-            .mockResolvedValue({ data: null, error: null });
+            .mockResolvedValue({ data: null, error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'POST',
             url: 'https://api.example.com/files',
@@ -25,6 +25,7 @@ describe('FluentRequest.onDownloadProgress should pass the listener to the sende
         await request.onDownloadProgress(listener);
 
         const [[, , options]] = send.mock.calls;
+
         expect(options.onDownloadProgress).toBe(listener);
     });
 });

@@ -1,5 +1,6 @@
 import SetRoot from '@Collection/Set/SetRoot';
 import type SetExtensions from '@Collection/Set/SetExtensions';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 
 /**
  * @summary Native `Set.prototype` methods that return a wrapper or a value.
@@ -7,7 +8,7 @@ import type SetExtensions from '@Collection/Set/SetExtensions';
  * @template T - The value type of the wrapped set.
  *
  * @example
- * collection(new Set([1])).add(2).has(2); // true
+ * collection(new Set([1])).add(2).has(2).get(); // true
  */
 export default abstract class SetPrototype<T> extends SetRoot<T> {
     /**
@@ -27,12 +28,12 @@ export default abstract class SetPrototype<T> extends SetRoot<T> {
      * @summary Checks that the set holds a value, like `Set.prototype.has`.
      *
      * @param value - The value to look for; compared with SameValueZero.
-     * @returns `true` when the set holds the value.
+     * @returns A boolean wrapper, `true` when the set holds the value.
      *
      * @example
-     * collection(new Set([1])).has(1); // true
+     * collection(new Set([1])).has(1).get(); // true
      */
-    public has(value: T): boolean {
-        return this.value.has(value);
+    public has(value: T): BooleanExtensions {
+        return new BooleanExtensions(this.value.has(value));
     }
 }

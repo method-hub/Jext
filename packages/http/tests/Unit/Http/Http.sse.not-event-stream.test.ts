@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.sse should throw an HttpError', () => {
@@ -10,13 +11,13 @@ describe('Http.sse should throw an HttpError', () => {
         );
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when a 2xx response is not text/event-stream', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
 
         const loop = async (): Promise<void> => {
-            for await (const event of http.sse('https://api.example.com/events')) {
+            const events = http.sse('https://api.example.com/events');
+
+            for await (const event of events) {
                 void event;
             }
         };
@@ -27,4 +28,6 @@ describe('Http.sse should throw an HttpError', () => {
             status: 200,
         });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

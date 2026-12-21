@@ -8,6 +8,8 @@
 
 ## What differs
 
+- **jext** installs the `sse` plugin on its client, `http.extend({ use: [sse] })` from `@metapraxis/jext-http/sse`: the
+  core reads JSON and text, and without it `http.sse()` is not in the types.
 - **jext** reads the stream with `for await` over `http.sse(url)`; each event is `{ event, data, id, retry }`, and the
   parser follows the specification: comments, `retry:`, CRLF and data of several lines.
 - **fetch**, **ky** and **ofetch** give the body as a stream; the lesson reads it with a hand-written parser that knows

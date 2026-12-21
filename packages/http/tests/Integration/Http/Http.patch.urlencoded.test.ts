@@ -20,6 +20,7 @@ describe('Http.patch should send a URL-encoded body to a local server', () => {
     beforeAll(async () => {
         server = createServer((request, response) => {
             const chunks: Buffer[] = [];
+
             request.on('data', (chunk: Buffer) => chunks.push(chunk));
             request.on('end', () => {
                 const echo: Echo = {
@@ -28,6 +29,7 @@ describe('Http.patch should send a URL-encoded body to a local server', () => {
                     contentType: request.headers['content-type'] ?? null,
                     body: Buffer.concat(chunks).toString(),
                 };
+
                 response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(echo));
             });
         });
@@ -36,17 +38,18 @@ describe('Http.patch should send a URL-encoded body to a local server', () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/users`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when the body is URLSearchParams', async () => {
         const http = new Bootstrap().init();
+        const request = http.patch<Echo>(url).body(new URLSearchParams({ name: 'Alice Smith' }));
 
-        const { data } = await http.patch<Echo>(url).body(new URLSearchParams({ name: 'Alice Smith' }));
+        const { data } = await request;
 
         expect(data?.contentType).toMatch(/^application\/x-www-form-urlencoded/);
         expect(data?.body).toBe('name=Alice+Smith');
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

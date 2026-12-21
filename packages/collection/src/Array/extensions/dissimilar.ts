@@ -1,10 +1,11 @@
+import { unique } from './unique';
+
 /**
- * @summary Creates a new array containing only the unique elements from the source array.
+ * @summary Alias for `unique`.
  *
- * @description This function uses a `Set` to efficiently remove all duplicate values. The order of the first occurrence
- * of each element is preserved.
+ * @example
+ * dissimilar([1, 1, 2, 3, 3]); // [1, 2, 3]
  *
- * @param array - The array to deduplicate.
- * @returns A new array with the first occurrence of every value.
+ * @see tests/Unit/Array/Extensions/Units/dissimilar
  */
-export const dissimilar = <A>(array: A[]): A[] => [...new Set(array)];
+export const dissimilar = unique;

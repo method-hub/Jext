@@ -6,6 +6,7 @@ describe('Inflight.send should reject without starting the request', () => {
         const inflight = new Inflight();
         const start = vi.fn((_signal: AbortSignal) => Promise.resolve(new Response('ok')));
         const controller = new AbortController();
+
         controller.abort();
 
         const waiting = inflight.send('k', controller.signal, start);

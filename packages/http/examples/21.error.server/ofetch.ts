@@ -13,6 +13,7 @@ export default async function run(): Promise<Failure> {
         if (error instanceof FetchError && error.response) {
             return { status: error.response.status, body: String(error.data) };
         }
+
         throw error;
     }
 

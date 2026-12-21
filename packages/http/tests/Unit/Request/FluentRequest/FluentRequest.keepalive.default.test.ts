@@ -10,7 +10,7 @@ describe('FluentRequest should not keep the request alive', () => {
     beforeEach(() => {
         send = vi
             .fn<(...args: [string, RequestInit]) => Promise<Result<string>>>()
-            .mockResolvedValue({ data: 'ok', error: null });
+            .mockResolvedValue({ data: 'ok', error: null, response: new Response() });
         request = new FluentRequest<string>({ send } as unknown as Sender, {
             method: 'GET',
             url: 'https://api.example.com/users',
@@ -22,6 +22,7 @@ describe('FluentRequest should not keep the request alive', () => {
         await request;
 
         const [[, init]] = send.mock.calls;
+
         expect(init.keepalive).toBe(false);
     });
 });

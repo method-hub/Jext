@@ -1,6 +1,7 @@
 import ArrayExtensions from '@Collection/Array/ArrayExtensions';
 import NumberPipeline from '@Collection/Number/NumberPipeline';
 import ObjectExtensions from '@Collection/Object/ObjectExtensions';
+import BooleanExtensions from '@Collection/Boolean/BooleanExtensions';
 
 /**
  * @summary Conversions of a number into other formats and types.
@@ -38,13 +39,13 @@ export default abstract class NumberRoot extends NumberPipeline {
     /**
      * @summary Turns the number into a boolean.
      *
-     * @returns `false` for `0`, `-0` and `NaN`, otherwise `true`.
+     * @returns A boolean wrapper, `false` for `0`, `-0` and `NaN`, otherwise `true`.
      *
      * @example
-     * collection(0).toBoolean(); // false
+     * collection(0).toBoolean().get(); // false
      */
-    public toBoolean(): boolean {
-        return Boolean(this.value);
+    public toBoolean(): BooleanExtensions {
+        return new BooleanExtensions(Boolean(this.value));
     }
 
     /**

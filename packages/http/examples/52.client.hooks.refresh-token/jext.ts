@@ -1,4 +1,5 @@
 import { http, type AfterResponse, type BeforeRequest } from '@metapraxis/jext-http';
+import { hooks } from '@metapraxis/jext-http/hooks';
 import { API } from '../api';
 
 interface User {
@@ -11,7 +12,9 @@ let token = 'expired-token';
 
 function signed(init: RequestInit): RequestInit {
     const headers = new Headers(init.headers);
+
     headers.set('Authorization', `Bearer ${token}`);
+
     return { ...init, headers };
 }
 
@@ -35,10 +38,12 @@ const renew: AfterResponse = async (response, { url, init }) => {
     }
 
     await refresh();
+
     return fetch(url, signed(init));
 };
 
-const api = http.extend({ baseUrl: API, hooks: { beforeRequest: [sign], afterResponse: [renew] } });
+// The hooks plugin runs the hooks of a client; the core alone has none
+const api = http.extend({ baseUrl: API, use: [hooks], hooks: { beforeRequest: [sign], afterResponse: [renew] } });
 
 export default async function run(): Promise<string> {
     token = 'expired-token';

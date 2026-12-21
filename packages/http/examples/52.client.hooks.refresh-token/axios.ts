@@ -13,6 +13,7 @@ const api = axios.create({ baseURL: API });
 
 api.interceptors.request.use((config) => {
     config.headers.set('Authorization', `Bearer ${token}`);
+
     return config;
 });
 
@@ -29,8 +30,10 @@ api.interceptors.response.use(null, async (error: unknown) => {
         `${API}/login`,
         new URLSearchParams({ username: 'alice', password: 'wonderland' })
     );
+
     ({ token } = data);
     config.retried = true;
+
     return api(config);
 });
 
@@ -43,7 +46,7 @@ export default async function run(): Promise<string> {
     } catch (error) {
         // An error status: the AxiosError carries the response
         if (axios.isAxiosError(error) && error.response) {
-            throw new Error(`${error.response.status} ${error.response.statusText}`);
+            throw new Error(`${error.response.status} ${error.response.statusText}`, { cause: error });
         }
 
         throw error; // no response: the network, a timeout

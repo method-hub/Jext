@@ -20,17 +20,17 @@ describe('Http.send should return an ArrayBuffer with the original bytes from a 
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/data.bin`;
     });
 
-    afterAll(async () => {
-        server.closeAllConnections();
-        await new Promise((resolve) => server.close(resolve));
-    });
-
     it('when Content-Type is application/octet-stream', async () => {
         const http = new Bootstrap().init();
 
         const { data } = await http.send<ArrayBuffer>(url);
 
         expect(data).toBeInstanceOf(ArrayBuffer);
-        expect(Buffer.from(data)).toEqual(body);
+        expect(Buffer.from(data ?? new ArrayBuffer(0))).toEqual(body);
+    });
+
+    afterAll(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
     });
 });

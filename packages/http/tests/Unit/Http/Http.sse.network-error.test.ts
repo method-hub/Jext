@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Http from '@Http/Http';
-import Root from '@Http/Root/Root';
+import Kit from '@Http/Root/Kit';
+import { sse } from '@metapraxis/jext-http/sse';
 import TextParser from '@Http/Parsers/TextParser';
 
 describe('Http.sse should throw an HttpError with status 0', () => {
@@ -8,13 +9,13 @@ describe('Http.sse should throw an HttpError with status 0', () => {
         vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     });
 
-    afterEach(() => vi.restoreAllMocks());
-
     it('when the connection cannot be made and reconnect is off', async () => {
-        const http = new Http(new Root<string>().add(new TextParser()));
+        const http = new Http(new Kit([{ decoder: new TextParser(), rank: 0 }])).extend({ use: [sse] });
 
         const loop = async (): Promise<void> => {
-            for await (const event of http.sse('https://api.example.com/events')) {
+            const stream = http.sse('https://api.example.com/events');
+
+            for await (const event of stream) {
                 void event;
             }
         };
@@ -26,4 +27,6 @@ describe('Http.sse should throw an HttpError with status 0', () => {
             cause: new TypeError('Failed to fetch'),
         });
     });
+
+    afterEach(() => vi.restoreAllMocks());
 });

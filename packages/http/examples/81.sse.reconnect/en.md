@@ -9,6 +9,8 @@ and the stream ends. Every tab returns the data of all three events.
 
 ## What differs
 
+- **jext** installs the `sse` plugin on its client, `http.extend({ use: [sse] })` from `@metapraxis/jext-http/sse`: the
+  core reads JSON and text, and without it `http.sse()` is not in the types.
 - **jext** reconnects with `.reconnect({ retries, delay })` (or `.reconnect()` without a limit): it waits, sends
   `Last-Event-ID` with the last id and takes the wait from `retry:` when the server sends one. The end of the stream
   ends the loop; `retries` counts drops in a row.

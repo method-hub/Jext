@@ -250,7 +250,9 @@ const feed = api.get<Feed>('/feed').paginate({ next: (page) => page.after && `/f
    itself, with one it returns a copy at that URL (`at()`), with the same method, headers, body and options but without
    the parameters of `.query()`, because the URL of a next page holds its own.
 2. `Pager.walk()` awaits the first page and yields its `{ data, error }`.
-3. It stops after an error (the error is the last result given), after `max` pages, or when there is no next page.
+3. It stops after an error (the error is the last result given), after `max` pages, when there is no next page, or
+   when the next URL is one it has already read: a buggy API whose links form a loop ends the walk instead of
+   sending requests forever (`Pager` keeps the URLs of the walk in a `Set`).
 4. The next URL is `next(data, response)`, or the `rel="next"` link of the `Link` header (`rel` may list several
    relations, `rel="next last"`). A relative URL is resolved against the URL of the page; a response built in memory
    has no URL, so a relative one then goes through the `baseUrl` of the client.

@@ -184,12 +184,16 @@ takes a place, whatever the order of `use`.
 3. `pump()` drops the starts older than `rate.per`, then starts waiting requests from the first one while fewer than
    `limit` are active and fewer than `rate.count` started in the window. When only the rate holds the first one back,
    it sets a timer for the moment the oldest start leaves the window.
-4. The request runs; when its response arrives or it fails, `hold()` gives the place back and calls `pump()` again.
-5. A signal that aborts while the request waits takes it out of `waiting`; it rejects with the reason of the signal, as
-   `fetch` does, and never takes a place.
+4. The request runs. With a `rate`, `share()` also gives `run` a `pace()` in its options: the retry plugin calls it
+   before every repeated attempt, and it waits until the window has room and counts the start, so a retry never sends
+   more requests to the server than the rate allows (an attempt is a request to the server; the place in `limit` stays
+   the same).
+5. When the response arrives or the request fails, `hold()` gives the place back and calls `pump()` again.
+6. A signal that aborts while the request waits takes it out of `waiting`; it rejects with the reason of the signal, as
+   `fetch` does, and never takes a place. A retry that waits in `pace()` ends the same way.
 
 A place is held until the response headers arrive, not until the body is read. Retries of one request keep its
-place. Each client created with `extend()` has its own queue.
+place in `limit`, but each of them is a start for `rate`. Each client created with `extend()` has its own queue.
 
 ### Groups: `all`, `allSettled`, `any`, `race`
 
@@ -246,7 +250,9 @@ const feed = api.get<Feed>('/feed').paginate({ next: (page) => page.after && `/f
    itself, with one it returns a copy at that URL (`at()`), with the same method, headers, body and options but without
    the parameters of `.query()`, because the URL of a next page holds its own.
 2. `Pager.walk()` awaits the first page and yields its `{ data, error }`.
-3. It stops after an error (the error is the last result given), after `max` pages, or when there is no next page.
+3. It stops after an error (the error is the last result given), after `max` pages, when there is no next page, or
+   when the next URL is one it has already read: a buggy API whose links form a loop ends the walk instead of
+   sending requests forever (`Pager` keeps the URLs of the walk in a `Set`).
 4. The next URL is `next(data, response)`, or the `rel="next"` link of the `Link` header (`rel` may list several
    relations, `rel="next last"`). A relative URL is resolved against the URL of the page; a response built in memory
    has no URL, so a relative one then goes through the `baseUrl` of the client.

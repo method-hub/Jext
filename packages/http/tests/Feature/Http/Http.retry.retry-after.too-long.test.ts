@@ -19,7 +19,7 @@ describe('http should give the error status without repeating the request', () =
         origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    it('when Retry-After asks to wait longer than a timer holds', async () => {
+    it('when Retry-After asks to wait longer than a timer holds, beyond the ceiling of 60 s', async () => {
         const client = http.extend({ use: [retry] });
         const request = client.get(`${origin}/busy`).retry(1);
 

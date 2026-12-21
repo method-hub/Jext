@@ -166,10 +166,12 @@ flowchart TD
 
 `Retry-After` is read from the response that is repeated, as a number of seconds or an HTTP date. A date in the
 past means no wait; a negative number or a value that is neither is invalid, and the delay is used. A network
-error has no response, so it always uses the delay. A wait longer than a timer holds (2^31 − 1 ms, about 24.8 days),
-from `Retry-After` or from the backoff, is not waited for: the attempt is not repeated and its response is the result
-([ADR 0023](../../adr/en/0023-timeouts-retries-requests.md)). A timer given more fires at once, so without this check
-the server's "come back in a month" would be a repeat after 1 ms.
+error has no response, so it always uses the delay. A `Retry-After` longer than 60 seconds is not waited for: the
+attempt is not repeated and its response (the 503 or 429) is the result at once, so a proxy that says "come back
+tomorrow" does not freeze the request ([ADR 0032](../../adr/en/0032-retry-after-ceiling.md)); an app that wants to wait
+longer reads the header from `error.response` and schedules the repeat itself. A backoff longer than a timer holds
+(2^31 − 1 ms, about 24.8 days) is not waited for either ([ADR 0023](../../adr/en/0023-timeouts-retries-requests.md)): a
+timer given more fires at once, so without this check it would be a repeat after 1 ms.
 
 ## Timeout: one per attempt
 
@@ -185,6 +187,9 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
   of the abort: `controller.abort('user-cancel')` rejects `fetch` with the string itself, which has no name to
   check, so `Retrying` looks at the signal of the caller, not at the error. With a string reason `cause` is the
   string.
+- The attempt ends when its signal aborts even if the transport does not listen to it: `Delivery.send()` races the
+  transport against the signal, so a `fetch` of the app that ignores the signal and never settles still gives the
+  timeout error on time (or the caller's abort).
 - Without a timeout (`0` or none) `init` reaches `fetch` unchanged.
 - A `Request` object given to `send()` keeps its own signal: when `init` has none, the timer joins the signal of the
   `Request` instead of replacing it, so aborting the `Request` stops the attempt and the waits

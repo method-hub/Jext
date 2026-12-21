@@ -10,4 +10,6 @@ Proved by:
 
 - [Unit: Http.send.decode-error](../../../tests/Unit/Http/Http.send.decode-error.test.ts)
 - [Integration: Http.send.invalid-json](../../../tests/Integration/Http/Http.send.invalid-json.test.ts)
+- [Unit: XmlParser.wrap.malformed](../../../tests/Unit/Parsers/XmlParser/XmlParser.wrap.malformed.test.ts),
+  [Feature: Http.xml.malformed](../../../tests/Feature/Http/Http.xml.malformed.test.ts)
 - lesson [24.error.invalid-json](../../../examples/24.error.invalid-json/en.md)

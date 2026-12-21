@@ -246,7 +246,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | 1 | `EmptyParser` · 0 · ядро | статус 204, 205, 304, `Content-Length: 0`, ответ без тела (HEAD) | `null` |
 | 2 | `JsonParser` · 10 · ядро | `application/json`, `*+json`, по типу до `;` целиком (`application/jsonl` и `application/jsonlines` не JSON); тело, которое парсится как JSON, если Content-Type нет: когда JSON последний декодер, который может взять такое тело, `readUntyped()` читает само тело один раз (не JSON: эти байты как `ArrayBuffer`); иначе копия читается один раз, и `wrap()` отдаёт это значение, а не парсит снова ([ADR 0031](../../adr/ru/0031-speed-for-core-bytes.md)) | разобранный JSON |
-| 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются) |
+| 3 | `XmlParser` · 20 · `xml` | `application/xml`, `text/xml`, `*+xml` (SVG, Atom, SOAP…) | обычный объект (`fast-xml-parser`, атрибуты отбрасываются); некорректный документ сначала проверяется `XMLValidator` и бросает `SyntaxError`, поэтому результат это `HttpError` со статусом ответа |
 | 4 | `UrlEncodedParser` · 30 · `form` | `application/x-www-form-urlencoded` | `URLSearchParams` |
 | 5 | `FormDataParser` · 40 · `form` | `multipart/form-data` | `FormData` |
 | 6 | `DomParser` · 50 · `html` | `text/html` | `Document` (нужен `DOMParser`: браузер или jsdom) |

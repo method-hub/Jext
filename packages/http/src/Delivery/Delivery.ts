@@ -13,6 +13,9 @@ export default class Delivery {
     /**
      * @summary Sends one attempt, aborted after `timeout` ms when it is set.
      *
+     * @description With a timeout the attempt rejects with the reason of its signal as soon as the signal aborts, even
+     * when the transport does not listen to it (a `fetch` of the app that never settles): the timeout always ends the
+     * attempt.
      * @param request - The URL (or a `Request`) and its settings.
      * @param timeout - The time the attempt may take in ms; `0` or none means no limit.
      * @param transport - Sends the attempt.
@@ -26,9 +29,17 @@ export default class Delivery {
         }
 
         // The signal of a Request object cancels it as well: the timer joins it instead of replacing it
-        const signal = init.signal ?? (url instanceof Request ? url.signal : null);
+        const signal = Delivery.signal(init.signal ?? (url instanceof Request ? url.signal : null), timeout);
+        const sending = transport.send(url, { ...init, signal });
 
-        return transport.send(url, { ...init, signal: Delivery.signal(signal, timeout) });
+        // A fetch of the app may ignore the signal: the attempt still ends when the signal aborts, with its reason (a
+        // TimeoutError or the caller's), as fetch rejects. The signal of a timeout always fires, so the listener goes too
+        const aborted = new Promise<never>((_resolve, reject) => {
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+
+        return Promise.race([sending, aborted]);
     }
 
     /**

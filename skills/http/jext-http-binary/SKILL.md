@@ -1,6 +1,6 @@
 ---
 name: jext-http-binary
-description: Decode files and media with the binary plugin of @metapraxis/jext-http: attachments, images, audio, video as Blob, application/octet-stream as ArrayBuffer, .as('blob'), .as('arrayBuffer'). Use for downloads, images and binary protocols.
+description: "Decode files and media with the binary plugin of @metapraxis/jext-http: attachments, images, audio, video as Blob, application/octet-stream as ArrayBuffer, .as('blob'), .as('arrayBuffer'). Use for downloads, images and binary protocols."
 ---
 
 # jext-http-binary

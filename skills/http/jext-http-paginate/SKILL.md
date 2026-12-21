@@ -1,6 +1,6 @@
 ---
 name: jext-http-paginate
-description: Walk paginated APIs with for await using the paginate plugin of @metapraxis/jext-http: Link rel=next by default, a custom next() for cursors and page numbers, max pages. Use when reading all pages of a list endpoint.
+description: "Walk paginated APIs with for await using the paginate plugin of @metapraxis/jext-http: Link rel=next by default, a custom next() for cursors and page numbers, max pages. Use when reading all pages of a list endpoint."
 ---
 
 # jext-http-paginate

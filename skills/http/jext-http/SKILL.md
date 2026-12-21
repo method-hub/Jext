@@ -1,6 +1,6 @@
 ---
 name: jext-http
-description: Overview of @metapraxis/jext-http, a small fetch-based HTTP client built as a core plus plugins. Use when a project imports @metapraxis/jext-http or @metapraxis/jext, when choosing which jext-http plugin a feature needs, or before writing any request code with it. Points to the jext-http-core, jext-http-migrate and per-plugin skills.
+description: "Overview of @metapraxis/jext-http, a small fetch-based HTTP client built as a core plus plugins. Use when a project imports @metapraxis/jext-http or @metapraxis/jext, when choosing which jext-http plugin a feature needs, or before writing any request code with it. Points to the jext-http-core, jext-http-migrate and per-plugin skills."
 ---
 
 # jext-http

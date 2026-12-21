@@ -1,6 +1,6 @@
 ---
 name: jext-http-core
-description: Core API of @metapraxis/jext-http without plugins. Use when writing or reviewing requests with http.get/post/put/patch/delete/head/send, reading the { data, error, response } result, setting headers, query, body, timeout, signal, baseUrl, fetch init options, a custom fetch, extend(), unwrap() or .as() formats.
+description: "Core API of @metapraxis/jext-http without plugins. Use when writing or reviewing requests with http.get/post/put/patch/delete/head/send, reading the { data, error, response } result, setting headers, query, body, timeout, signal, baseUrl, fetch init options, a custom fetch, extend(), unwrap() or .as() formats."
 ---
 
 # jext-http-core

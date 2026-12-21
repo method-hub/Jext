@@ -1,6 +1,6 @@
 ---
 name: jext-http-html
-description: Decode HTML responses into a DOM Document with the html plugin of @metapraxis/jext-http (DOMParser). Use when fetching text/html pages or fragments to query them in the browser.
+description: "Decode HTML responses into a DOM Document with the html plugin of @metapraxis/jext-http (DOMParser). Use when fetching text/html pages or fragments to query them in the browser."
 ---
 
 # jext-http-html

@@ -1,6 +1,6 @@
 ---
 name: jext-http-mock
-description: Answer requests from routes instead of the network with the mock plugin of @metapraxis/jext-http: mock({ 'GET /users/:id': handler }). Use in unit tests, Storybook and prototypes, or when replacing axios-mock-adapter or fetch spies.
+description: "Answer requests from routes instead of the network with the mock plugin of @metapraxis/jext-http: mock({ 'GET /users/:id': handler }). Use in unit tests, Storybook and prototypes, or when replacing axios-mock-adapter or fetch spies."
 ---
 
 # jext-http-mock

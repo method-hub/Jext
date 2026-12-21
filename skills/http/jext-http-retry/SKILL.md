@@ -1,6 +1,6 @@
 ---
 name: jext-http-retry
-description: Repeat failed requests in @metapraxis/jext-http with the retry plugin: backoff, Retry-After, which methods and statuses repeat. Use when a request should survive a 503, 429, 502 or a dropped connection, or when porting retries from ky, ofetch or axios-retry.
+description: "Repeat failed requests in @metapraxis/jext-http with the retry plugin: backoff, Retry-After, which methods and statuses repeat. Use when a request should survive a 503, 429, 502 or a dropped connection, or when porting retries from ky, ofetch or axios-retry."
 ---
 
 # jext-http-retry

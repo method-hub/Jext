@@ -1,6 +1,6 @@
 ---
 name: jext-http-dedupe
-description: Share one network request between identical GET and HEAD requests in flight with the dedupe plugin of @metapraxis/jext-http. Use when several components ask for the same resource at the same time (current user, config, feature flags).
+description: "Share one network request between identical GET and HEAD requests in flight with the dedupe plugin of @metapraxis/jext-http. Use when several components ask for the same resource at the same time (current user, config, feature flags)."
 ---
 
 # jext-http-dedupe

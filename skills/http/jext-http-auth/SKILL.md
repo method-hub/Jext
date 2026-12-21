@@ -1,6 +1,6 @@
 ---
 name: jext-http-auth
-description: Sign every request with a token and renew it once on 401 with the auth plugin of @metapraxis/jext-http. Use when an API needs a Bearer (or other scheme) token, when porting a refresh-token interceptor from axios, ky or ofetch.
+description: "Sign every request with a token and renew it once on 401 with the auth plugin of @metapraxis/jext-http. Use when an API needs a Bearer (or other scheme) token, when porting a refresh-token interceptor from axios, ky or ofetch."
 ---
 
 # jext-http-auth

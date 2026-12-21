@@ -1,6 +1,6 @@
 ---
 name: jext-http-progress
-description: Track upload and download progress with the progress plugin of @metapraxis/jext-http: onUploadProgress through XMLHttpRequest, onDownloadProgress on any request. Use for file uploads with a progress bar or large downloads.
+description: "Track upload and download progress with the progress plugin of @metapraxis/jext-http: onUploadProgress through XMLHttpRequest, onDownloadProgress on any request. Use for file uploads with a progress bar or large downloads."
 ---
 
 # jext-http-progress

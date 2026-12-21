@@ -17,5 +17,6 @@ npx skills add method-hub/jext                       # choose interactively
 npx skills add method-hub/jext --skill 'jext-http*'  # every jext-http skill
 ```
 
-Rules for authors: English only; the folder name equals `name` in the front matter; a change to a plugin's public
+Rules for authors: English only; the folder name equals `name` in the front matter, and `description` is a quoted
+string (a `: ` inside an unquoted one breaks the YAML); a change to a plugin's public
 API, or a new plugin, updates or adds its skill in the same pull request.

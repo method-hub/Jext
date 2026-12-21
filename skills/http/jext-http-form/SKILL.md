@@ -1,6 +1,6 @@
 ---
 name: jext-http-form
-description: Decode form responses with the form plugin of @metapraxis/jext-http: multipart/form-data as FormData, application/x-www-form-urlencoded as URLSearchParams. Use when a server answers with form-encoded bodies. Sending forms needs no plugin.
+description: "Decode form responses with the form plugin of @metapraxis/jext-http: multipart/form-data as FormData, application/x-www-form-urlencoded as URLSearchParams. Use when a server answers with form-encoded bodies. Sending forms needs no plugin."
 ---
 
 # jext-http-form

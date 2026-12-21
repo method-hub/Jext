@@ -1,6 +1,6 @@
 ---
 name: jext-http-ndjson
-description: Read NDJSON and JSON Lines with the ndjson plugin of @metapraxis/jext-http: http.ndjson() streams parsed lines with for await, .as('ndjson') reads a whole response as an array. Use for log tails, long exports and streaming model output.
+description: "Read NDJSON and JSON Lines with the ndjson plugin of @metapraxis/jext-http: http.ndjson() streams parsed lines with for await, .as('ndjson') reads a whole response as an array. Use for log tails, long exports and streaming model output."
 ---
 
 # jext-http-ndjson

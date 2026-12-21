@@ -1,6 +1,6 @@
 ---
 name: jext-http-sse
-description: Read Server-Sent Events with the sse plugin of @metapraxis/jext-http: http.sse() with for await, POST bodies, headers, reconnects with Last-Event-ID, JSON events. Use for text/event-stream endpoints, LLM streaming APIs, or replacing EventSource.
+description: "Read Server-Sent Events with the sse plugin of @metapraxis/jext-http: http.sse() with for await, POST bodies, headers, reconnects with Last-Event-ID, JSON events. Use for text/event-stream endpoints, LLM streaming APIs, or replacing EventSource."
 ---
 
 # jext-http-sse

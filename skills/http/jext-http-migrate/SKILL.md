@@ -1,6 +1,6 @@
 ---
 name: jext-http-migrate
-description: Move HTTP code from axios, ky, ofetch or plain fetch to @metapraxis/jext-http. Use when replacing another HTTP client with jext-http, porting interceptors, instances, retries, timeouts or error handling, or reviewing a migration diff.
+description: "Move HTTP code from axios, ky, ofetch or plain fetch to @metapraxis/jext-http. Use when replacing another HTTP client with jext-http, porting interceptors, instances, retries, timeouts or error handling, or reviewing a migration diff."
 ---
 
 # jext-http-migrate

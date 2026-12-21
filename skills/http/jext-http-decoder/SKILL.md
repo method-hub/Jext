@@ -1,6 +1,6 @@
 ---
 name: jext-http-decoder
-description: Add your own response format (YAML, TOML, MessagePack, protobuf) to @metapraxis/jext-http with decoder({ name, accepts, read, rank }). Use when the built-in formats and plugins do not cover a Content-Type the app needs.
+description: "Add your own response format (YAML, TOML, MessagePack, protobuf) to @metapraxis/jext-http with decoder({ name, accepts, read, rank }). Use when the built-in formats and plugins do not cover a Content-Type the app needs."
 ---
 
 # jext-http-decoder

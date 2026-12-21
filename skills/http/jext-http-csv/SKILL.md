@@ -1,6 +1,6 @@
 ---
 name: jext-http-csv
-description: Decode CSV and TSV responses into string[][] rows with the csv plugin of @metapraxis/jext-http. Use when an endpoint returns text/csv or text/tab-separated-values, or a report export.
+description: "Decode CSV and TSV responses into string[][] rows with the csv plugin of @metapraxis/jext-http. Use when an endpoint returns text/csv or text/tab-separated-values, or a report export."
 ---
 
 # jext-http-csv

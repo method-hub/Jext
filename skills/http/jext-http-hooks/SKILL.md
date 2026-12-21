@@ -1,6 +1,6 @@
 ---
 name: jext-http-hooks
-description: Run code before every request and after every response with the hooks plugin of @metapraxis/jext-http: beforeRequest and afterResponse. Use for logging, tracing headers, request signing, replacing responses, or porting axios interceptors and ky/ofetch hooks.
+description: "Run code before every request and after every response with the hooks plugin of @metapraxis/jext-http: beforeRequest and afterResponse. Use for logging, tracing headers, request signing, replacing responses, or porting axios interceptors and ky/ofetch hooks."
 ---
 
 # jext-http-hooks

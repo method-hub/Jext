@@ -1,6 +1,6 @@
 ---
 name: jext-http-schema
-description: Validate and type response data with any Standard Schema (Zod, Valibot, ArkType) using the schema plugin of @metapraxis/jext-http: .schema(S) and ValidationError. Use when response data must be checked at runtime or typed from a schema.
+description: "Validate and type response data with any Standard Schema (Zod, Valibot, ArkType) using the schema plugin of @metapraxis/jext-http: .schema(S) and ValidationError. Use when response data must be checked at runtime or typed from a schema."
 ---
 
 # jext-http-schema

@@ -1,6 +1,6 @@
 ---
 name: jext-http-charset
-description: Decode response text in the charset the server declares (windows-1251, koi8-r, shift_jis, iso-8859-1…) with the charset plugin of @metapraxis/jext-http. Use when an API or legacy server sends non-UTF-8 JSON, text, XML or CSV and the text comes out garbled.
+description: "Decode response text in the charset the server declares (windows-1251, koi8-r, shift_jis, iso-8859-1…) with the charset plugin of @metapraxis/jext-http. Use when an API or legacy server sends non-UTF-8 JSON, text, XML or CSV and the text comes out garbled."
 ---
 
 # jext-http-charset

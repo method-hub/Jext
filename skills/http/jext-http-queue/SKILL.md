@@ -1,6 +1,6 @@
 ---
 name: jext-http-queue
-description: Limit concurrency and rate of requests and run groups of requests with the queue plugin of @metapraxis/jext-http: queue { limit, rate }, api.all, allSettled, any, race. Use when sending many requests at once, respecting an API rate limit, or replacing Promise.all over requests and p-limit.
+description: "Limit concurrency and rate of requests and run groups of requests with the queue plugin of @metapraxis/jext-http: queue { limit, rate }, api.all, allSettled, any, race. Use when sending many requests at once, respecting an API rate limit, or replacing Promise.all over requests and p-limit."
 ---
 
 # jext-http-queue

@@ -1,6 +1,6 @@
 ---
 name: jext-http-same-origin
-description: Block requests to other origins with the same-origin plugin of @metapraxis/jext-http, so a client's token never leaves its API. Use when a client with baseUrl and credentials may receive absolute URLs from data (Link headers, pagination, user input).
+description: "Block requests to other origins with the same-origin plugin of @metapraxis/jext-http, so a client's token never leaves its API. Use when a client with baseUrl and credentials may receive absolute URLs from data (Link headers, pagination, user input)."
 ---
 
 # jext-http-same-origin

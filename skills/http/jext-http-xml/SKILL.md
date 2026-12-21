@@ -1,6 +1,6 @@
 ---
 name: jext-http-xml
-description: Decode XML responses into objects with the xml plugin of @metapraxis/jext-http (uses fast-xml-parser). Use when an API returns application/xml or text/xml, RSS, Atom or SOAP-like bodies.
+description: "Decode XML responses into objects with the xml plugin of @metapraxis/jext-http (uses fast-xml-parser). Use when an API returns application/xml or text/xml, RSS, Atom or SOAP-like bodies."
 ---
 
 # jext-http-xml

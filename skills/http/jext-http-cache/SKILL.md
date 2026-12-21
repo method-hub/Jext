@@ -1,6 +1,6 @@
 ---
 name: jext-http-cache
-description: Keep GET responses in memory with the cache plugin of @metapraxis/jext-http: ttl, stale-while-revalidate, ETag revalidation, invalidation after writes, clearCache(). Use when an app requests the same data repeatedly and a short staleness is acceptable.
+description: "Keep GET responses in memory with the cache plugin of @metapraxis/jext-http: ttl, stale-while-revalidate, ETag revalidation, invalidation after writes, clearCache(). Use when an app requests the same data repeatedly and a short staleness is acceptable."
 ---
 
 # jext-http-cache

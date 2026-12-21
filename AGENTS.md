@@ -17,7 +17,8 @@ with no runtime dependencies unless an ADR allows one.
 | `website`             | tooling    | Documentation site (VitePress + TypeDoc) built from the packages; not published to npm         |
 
 Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008). For now only
-`@metapraxis/jext-http` is released; the other two are `"private": true` and ignored by changesets (RELEASING.md).
+`@metapraxis/jext-http` is released; the other two are `"private": true` and ignored by changesets, and their changesets wait
+in `.changeset/later/` (RELEASING.md).
 
 ## Goal
 

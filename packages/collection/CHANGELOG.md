@@ -1,5 +1,15 @@
 # @metapraxis/jext-collection
 
+## 0.1.0
+
+### Minor Changes
+
+- a803135: Expand the Array wrapper and publish its standalone extensions. Array writes copy by default; `mutable()` copies the array once and lets the next writes change that copy, `immutable()` turns copying back on, and the array passed to `collection()` is never changed. `push`, `unshift`, `splice`, `after`, `before` and `except` take an array argument as one element, like the native methods. `chunk` is faster.
+- 0f549d4: Add `collection(true)` with `BooleanExtensions` (`and`, `or`, `xor`, `not`, `choose`) and the shared methods `pipe`, `fork`, `is`, `assert`, `catch`, `result`, `whenEmpty`, `whenNotEmpty`, `otherwise` and `validate` (Standard Schema), lazy Array chains with `lazy()`; wrappers support `JSON.stringify` and iteration. Breaking: checks (`every`, `some`, `includes`, `has`, `empty`, `same`, `equal`, `inRange`, `palindrome`, `toBoolean`) return a `BooleanExtensions` (read it with `get()`), and a callback that throws inside a chain fails the chain instead of throwing at once: the error is thrown by `get()` and the other raw-value methods, or handled by `catch` / `result()`.
+- 69907b8: Add plugins: `collection.extend({ use: [...] })` returns a `collection` that also wraps the plugin types. `Set` and `Map` move out of the core into the plugins `@metapraxis/jext-collection/set` and `/map`, and a new plugin `@metapraxis/jext-collection/array-buffer` wraps an `ArrayBuffer`. Breaking: without the plugins `collection(new Set())` and `collection(new Map())` give an object wrapper, and `toSet()` / `toMap()` return the raw `Set` / `Map`.
+- b9d6a5e: `transform`, `up` and `chain` move to the shared `Pipeline`: callbacks get the value without a copy, typed read-only; `transform` keeps the type of the wrapper; `chain` takes 1 to 5 steps and returns the result of the last one.
+- fb5b275: First public release under the `@metapraxis` npm scope. What it contains is listed below in "First public release".
+
 ## First public release
 
 `collection(value)` wraps an array, string, number, object, `Set` or `Map` into a typed, immutable, chainable

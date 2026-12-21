@@ -17,8 +17,11 @@ const { data: user, error } = await http.send<{ id: number; tags: string[] }>('/
 
 if (error) {
     console.error(error.status, error.data);
-} else {
-    console.log(collection(user.tags).unique().get());
+}
+
+if (!error) {
+    const tags = collection(user.tags).unique().get();
+    console.log(tags);
 }
 ```
 

@@ -171,6 +171,38 @@ http.extend({ use: [plugin] })') }`, и ни один декодер не выз
 тело, чей декодер не установлен, достаётся `TextParser` (`text/*`, XML, NDJSON, urlencoded) или запасному
 `ArrayBuffer` (картинки, PDF, octet-stream).
 
+## Кодировка не UTF-8
+
+Ядро читает любое текстовое тело как UTF-8, какой бы `charset` ни назвал его `Content-Type` (HTTP-FMT-11):
+`Response.text()` и `JsonParser` знают только UTF-8, и декодеры плагинов читают тело так же. Старый сервер, который
+отвечает `text/plain; charset=windows-1251`, даёт `'\uFFFD'` на месте каждой кириллической буквы.
+
+Плагин charset ([ADR 0033](../../adr/ru/0033-charset-plugin.md)) даёт часть `recode`. `Kit.decode()` и `Kit.pick()`
+передают ему ответ раньше, чем его увидят `Root` или `Picker`; без плагина ничего не ожидается через `await`:
+
+```mermaid
+sequenceDiagram
+    participant Http
+    participant Kit
+    participant charset as charset.recode
+    participant Root
+    Http->>Kit: decode(response)
+    Kit->>charset: recode(response)
+    charset-->>Kit: new Response(text in UTF-8)
+    Kit->>Root: decode(recoded, lastUntyped)
+    Root-->>Http: data
+```
+
+1. `text/plain; charset=windows-1251` с байтами `CF F0 E8 E2 E5 F2` приходит в `recode()`.
+2. `TextDecoder('windows-1251')` читает их как `'Привет'`.
+3. `recode()` возвращает `new Response('Привет')` со статусом, заголовками, `charset=utf-8` и без `Content-Length`.
+4. `Root` разбирает его как раньше: `TextParser` даёт `'Привет'`; JSON, XML, CSV и `decoder()` работают так же.
+
+Ответ без кодировки или с UTF-8, без тела (204, HEAD), вложение и `.as('blob')` или `.as('arrayBuffer')` передаются
+как пришли: файл сохраняет свои байты. Кодировка, которой не знает `TextDecoder`, бросает `RangeError`:
+`{ data: null, error: HttpError('The response body could not be decoded') }` с ним в `cause`. `http.sse()` и
+`http.ndjson()` читают свои потоки как UTF-8: стандарт SSE не допускает другого.
+
 ## Где это протестировано
 
 | Что | Тесты |
@@ -180,6 +212,7 @@ http.extend({ use: [plugin] })') }`, и ни один декодер не выз
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: что доходит до `send()`, исходный объект не меняется, побеждает последний вызов, опции = цепочка, типы (`@ts-expect-error`) |
 | `http` против локального сервера | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML в `json` |
 | по сети | `tests/Integration/Http/Http.get.as.json` |
+| кодировка не UTF-8 | `tests/Unit/Root/Kit/Kit.decode.recode*`, `Kit.pick.recode*`; `tests/Feature/Http/Http.charset.*`: текст, JSON, XML, `.as('text')`, тело ошибки, без плагина, `.as('arrayBuffer')`, вложение, неизвестная кодировка, UTF-8 |
 
 ## Порядок цепочки
 

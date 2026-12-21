@@ -41,6 +41,7 @@ part of the first installed plugin that has it, or `Kit.missing(feature)`. Every
 | `authorize` | signs a request with a token and renews it once after a 401 | auth | `Kit.part('authorize', 'auth')` |
 | `paginate` | walks the pages of a request | paginate | `Kit.part('paginate', 'paginate')` |
 | `fetch` | answers every request instead of the network | `mock()` | `Kit.fetch()` |
+| `recode` | turns a text body in another charset into UTF-8 before it is decoded | charset | `Kit.decode()`, `Kit.pick()` |
 | `group` | sends a group of requests and ends it like `all`, `allSettled`, `any` or `race` | queue | `Kit.part('group', 'queue')` |
 
 An option (`dedupe: true`, `cache: { ttl }`, `sameOrigin: true`, `retry: 2`, `hooks`, `.schema()`) only turns on a part a
@@ -68,6 +69,7 @@ Sizes are what the plugin adds to the core, minified and gzipped, from `tests/Si
 | `paginate` | `@metapraxis/jext-http/paginate` | `.paginate()`: `for await` over the pages, [Auth, queue, pages and mocks](auth-queue-pages.md#paginate) | — (a paginate) | 0.23 |
 | `csv` | `@metapraxis/jext-http/csv` | CSV and TSV as `string[][]`, `.as('csv')` | `CsvParser` · 90 | 0.28 |
 | `binary` | `@metapraxis/jext-http/binary` | files and media as `Blob`, octet-stream as `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` | `BinaryParser` · 60, `BlobParser` · 70, `MediaParser` · 110 | 0.15 |
+| `charset` | `@metapraxis/jext-http/charset` | text in the charset `Content-Type` declares (`windows-1251`, `koi8-r`, `shift_jis`…) instead of UTF-8, for every format and for `error.data`; attachments, `.as('blob')` and `.as('arrayBuffer')` keep their bytes ([ADR 0033](../../adr/en/0033-charset-plugin.md)) | — (a recode) | 0.24 |
 | `xml` | `@metapraxis/jext-http/xml` | XML as an object, `.as('xml')` | `XmlParser` · 20 | 0.14 + `fast-xml-parser` |
 | `ndjson` | `@metapraxis/jext-http/ndjson` | `http.ndjson()`, a stream of the lines while they arrive; NDJSON and JSON Lines as an array, `.as('ndjson')` | `NdjsonParser` · 80 | 0.83 |
 | `form` | `@metapraxis/jext-http/form` | `FormData` and `URLSearchParams` answers, `.as('formData')`, `.as('urlencoded')` | `UrlEncodedParser` · 30, `FormDataParser` · 40 | 0.09 |

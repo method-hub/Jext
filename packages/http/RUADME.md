@@ -66,6 +66,7 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 | `ndjson` | `http.ndjson()`: строки NDJSON по мере прихода; `application/x-ndjson` и JSON Lines как массив, `.as('ndjson')` |
 | `form` | `multipart/form-data` как `FormData`, `application/x-www-form-urlencoded` как `URLSearchParams` |
 | `binary` | файлы и медиа как `Blob`, `application/octet-stream` как `ArrayBuffer`, `.as('blob')`, `.as('arrayBuffer')` |
+| `charset` | текст в кодировке, которую объявил сервер (`windows-1251`, `koi8-r`, `shift_jis`…), вместо UTF-8: JSON, текст, XML, CSV и тело ошибки |
 | `sse` | `http.sse()`: Server-Sent Events, `text/event-stream` |
 | `progress` | `.onUploadProgress()` и `.onDownloadProgress()` |
 | `dedupe` | `.dedupe()` и `dedupe: true` |

@@ -12,7 +12,7 @@ Read the root `AGENTS.md` first. This file adds what is specific to `@metapraxis
 `Streamer`, `StreamSettings`, `StandardProps`, `StandardResult`, `StandardTypes`, `Client`, `Streaming`,
 `ExtendOptions`, `Plugin`, `Installs`, `Feature`, `Core`, `Installed`, `Chained` and the `Request*` parts of the
 request types. `plugins/<name>.ts` are the plugins (`sse`, `progress`, `dedupe`, `cache`, `schema`, `same-origin`, `retry`, `hooks`, `auth`, `queue`, `paginate`, `xml`, `csv`, `ndjson`, `html`,
-`form`, `binary`, `all`), `mock` (a factory: `mock(routes)` answers from routes instead of the network, `Mocker` in `src/Transport/`, ADR 0027) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
+`form`, `binary`, `charset`, `all`), `mock` (a factory: `mock(routes)` answers from routes instead of the network, `Mocker` in `src/Transport/`, ADR 0027) and `decoder` (a factory: `decoder({ name, accepts, read })` makes a plugin of a
 `CustomParser` subclass for a format of the app, ADR 0016), each a subpath export `@metapraxis/jext-http/<name>`, installed with
 `http.extend({ use: [...] })`; `umd.ts` is the entry of the UMD file with every plugin (ADR 0012, `docs/en/plugins.md`). `http.send(url, init)`
 calls `fetch` and hands the `Response` to `Root`, a Chain of Responsibility over the decoders in `src/Parsers`: the first decoder

@@ -287,7 +287,7 @@ classDiagram
 | `index.ts` | готовый клиент `http`, `HttpError`, `ValidationError`, типы `Result`, `ServerEvent`, `Format`, `Formats`, `StandardSchema`, `InferOutput`, `StreamRequest`, `StreamOptions`, `Reconnect`, `Hooks` и другие |
 | `src/Bootstrap.ts` | ядро: `EmptyParser`, `JsonParser`, `TextParser` с их рангами, в `Kit` |
 | `src/Root/Kit.ts` | декодеры ядра и установленных плагинов, отсортированные по рангу в `Root` и `Picker`; транспорт, общий доступ к запросам и открытие потока от плагинов; `HttpError` про отсутствующий плагин |
-| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`), `all` и `decoder()`, который делает плагин из формата приложения; каждый это subpath-экспорт |
+| `plugins/` | по плагину на файл (`sse`, `progress`, `dedupe`, `cache`, `xml`, `csv`, `ndjson`, `html`, `form`, `binary`, `charset`), `all` и `decoder()`, который делает плагин из формата приложения; каждый это subpath-экспорт |
 | `umd.ts` | вход UMD-файла: ядро и все плагины |
 | `src/Http.ts` | `send()`: настройки клиента, хуки, sharing плагинов dedupe и cache или `Delivery`, потом `kit.decode()` или `kit.pick()`, потом схема, результат заворачивается в `Result`; `extend()` с `use`; `sse()` через kit; `exchange()` и `failure()` для плагинов |
 | `src/Error/HttpError.ts` | ошибка запроса, который не дал данных |

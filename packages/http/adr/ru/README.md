@@ -38,3 +38,4 @@
 | [0030](0030-all-budget.md) | Бюджет ядра со всеми плагинами 12 КБ | принято |
 | [0031](0031-speed-for-core-bytes.md) | 241 байт ядра за скорость групп и JSON без Content-Type | принято |
 | [0033](0033-charset-plugin.md) | Кодировки не UTF-8: плагин charset и точка расширения `recode` | принято |
+| [0032](0032-retry-after-ceiling.md) | Retry-After дольше 60 секунд не ждут | принято |

@@ -317,8 +317,20 @@ export default class Http implements Sender, Kernel {
                 return Delivery.send({ url: request.url, init }, options.timeout, transport);
             }
 
+            // The queue plugin may give `pace`: every attempt after the first waits for the rate of the queue
+            const { pace } = rest as SendOptions & { pace?: () => Promise<void> };
+            let first = true;
+
             return this.kit.part('retry', 'retry')({ url: request.url, init }, options.retry, {
-                send: (url, settings) => Delivery.send({ url, init: settings }, options.timeout, transport),
+                send: async (url, settings) => {
+                    if (!first && pace) {
+                        await pace();
+                    }
+
+                    first = false;
+
+                    return Delivery.send({ url, init: settings }, options.timeout, transport);
+                },
             });
         };
 

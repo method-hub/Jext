@@ -187,6 +187,9 @@ signal = caller's signal ? AbortSignal.any([caller's signal, AbortSignal.timeout
   of the abort: `controller.abort('user-cancel')` rejects `fetch` with the string itself, which has no name to
   check, so `Retrying` looks at the signal of the caller, not at the error. With a string reason `cause` is the
   string.
+- The attempt ends when its signal aborts even if the transport does not listen to it: `Delivery.send()` races the
+  transport against the signal, so a `fetch` of the app that ignores the signal and never settles still gives the
+  timeout error on time (or the caller's abort).
 - Without a timeout (`0` or none) `init` reaches `fetch` unchanged.
 - A `Request` object given to `send()` keeps its own signal: when `init` has none, the timer joins the signal of the
   `Request` instead of replacing it, so aborting the `Request` stops the attempt and the waits

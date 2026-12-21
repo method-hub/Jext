@@ -1,6 +1,7 @@
 {
   "name": "@metapraxis/jext-collection",
   "version": "0.0.1",
+  "private": true,
   "description": "Typed chainable wrappers for arrays, strings, numbers, objects, sets and maps",
   "keywords": [
     "collection",

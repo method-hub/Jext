@@ -17,6 +17,10 @@ The root (`jext-monorepo`) and `website/` (`jext-website`) are private and never
 itself with `vite build` (`npm run packages:build` builds all three, the aggregator last because its types come from
 the other two). `prepack` copies the root `LICENSE` into the package; the copy is ignored by git.
 
+For now only `@metapraxis/jext-http` is released: `@metapraxis/jext-collection` and `@metapraxis/jext` are
+`"private": true` and in `ignore` of `.changeset/config.json`, so changesets neither bumps nor publishes them, and
+their changesets wait in `.changeset/`. Removing both lines brings a package back.
+
 ## Branches
 
 Work goes to `main`, releases go to `release` ([ADR 0020](../adr/en/0020-main-and-release-branches.md)). `main` is the

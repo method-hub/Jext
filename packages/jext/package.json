@@ -156,7 +156,7 @@
   },
   "dependencies": {
     "@metapraxis/jext-collection": "0.0.1",
-    "@metapraxis/jext-http": "0.0.1"
+    "@metapraxis/jext-http": "0.1.0"
   },
   "peerDependencies": {
     "fast-xml-parser": "^5.11.2"

@@ -5,7 +5,7 @@
   "format": false,
   "updateInternalDependencies": "patch",
   "privatePackages": { "version": false, "tag": false },
-  "ignore": [],
+  "ignore": ["@metapraxis/jext-collection", "@metapraxis/jext"],
   "fixed": [],
   "linked": [],
   "commit": false

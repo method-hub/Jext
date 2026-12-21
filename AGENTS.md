@@ -16,7 +16,8 @@ with no runtime dependencies unless an ADR allows one.
 | `packages/jext`       | active     | Aggregator: `index.ts` re-exports `collection` and everything `http` exports; `plugins/` re-exports the http plugins as `@metapraxis/jext/<name>` |
 | `website`             | tooling    | Documentation site (VitePress + TypeDoc) built from the packages; not published to npm         |
 
-Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008).
+Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008). For now only
+`@metapraxis/jext-http` is released; the other two are `"private": true` and ignored by changesets (RELEASING.md).
 
 ## Goal
 

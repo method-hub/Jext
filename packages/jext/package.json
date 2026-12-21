@@ -1,6 +1,7 @@
 {
   "name": "@metapraxis/jext",
   "version": "0.0.1",
+  "private": true,
   "description": "Jext in one package: the collection and http packages together",
   "keywords": [
     "jext",

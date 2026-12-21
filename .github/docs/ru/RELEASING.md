@@ -17,6 +17,10 @@
 сам через `vite build` (`npm run packages:build` собирает все три, агрегатор последним, потому что его типы берутся
 из двух других). `prepack` копирует корневой `LICENSE` в пакет; копия игнорируется git.
 
+Пока выпускается только `@metapraxis/jext-http`: у `@metapraxis/jext-collection` и `@metapraxis/jext` стоит
+`"private": true`, и они в `ignore` в `.changeset/config.json`, поэтому changesets их не поднимает и не публикует, а
+их changeset ждут в `.changeset/`. Убрав обе строки, пакет возвращают в релиз.
+
 ## Ветки
 
 Работа идёт в `main`, релизы выходят из `release` ([ADR 0020](../adr/ru/0020-main-and-release-branches.md)). `main` —

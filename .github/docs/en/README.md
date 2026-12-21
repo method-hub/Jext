@@ -32,7 +32,7 @@ keep the quality predictable, the agents work inside a harness: a set of rules a
 - **Budgets.** Every package has its own priorities: bundle size, speed, memory. Size and Performance tests compare
   it with the best competitors, and a budget cannot be exceeded.
 - **Tests.** Every scenario in its own file, negative cases are required, every fix has a regression test.
-- **CI.** The `ci`, `docs` and `scope` checks are required; without them nothing gets into `develop`.
+- **CI.** The `ci`, `docs` and `scope` checks are required; without them nothing gets into `main`.
 - **Review.** AI reviewers (Claude, Codex, Gemini, DeepSeek) look at every PR independently, and a maintainer makes
   the decision.
 
@@ -80,5 +80,5 @@ the list of skills: [Agent skills](SKILLS.md).
 - [Testing](TESTING.md): the test types and the reference tests
 - [Contributing](CONTRIBUTING.md): setup, pull requests, commits, proposing a new module
 - [Agent skills](SKILLS.md): skills that teach AI agents the Jext API, and how to install them
-- [Releasing](RELEASING.md): the `develop` and `main` branches, changesets, publishing
+- [Releasing](RELEASING.md): the `main` and `release` branches, changesets, publishing
 - [Architecture decision records](../adr/en/README.md) and [requirements for every package](../spec/en/README.md)

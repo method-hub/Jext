@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         A module starts as a discussion, not as code. Show that you know the API well: the maintainer decides whether
-        the module is accepted and with which API. The process: [Proposing a new module](https://github.com/method-hub/Jext/blob/develop/.github/docs/en/CONTRIBUTING.md#-proposing-a-new-module).
+        the module is accepted and with which API. The process: [Proposing a new module](https://github.com/method-hub/Jext/blob/HEAD/.github/docs/en/CONTRIBUTING.md#-proposing-a-new-module).
   - type: input
     id: name
     attributes:

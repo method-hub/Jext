@@ -1,4 +1,4 @@
-# Checks every push to develop and main and every pull request to them: code style, types, tests, the builds and
+# Checks every push to main and release and every pull request to them: code style, types, tests, the builds and
 # what npm would publish. The job `changes` decides what a change needs: a docs-only change runs none of the checks,
 # a change to one package skips the tests of the other. The checks run in parallel, so one failure does not hide the
 # others, and the job `ci` sums them up: it is the one required check of the branch rules.
@@ -7,9 +7,9 @@ name: CI
 
 on:
   push:
-    branches: [develop, main]
+    branches: [main, release]
   pull_request:
-    branches: [develop, main]
+    branches: [main, release]
   # release.yml starts it on the branch of the release pull request, which GITHUB_TOKEN opens without CI
   workflow_dispatch:
 

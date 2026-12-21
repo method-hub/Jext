@@ -2,7 +2,7 @@
 
 [English version](../en/0017-release-from-main.md)
 
-- Статус: принято
+- Статус: Заменено [0020](0020-main-and-release-branches.md)
 - Дата: 2026-12-03
 - Ответственный: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Агент: Claude (Claude Code)

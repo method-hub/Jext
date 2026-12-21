@@ -1,14 +1,14 @@
 # Runs the scenario tests (ADR 0019): the public API of each package under real faults, a cut stream, a killed
 # process, a thousand callers, a hostile payload, in Node and in Chromium, Firefox and WebKit. They take minutes and
-# depend on timing, so they run only on the way to a release: on a pull request into main (develop → main) and on a
-# push to main, not on every pull request into develop. A red scenario blocks the release.
+# depend on timing, so they run only on the way to a release: on a pull request into release (main → release) and on
+# a push to release, not on every pull request into main. A red scenario blocks the release.
 name: Scenario
 
 on:
   pull_request:
-    branches: [main]
+    branches: [release]
   push:
-    branches: [main]
+    branches: [release]
   workflow_dispatch:
 
 permissions:

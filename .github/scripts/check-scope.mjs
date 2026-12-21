@@ -2,8 +2,8 @@
 /**
  * Checks that a branch changes only the files its scope allows (scopes.yaml, ADR 0015).
  *
- *   npm run scope:check -- http                  the files changed since origin/develop, for the scope http
- *   npm run scope:check -- http --base main      against origin/main
+ *   npm run scope:check -- http                  the files changed since origin/main, for the scope http
+ *   npm run scope:check -- http --base release   against origin/release
  *   PR_TITLE='feat(http): …' PR_BODY='…' npm run scope:check   what CI runs: the scope comes from the title
  *
  * A file is allowed when it is in `owns` or `may` of the scope, or in `ask` with a line
@@ -80,7 +80,7 @@ export function violations(scope, files, exceptions) {
 }
 
 /**
- * @summary The value of a command line option: `--base main` → `main`.
+ * @summary The value of a command line option: `--base release` → `release`.
  *
  * @param {string} name - The option without dashes.
  * @returns {string | undefined} The value.
@@ -102,7 +102,7 @@ async function main() {
     );
     const title = process.env.PR_TITLE ?? '';
     const name = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : scopeOf(title);
-    const base = option('base') ?? process.env.BASE_REF ?? 'develop';
+    const base = option('base') ?? process.env.BASE_REF ?? 'main';
 
     if (!name) {
         console.error(

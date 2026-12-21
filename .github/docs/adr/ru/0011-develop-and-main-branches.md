@@ -2,7 +2,7 @@
 
 [English version](../en/0011-develop-and-main-branches.md)
 
-- Статус: принято
+- Статус: Заменено [0020](0020-main-and-release-branches.md)
 - Дата: 2026-12-02
 - Ответственный: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Агент: Gemini

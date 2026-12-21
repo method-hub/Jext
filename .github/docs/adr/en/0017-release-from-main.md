@@ -2,7 +2,7 @@
 
 [Русская версия](../ru/0017-release-from-main.md)
 
-- Status: accepted
+- Status: Superseded by [0020](0020-main-and-release-branches.md)
 - Date: 2026-12-03
 - Owner: `DenisLopatin <www.denis-lopatin@yandex.ru>`
 - Agent: Claude (Claude Code)

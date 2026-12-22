@@ -14,6 +14,8 @@ export default class StreamInit {
      * @param current - The headers of the stream.
      * @param added - The headers to add.
      * @returns The merged headers.
+     *
+     * @see tests/Unit/Request/StreamInit
      */
     public static headers(current: HeadersInit | undefined, added: HeadersInit): Headers {
         const merged = new Headers(current);
@@ -29,6 +31,8 @@ export default class StreamInit {
      * @param url - The URL of the stream.
      * @param options - The settings of the stream.
      * @returns The URL to open.
+     *
+     * @see tests/Unit/Request/StreamInit
      */
     public static target(url: string, options: NdjsonOptions): string {
         return options.query ? QueryString.append(url, options.query) : url;
@@ -41,6 +45,8 @@ export default class StreamInit {
      * @param accept - The media type the stream asks for, unless the headers set `Accept`.
      * @returns The settings for `fetch`.
      * @throws {TypeError} When a GET stream has a body.
+     *
+     * @see tests/Unit/Request/StreamInit
      */
     public static init(options: NdjsonOptions, accept: string): RequestInit {
         const headers = new Headers(options.headers);
@@ -70,6 +76,8 @@ export default class StreamInit {
      *
      * @param cause - Why the stream could not be built.
      * @returns The failing iterator.
+     *
+     * @see tests/Unit/Request/StreamInit
      */
     public static failed<U>(cause: unknown): AsyncIterator<U> {
         const error = new HttpError('The request could not be built', { status: 0, response: null, data: null, cause });

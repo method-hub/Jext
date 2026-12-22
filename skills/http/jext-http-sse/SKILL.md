@@ -35,7 +35,7 @@ const feed = api.sse('/feed').signal(controller.signal); // controller.abort() e
 ```
 
 Chain: `.method('GET' | 'POST')`, `.headers()`, `.query()`, `.body()`, `.signal()`, `.reconnect(n | { retries,
-delay })`, `.json<T>()`. The same settings work as an options object: `api.sse(url, { reconnect: 3 })`.
+delay })`, `.json<T>()`. `.headers({ Authorization: undefined })` removes a client header. The same settings work as an options object: `api.sse(url, { reconnect: 3 })`.
 
 ## Rules
 

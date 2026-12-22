@@ -1,3 +1,4 @@
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
 import type { Reconnect } from '@Http/Contract/Reconnect';
@@ -8,8 +9,8 @@ import type { Reconnect } from '@Http/Contract/Reconnect';
 export interface StreamOptions {
     /** Same as `.method()`; `POST` when a body is given and no method is. Default: `GET`. */
     method?: 'GET' | 'POST';
-    /** Same as `.headers()`: the headers of every connection, over the headers of the client. */
-    headers?: HeadersInit;
+    /** Same as `.headers()`: the headers of every connection, over the headers of the client; `undefined` removes one. */
+    headers?: HeadersInput;
     /** Same as `.query()`: query parameters added to the URL. */
     query?: Query;
     /** Same as `.body()`: the body of a POST stream; an object is sent as JSON. */

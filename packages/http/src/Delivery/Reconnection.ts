@@ -1,5 +1,7 @@
 import type { EventCursor } from '@Http/Contract/EventCursor';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { Reconnect } from '@Http/Contract/Reconnect';
+import HeaderFields from '@Http/Request/HeaderFields';
 
 const DELAY = 1000;
 // The longest wait a timer can hold: a longer one fires at once
@@ -40,17 +42,17 @@ export default class Reconnection {
      * @summary The headers of the next connection: `Last-Event-ID` added when the server has sent an id.
      *
      * @param headers - The headers of the stream.
-     * @returns The headers of the next connection.
+     * @returns The headers of the next connection as a plain object, where `undefined` marks a removed header.
      * @see tests/Unit/Delivery/Reconnection
      */
-    public headers(headers: HeadersInit | undefined): Headers {
-        const next = new Headers(headers);
+    public headers(headers: HeadersInput | undefined): HeadersInit {
+        const next = HeaderFields.record(headers);
 
         if (this.cursor.id !== '') {
-            next.set('Last-Event-ID', this.cursor.id);
+            next['last-event-id'] = this.cursor.id;
         }
 
-        return next;
+        return next as HeadersInit;
     }
 
     /**

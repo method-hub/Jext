@@ -32,7 +32,8 @@ const { data: all } = await api.get<Log[]>('/logs.ndjson'); // the whole body as
 const { data: forced } = await api.get('/logs').as('ndjson');
 ```
 
-Chain of `ndjson()`: `.method()`, `.headers()`, `.query()`, `.body()`, `.signal()`.
+Chain of `ndjson()`: `.method()`, `.headers()`, `.query()`, `.body()`, `.signal()`. `.headers({ Authorization: undefined })`
+removes a client header.
 
 ## Rules
 

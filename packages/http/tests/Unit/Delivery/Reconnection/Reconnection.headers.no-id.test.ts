@@ -9,6 +9,6 @@ describe('Reconnection.headers should not add Last-Event-ID', () => {
 
         const headers = reconnection.headers({});
 
-        expect(headers.has('Last-Event-ID')).toBe(false);
+        expect(headers).toEqual({});
     });
 });

@@ -3,6 +3,7 @@ import type { StreamOptions } from '@Http/Contract/StreamOptions';
 import type { Streamer } from '@Http/Contract/Streamer';
 import type { ServerEvent } from '@Http/Contract/ServerEvent';
 import type { Payload } from '@Http/Contract/Payload';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { Query } from '@Http/Contract/Query';
 import type { Reconnect } from '@Http/Contract/Reconnect';
 import StreamInit from '@Http/Request/StreamInit';
@@ -34,7 +35,7 @@ export default class EventStream<T = string> implements StreamRequest<T> {
     }
 
     /** @inheritDoc */
-    public headers(headers: HeadersInit): EventStream<T> {
+    public headers(headers: HeadersInput): EventStream<T> {
         return this.with({ headers: StreamInit.headers(this.options.headers, headers) });
     }
 

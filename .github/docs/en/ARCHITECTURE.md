@@ -494,7 +494,8 @@ flowchart LR
    TypeDoc does not render `@summary`, so `typedoc/summary.mjs` moves it into the summary of the comment.
 3. **collect** copies the documents into routes and rewrites them: the line `[Русская версия](…)` /
    `[English version](…)` goes away (the site has a language switch), a relative link to another document becomes
-   a link to its page, a link to any other file of the repository becomes a link to GitHub. In a lesson the line
+   a link to its page, a link to any other file of the repository becomes a link to GitHub. An absolute GitHub link
+   to a collected document (a package README links that way, so the links work on npm) becomes its page too. In a lesson the line
    `<!-- @variants -->` becomes a `code-group` with the six variant files as tabs. A link to a file that
    does not exist stays as it is, and VitePress then fails the build on it as a dead link.
 4. **vitepress build** renders `.content` into static HTML with search and diagrams.

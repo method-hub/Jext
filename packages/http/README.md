@@ -2,7 +2,7 @@
 
 [Русская версия](RUADME.md)
 
-HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.5 KB min + gzip,
+HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.7 KB min + gzip,
 with a budget of 4 KB) reads JSON and text and has timeouts; retries, hooks, XML, HTML, forms, CSV,
 NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
 as a microkernel: a small core and plugins that fit a fixed set of extension points

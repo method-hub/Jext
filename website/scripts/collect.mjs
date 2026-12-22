@@ -18,6 +18,9 @@ const ROOT = resolve(WEBSITE, '..');
 const OUT = join(WEBSITE, '.content');
 const GITHUB = `https://github.com/${repository}`;
 
+/** An absolute link to a file of this repository on GitHub, at any branch; the group is the path with its anchor. */
+const OWN_FILE = new RegExp(`^${GITHUB.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}/blob/[^/]+/(.+)$`, 'i');
+
 /** The variants of every lesson, in the order of the tabs: file name in the lesson folder → tab label. */
 const VARIANTS = {
     jext: 'jext',
@@ -479,7 +482,9 @@ function lead(text) {
  * @summary Rewrites the relative links of a page: a collected page becomes its route, any other file a GitHub link.
  *
  * @description The line that links to the other language is dropped, because the site has a language switch.
- * A link to a missing file is left as it is, so the VitePress build reports it as a dead link.
+ * A link to a missing file is left as it is, so the VitePress build reports it as a dead link. An absolute GitHub
+ * link to a file of this repository (a package README links that way, so it works on npm) becomes the route of the
+ * page when the file is collected, and stays as it is otherwise.
  *
  * @param {Page} page - The page.
  * @param {Map<string, string>} routes - Source path → route of every collected page.
@@ -492,6 +497,15 @@ function rewrite(page, routes) {
         .replace(new RegExp(`^${MARKER}$`, 'm'), () => tabs(from));
 
     return text.replace(/(?<prefix>!?\[[^\]]*\]\()(?<target>[^)\s]+)\)/g, (match, prefix, target) => {
+        const own = OWN_FILE.exec(target);
+
+        if (own) {
+            const [path, anchor] = own[1].split('#');
+            const route = routes.get(decodeURI(path));
+
+            return route ? `${prefix}${link(route)}${anchor ? `#${anchor}` : ''})` : match;
+        }
+
         if (/^(?:[a-z]+:|#|\/)/i.test(target)) {
             return match;
         }

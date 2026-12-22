@@ -1,12 +1,12 @@
 # @metapraxis/jext-http
 
-[Русская версия](RUADME.md)
+[Русская версия](https://github.com/method-hub/Jext/blob/main/packages/http/RUADME.md)
 
 HTTP client that fetches a resource and returns it already parsed by Content-Type. The core (3.7 KB min + gzip,
 with a budget of 4 KB) reads JSON and text and has timeouts; retries, hooks, XML, HTML, forms, CSV,
 NDJSON, files, Server-Sent Events, progress, dedupe and a cache are plugins you install when you need them. It is built
 as a microkernel: a small core and plugins that fit a fixed set of extension points
-([Plugins](docs/en/plugins.md#a-microkernel-with-a-fixed-set-of-extension-points)).
+([Plugins](https://github.com/method-hub/Jext/blob/main/packages/http/docs/en/plugins.md#a-microkernel-with-a-fixed-set-of-extension-points)).
 
 ```ts
 import { http } from '@metapraxis/jext-http';
@@ -171,18 +171,18 @@ api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 
 The core is 3.7 KB min + gzip (3792 bytes) of a 4 KB budget, less than ofetch 1.5 (3.95); with every plugin it is
 11.13 KB of 12 KB, about as much as ky alone (10.69) and half of axios (22.04). Smaller clients exist (redaxios, up-fetch, wretch, ofetch 2
-alpha): they leave out a fluent request, a chain of decoders or plugins. The full table, with the cost of each plugin: [Lessons › Size](examples/README.md#size).
+alpha): they leave out a fluent request, a chain of decoders or plugins. The full table, with the cost of each plugin: [Lessons › Size](https://github.com/method-hub/Jext/blob/main/packages/http/examples/README.md#size).
 
 A request costs as much as with ofetch, about three times less than with ky and five times less than with axios; a
-large JSON body and an error status are faster than with any of them: [Lessons › Speed](examples/README.md#speed).
+large JSON body and an error status are faster than with any of them: [Lessons › Speed](https://github.com/method-hub/Jext/blob/main/packages/http/examples/README.md#speed).
 
 ## Read more
 
-- How it works, the plugins and what each content type returns: [docs/en/](docs/en/README.md)
-  ([по-русски](docs/ru/README.md))
-- Lessons, each next to fetch, XMLHttpRequest, axios, ky and ofetch: [examples/](examples/README.md)
-- What the package must do: [spec/](spec/en/README.md)
-- Decisions: [adr/](adr/en/README.md)
+- How it works, the plugins and what each content type returns: [docs/en/](https://github.com/method-hub/Jext/blob/main/packages/http/docs/en/README.md)
+  ([по-русски](https://github.com/method-hub/Jext/blob/main/packages/http/docs/ru/README.md))
+- Lessons, each next to fetch, XMLHttpRequest, axios, ky and ofetch: [examples/](https://github.com/method-hub/Jext/blob/main/packages/http/examples/README.md)
+- What the package must do: [spec/](https://github.com/method-hub/Jext/blob/main/packages/http/spec/en/README.md)
+- Decisions: [adr/](https://github.com/method-hub/Jext/blob/main/packages/http/adr/en/README.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 - Skills for AI agents (Claude Code, Cursor, Codex…): `npx skills add method-hub/jext --skill 'jext-http*'`,
   [all commands](https://github.com/method-hub/jext/blob/HEAD/.github/docs/en/SKILLS.md)

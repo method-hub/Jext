@@ -6,7 +6,7 @@ HTTP-клиент, который загружает ресурс и возвр�
 при бюджете 4 КБ) читает JSON и текст и умеет таймауты; повторы, хуки, XML, HTML, формы, CSV, NDJSON, файлы,
 Server-Sent Events, прогресс, dedupe и кэш это плагины, которые ставят, когда они нужны. Пакет устроен как микроядро:
 маленькое ядро и плагины, которые встают в фиксированный набор точек расширения
-([Плагины](docs/ru/plugins.md#микроядро-с-фиксированным-набором-точек-расширения)).
+([Плагины](https://github.com/method-hub/Jext/blob/main/packages/http/docs/ru/plugins.md#микроядро-с-фиксированным-набором-точек-расширения)).
 
 ```ts
 import { http } from '@metapraxis/jext-http';
@@ -171,18 +171,18 @@ api.clearCache(); // при входе и выходе: ничего сохра�
 Ядро весит 3,7 КБ min + gzip (3792 байт) при бюджете 4 КБ, меньше ofetch 1.5 (3,95); со всеми плагинами 11,13 КБ
 из 12 КБ, примерно как один ky (10,69) и вдвое меньше axios (22,04). Есть клиенты и меньше (redaxios, up-fetch, wretch, ofetch 2 alpha): в них нет
 fluent-запроса, цепочки декодеров или плагинов.
-Полная таблица с ценой каждого плагина: [Уроки › Размер](examples/RUADME.md#размер).
+Полная таблица с ценой каждого плагина: [Уроки › Размер](https://github.com/method-hub/Jext/blob/main/packages/http/examples/RUADME.md#размер).
 
 Запрос стоит столько же, сколько с ofetch, примерно втрое меньше, чем с ky, и впятеро меньше, чем с axios; большое
-тело JSON и статус ошибки быстрее, чем у любого из них: [Уроки › Скорость](examples/RUADME.md#скорость).
+тело JSON и статус ошибки быстрее, чем у любого из них: [Уроки › Скорость](https://github.com/method-hub/Jext/blob/main/packages/http/examples/RUADME.md#скорость).
 
 ## Подробнее
 
-- Как это работает, плагины и что возвращает каждый тип содержимого: [docs/ru/](docs/ru/README.md)
-  ([in English](docs/en/README.md))
-- Уроки, каждый рядом с fetch, XMLHttpRequest, axios, ky и ofetch: [examples/](examples/RUADME.md)
-- Что пакет обязан уметь: [spec/](spec/ru/README.md)
-- Решения: [adr/](adr/ru/README.md)
+- Как это работает, плагины и что возвращает каждый тип содержимого: [docs/ru/](https://github.com/method-hub/Jext/blob/main/packages/http/docs/ru/README.md)
+  ([in English](https://github.com/method-hub/Jext/blob/main/packages/http/docs/en/README.md))
+- Уроки, каждый рядом с fetch, XMLHttpRequest, axios, ky и ofetch: [examples/](https://github.com/method-hub/Jext/blob/main/packages/http/examples/RUADME.md)
+- Что пакет обязан уметь: [spec/](https://github.com/method-hub/Jext/blob/main/packages/http/spec/ru/README.md)
+- Решения: [adr/](https://github.com/method-hub/Jext/blob/main/packages/http/adr/ru/README.md)
 - Изменения: [CHANGELOG.md](CHANGELOG.md)
 - Скилы для ИИ-агентов (Claude Code, Cursor, Codex…): `npx skills add method-hub/jext --skill 'jext-http*'`,
   [все команды](https://github.com/method-hub/jext/blob/HEAD/.github/docs/ru/SKILLS.md)

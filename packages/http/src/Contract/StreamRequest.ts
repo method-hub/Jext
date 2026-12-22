@@ -1,3 +1,4 @@
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { Query } from '@Http/Contract/Query';
 import type { Payload } from '@Http/Contract/Payload';
 import type { Reconnect } from '@Http/Contract/Reconnect';
@@ -32,7 +33,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
     /**
      * @summary Adds headers to every connection; a header set again replaces the earlier value.
      *
-     * @param headers - The headers to add, in any form `new Headers()` accepts.
+     * @param headers - The headers to add; an object may use `undefined` to remove a header, also one of the client.
      * @returns A new stream with the headers.
      *
      * @example
@@ -40,7 +41,7 @@ export interface StreamRequest<T = string> extends AsyncIterable<ServerEvent<T>>
      * @see tests/Unit/Request/EventStream
      * @see tests/Unit/Request/NdjsonStream
      */
-    headers(headers: HeadersInit): StreamRequest<T>;
+    headers(headers: HeadersInput): StreamRequest<T>;
 
     /**
      * @summary Adds query parameters; a key set again replaces the earlier value.
@@ -140,7 +141,7 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
     /**
      * @summary Adds headers to the request; a header set again replaces the earlier value.
      *
-     * @param headers - The headers to add, in any form `new Headers()` accepts.
+     * @param headers - The headers to add; an object may use `undefined` to remove a header, also one of the client.
      * @returns A new stream with the headers.
      *
      * @example
@@ -148,7 +149,7 @@ export interface NdjsonRequest<T = unknown> extends AsyncIterable<T> {
      * @see tests/Unit/Request/EventStream
      * @see tests/Unit/Request/NdjsonStream
      */
-    headers(headers: HeadersInit): NdjsonRequest<T>;
+    headers(headers: HeadersInput): NdjsonRequest<T>;
 
     /**
      * @summary Adds query parameters; a key set again replaces the earlier value.

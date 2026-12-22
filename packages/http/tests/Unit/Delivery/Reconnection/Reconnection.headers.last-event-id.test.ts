@@ -7,7 +7,7 @@ describe('Reconnection.headers should add Last-Event-ID', () => {
 
         reconnection.cursor.id = '7';
 
-        const headers = reconnection.headers({ Authorization: 'Bearer t' });
+        const headers = new Headers(reconnection.headers({ Authorization: 'Bearer t' }));
 
         expect(headers.get('Last-Event-ID')).toBe('7');
         expect(headers.get('Authorization')).toBe('Bearer t');

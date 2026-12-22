@@ -1,6 +1,8 @@
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { NdjsonOptions } from '@Http/Contract/StreamOptions';
 import HttpError from '@Http/Error/HttpError';
 import Encoder from '@Http/Request/Encoder';
+import HeaderFields from '@Http/Request/HeaderFields';
 import QueryString from '@Http/Request/QueryString';
 
 /**
@@ -13,16 +15,12 @@ export default class StreamInit {
      *
      * @param current - The headers of the stream.
      * @param added - The headers to add.
-     * @returns The merged headers.
+     * @returns The merged headers as a plain object, where `undefined` marks a removed header.
      *
      * @see tests/Unit/Request/StreamInit
      */
-    public static headers(current: HeadersInit | undefined, added: HeadersInit): Headers {
-        const merged = new Headers(current);
-
-        new Headers(added).forEach((value, name) => merged.set(name, value));
-
-        return merged;
+    public static headers(current: HeadersInput | undefined, added: HeadersInput): Record<string, string | undefined> {
+        return { ...HeaderFields.record(current), ...HeaderFields.record(added) };
     }
 
     /**
@@ -49,7 +47,7 @@ export default class StreamInit {
      * @see tests/Unit/Request/StreamInit
      */
     public static init(options: NdjsonOptions, accept: string): RequestInit {
-        const headers = new Headers(options.headers);
+        const headers = HeaderFields.record(options.headers);
         const { body, contentType } = Encoder.encode(options.body ?? null);
         const method = options.method ?? (body === null ? 'GET' : 'POST');
 
@@ -57,15 +55,21 @@ export default class StreamInit {
             throw new TypeError('A GET stream cannot have a body');
         }
 
-        if (contentType && !headers.has('Content-Type')) {
-            headers.set('Content-Type', contentType);
+        if (contentType && !('content-type' in headers)) {
+            headers['content-type'] = contentType;
         }
 
-        if (!headers.has('Accept')) {
-            headers.set('Accept', accept);
+        if (!('accept' in headers)) {
+            headers.accept = accept;
         }
 
-        const init: RequestInit = { method, headers, body, signal: options.signal ?? null };
+        // A plain object keeps the `undefined` of a removed header, which the client takes out of its own headers
+        const init: RequestInit = {
+            method,
+            headers: headers as HeadersInit,
+            body,
+            signal: options.signal ?? null,
+        };
 
         // fetch sends a streamed body only with duplex 'half' (Node, Chromium); lib.dom does not type it yet
         return body instanceof ReadableStream ? Object.assign(init, { duplex: 'half' }) : init;

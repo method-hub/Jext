@@ -1,6 +1,7 @@
 import type { NdjsonRequest } from '@Http/Contract/StreamRequest';
 import type { NdjsonOptions } from '@Http/Contract/StreamOptions';
 import type { Payload } from '@Http/Contract/Payload';
+import type { HeadersInput } from '@Http/Contract/HeadersInput';
 import type { Query } from '@Http/Contract/Query';
 import type Feed from '@Http/Delivery/Feed';
 import StreamInit from '@Http/Request/StreamInit';
@@ -32,7 +33,7 @@ export default class NdjsonStream<T = unknown> implements NdjsonRequest<T> {
     }
 
     /** @inheritDoc */
-    public headers(headers: HeadersInit): NdjsonStream<T> {
+    public headers(headers: HeadersInput): NdjsonStream<T> {
         return this.with({ headers: StreamInit.headers(this.options.headers, headers) });
     }
 

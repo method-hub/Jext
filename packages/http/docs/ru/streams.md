@@ -111,7 +111,7 @@ classDiagram
         -number delay
         -number failures
         +seen() void
-        +headers(headers) Headers
+        +headers(headers) HeadersInit
         +allows() boolean
         +wait(signal) Promise~boolean~
     }
@@ -330,7 +330,7 @@ classDiagram
     }
 
     class StreamInit {
-        +headers(current, added)$ Headers
+        +headers(current, added)$ Record
         +target(url, options)$ string
         +init(options, accept)$ RequestInit
         +failed(cause)$ AsyncIterator

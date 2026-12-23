@@ -3,7 +3,7 @@
 [Русская версия](../ru/progress.md)
 
 A large upload or download needs a progress bar. `.onDownloadProgress(listener)` counts the response body while
-it arrives. `.onUploadProgress(listener)`, available only on `post`, `put` and `patch`, reports the request body
+it arrives. `.onUploadProgress(listener)`, available only on `post`, `put`, `patch` and `delete`, reports the request body
 while it is sent ([ADR 0008](../../adr/en/0008-transport-and-progress.md)). Both come with the `progress` plugin
 ([Plugins](plugins.md)): without it the methods are not in the types, and a listener passed from JavaScript gives
 `HttpError('No plugin adds "progress": …')` before anything is sent.

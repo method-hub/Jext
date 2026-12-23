@@ -97,18 +97,19 @@ export interface Client<F extends Feature = Core> {
     head<T = null, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
 
     /**
-     * @summary Prepares a DELETE request; it is sent when awaited.
+     * @summary Prepares a DELETE request with an optional body; it is sent when awaited.
      *
      * @param url - The resource URL; relative URLs get the `baseUrl` of the client.
-     * @param options - The same settings as the chain methods.
-     * @returns A request that is sent when awaited.
+     * @param options - The same settings as the chain methods, `body` included.
+     * @returns A request with a body that is sent when awaited.
      *
      * @example
-     * const { error } = await http.delete('/api/users/1');
+     * await http.delete('/api/users/1').body({ password: 'secret' });
+     * @see tests/Unit/Http
      * @see tests/Integration/Http
      * @see tests/Feature/Http
      */
-    delete<T, E = unknown>(url: string | URL, options?: RequestOptions<F>): HttpRequest<T, E, F>;
+    delete<T, E = unknown>(url: string | URL, options?: BodyRequestOptions<F>): BodyRequest<T, E, F>;
 
     /**
      * @summary Prepares a POST request with an optional body; it is sent when awaited.

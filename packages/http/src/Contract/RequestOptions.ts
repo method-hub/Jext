@@ -42,7 +42,7 @@ export interface RequestOptions<F extends Feature = Feature> {
 }
 
 /**
- * @summary Options of a request that carries a body (`post`, `put`, `patch`).
+ * @summary Options of a request that carries a body (`post`, `put`, `patch`, `delete`).
  *
  * @template F - The features of the client.
  */

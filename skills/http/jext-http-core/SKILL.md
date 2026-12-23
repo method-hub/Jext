@@ -13,6 +13,7 @@ import { http, HttpError } from '@metapraxis/jext-http';
 const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2, tags: ['a', 'b'] });
 
 await http.post('/api/users').body({ name: 'Alice' }); // an object is sent as JSON
+await http.delete('/api/account').body({ password }); // DELETE takes a body too
 await http.put('/api/files/1').body(file); // Blob, FormData, URLSearchParams, string, ReadableStream as they are
 await http.get('/api/users', { query: { page: 2 }, timeout: 5000 }); // the same settings as an options object
 await http.send<User>('/api/users/1', { method: 'GET' }, { timeout: 5000 }); // fetch(url, init) + decoding options
@@ -22,7 +23,7 @@ Methods: `get`, `head`, `delete`, `post`, `put`, `patch` take `<Data, ErrorData>
 options; `send(url, init, options)` mirrors `fetch` and also accepts a `Request`. A method helper is lazy: it is
 sent when awaited, so build the chain first and await it once.
 
-Chain methods: `.headers()`, `.query()`, `.body()` (post, put, patch), `.signal()`, `.timeout(ms)`, `.keepalive()`,
+Chain methods: `.headers()`, `.query()`, `.body()` (post, put, patch, delete), `.signal()`, `.timeout(ms)`, `.keepalive()`,
 `.init({ credentials, cache, mode, redirect, … })`, `.as(format)`, `.unwrap()`. Plugins add more.
 
 ## The result

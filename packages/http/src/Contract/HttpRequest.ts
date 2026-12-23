@@ -21,7 +21,7 @@ import type { HeadersInput } from '@Http/Contract/HeadersInput';
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * const { data, error } = await http.get<User[]>('/api/users').query({ page: 2 }).timeout(5000);
@@ -153,7 +153,7 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
  *
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * await http.extend({ use: [schema] }).get('/api/users/1').schema(User);
@@ -181,7 +181,7 @@ export interface RequestSchema<E, F extends Feature, B extends boolean> {
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * await http.extend({ use: [retry] }).get('/api/users').retry(2);
@@ -212,7 +212,7 @@ export interface RequestRetry<T, E, F extends Feature, B extends boolean> {
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * await http.extend({ use: [dedupe] }).get('/api/me').dedupe();
@@ -243,7 +243,7 @@ export interface RequestDedupe<T, E, F extends Feature, B extends boolean> {
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * await http.extend({ use: [cache] }).get('/api/users').cache({ ttl: 60_000 });
@@ -304,7 +304,7 @@ export interface RequestPaginate<T, E> {
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * await http.extend({ use: [progress] }).get('/files/video.mp4').onDownloadProgress(show);
@@ -333,7 +333,7 @@ export interface RequestDownload<T, E, F extends Feature, B extends boolean> {
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * await http.extend({ use: [progress] }).post('/api/upload').body(formData).onUploadProgress(show);
@@ -358,12 +358,12 @@ export interface RequestUpload<T, E, F extends Feature, B extends boolean> {
 }
 
 /**
- * @summary The method of a request with a body: only `post`, `put` and `patch` have it.
+ * @summary The method of a request with a body: only `post`, `put`, `patch` and `delete` have it.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * const { data } = await http.post<User>('/api/users').body({ name: 'Alice' });
@@ -388,13 +388,13 @@ export interface RequestBody<T, E, F extends Feature, B extends boolean> {
 }
 
 /**
- * @summary A request with the methods its client has: the core ones, a body for `post`, `put` and `patch`, and the
+ * @summary A request with the methods its client has: the core ones, a body for `post`, `put`, `patch` and `delete`, and the
  * methods of the installed plugins.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
  * @template F - The features of the client: the formats of `.as()` and the plugins installed.
- * @template B - Whether the request has a body: `post`, `put` and `patch`.
+ * @template B - Whether the request has a body: `post`, `put`, `patch` and `delete`.
  *
  * @example
  * const request: Chained<User, unknown, 'json' | 'text', false> = http.get<User>('/api/users/1');
@@ -409,7 +409,7 @@ export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T,
     (B extends true ? RequestBody<T, E, F, B> & ('progress' extends F ? RequestUpload<T, E, F, B> : unknown) : unknown);
 
 /**
- * @summary A request of `get`, `head` and `delete`: sent when it is awaited.
+ * @summary A request of `get` and `head`: sent when it is awaited.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.
@@ -421,7 +421,7 @@ export type Chained<T, E, F extends Feature, B extends boolean> = RequestBase<T,
 export type HttpRequest<T, E = unknown, F extends Feature = Feature> = Chained<T, E, F, false>;
 
 /**
- * @summary A request of `post`, `put` and `patch`: the methods of `HttpRequest` plus `body()`.
+ * @summary A request of `post`, `put`, `patch` and `delete`: the methods of `HttpRequest` plus `body()`.
  *
  * @template T - The type of the decoded body of a successful response.
  * @template E - The type of the decoded body of an error response.

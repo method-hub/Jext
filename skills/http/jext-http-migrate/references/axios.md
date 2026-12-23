@@ -4,6 +4,7 @@
 | --- | --- |
 | `const { data } = await axios.get<User>(url)` | `const { data, error } = await http.get<User>(url)` |
 | `axios.post(url, body)` | `http.post(url).body(body)` |
+| `axios.delete(url, { data })` | `http.delete(url).body(data)` |
 | `axios.get(url, { params: { page: 2 } })` | `http.get(url).query({ page: 2 })` |
 | `axios.get(url, { headers })` | `http.get(url).headers(headers)` |
 | `axios.get(url, { timeout: 5000 })` | `http.get(url).timeout(5000)` |

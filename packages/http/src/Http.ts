@@ -101,7 +101,7 @@ export default class Http implements Sender, Kernel {
     }
 
     /** @inheritDoc */
-    public delete<T, E = unknown>(url: string | URL, options: RequestOptions = {}): HttpRequest<T, E> {
+    public delete<T, E = unknown>(url: string | URL, options: BodyRequestOptions = {}): BodyRequest<T, E> {
         return this.request<T, E>('DELETE', url, options);
     }
 

@@ -237,8 +237,8 @@ public then(onFulfilled, onRejected) {
 
 | Метод | Возвращает | `body()` |
 | --- | --- | --- |
-| `get`, `head`, `delete` | `HttpRequest<T, E>` | нет, поэтому `http.get(url).body()` не скомпилируется |
-| `post`, `put`, `patch` | `BodyRequest<T, E>` | есть |
+| `get`, `head` | `HttpRequest<T, E>` | нет, поэтому `http.get(url).body()` не скомпилируется |
+| `post`, `put`, `patch`, `delete` | `BodyRequest<T, E>` | есть |
 
 С `onUploadProgress()` то же правило: отправлять есть что только у запроса с телом.
 
@@ -263,8 +263,8 @@ public then(onFulfilled, onRejected) {
 | `timeout` | `.timeout()` | `number` |
 | `retry` | `.retry()` (плагин retry) | `Retry` (`number \| RetryOptions`) |
 | `onDownloadProgress` | `.onDownloadProgress()` | `ProgressListener` |
-| `onUploadProgress` (post, put, patch only) | `.onUploadProgress()` | `ProgressListener` |
-| `body` (только post, put, patch) | `.body()` | `Payload` |
+| `onUploadProgress` (только post, put, patch, delete) | `.onUploadProgress()` | `ProgressListener` |
+| `body` (только post, put, patch, delete) | `.body()` | `Payload` |
 
 `Http.request()` кладёт объект опций в `target.options` первого `FluentRequest`. Методы цепочки, вызванные потом,
 вливаются в него по правилам выше, так что оба стиля можно смешивать: `http.get(url, { headers }).query({ page: 2 })`.
@@ -369,4 +369,4 @@ await http.get('/api/posts').init({ next: { revalidate: 60 } });
 | `Encoder` | `tests/Unit/Request/Encoder/` |
 | `QueryString` | `tests/Unit/Request/QueryString/` (таблица выше) |
 | методы `Http` | `tests/Unit/Http/Http.request.method`, `Http.get.*`, `Http.post.*`, `Http.get.body.forbidden` (проверка на этапе компиляции) |
-| по сети | `tests/Integration/Http/Http.post.json`, `Http.get.query`, `Http.put.form-data`, `Http.patch.urlencoded`, `Http.delete`, `Http.get.aborted` (локальный сервер возвращает то, что получил) |
+| по сети | `tests/Integration/Http/Http.post.json`, `Http.get.query`, `Http.put.form-data`, `Http.patch.urlencoded`, `Http.delete`, `Http.delete.json`, `Http.get.aborted` (локальный сервер возвращает то, что получил) |

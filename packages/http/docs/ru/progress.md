@@ -3,7 +3,7 @@
 [English version](../en/progress.md)
 
 Для большой отправки или загрузки нужен индикатор прогресса. `.onDownloadProgress(listener)` считает тело ответа,
-пока оно приходит. `.onUploadProgress(listener)`, который есть только у `post`, `put` и `patch`, сообщает, сколько
+пока оно приходит. `.onUploadProgress(listener)`, который есть только у `post`, `put`, `patch` и `delete`, сообщает, сколько
 тела запроса уже отправлено ([ADR 0008](../../adr/ru/0008-transport-and-progress.md)). Оба приходят с плагином
 `progress` ([Плагины](plugins.md)): без него методов нет в типах, а слушатель, переданный из JavaScript, даёт
 `HttpError('No plugin adds "progress": …')` ещё до отправки.

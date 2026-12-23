@@ -17,7 +17,7 @@ const extension: Extension = {
 };
 
 /**
- * @summary Reports the progress of the bodies: adds `.onUploadProgress()` to `post`, `put` and `patch` and
+ * @summary Reports the progress of the bodies: adds `.onUploadProgress()` to `post`, `put`, `patch` and `delete` and
  * `.onDownloadProgress()` to every request.
  *
  * @description An upload goes through `XMLHttpRequest`, a download through `fetch` with the body counted as it

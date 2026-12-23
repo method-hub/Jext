@@ -238,8 +238,8 @@ returns:
 
 | Helper | Returns | `body()` |
 | --- | --- | --- |
-| `get`, `head`, `delete` | `HttpRequest<T, E>` | not available, so `http.get(url).body()` does not compile |
-| `post`, `put`, `patch` | `BodyRequest<T, E>` | available |
+| `get`, `head` | `HttpRequest<T, E>` | not available, so `http.get(url).body()` does not compile |
+| `post`, `put`, `patch`, `delete` | `BodyRequest<T, E>` | available |
 
 `onUploadProgress()` follows the same rule: only a request with a body has something to upload.
 
@@ -264,8 +264,8 @@ The second argument of every helper has the same names as the chain methods:
 | `timeout` | `.timeout()` | `number` |
 | `retry` | `.retry()` (retry plugin) | `Retry` (`number \| RetryOptions`) |
 | `onDownloadProgress` | `.onDownloadProgress()` | `ProgressListener` |
-| `onUploadProgress` (post, put, patch only) | `.onUploadProgress()` | `ProgressListener` |
-| `body` (post, put, patch only) | `.body()` | `Payload` |
+| `onUploadProgress` (post, put, patch, delete only) | `.onUploadProgress()` | `ProgressListener` |
+| `body` (post, put, patch, delete only) | `.body()` | `Payload` |
 
 `Http.request()` puts the options object into `target.options` of the first `FluentRequest`. Chain methods
 called afterwards merge into it by the rules above, so both styles can be mixed:
@@ -372,4 +372,4 @@ await http.get('/api/posts').init({ next: { revalidate: 60 } });
 | `Encoder` | `tests/Unit/Request/Encoder/` |
 | `QueryString` | `tests/Unit/Request/QueryString/` (the table above) |
 | helpers on `Http` | `tests/Unit/Http/Http.request.method`, `Http.get.*`, `Http.post.*`, `Http.get.body.forbidden` (the compile-time check) |
-| over the wire | `tests/Integration/Http/Http.post.json`, `Http.get.query`, `Http.put.form-data`, `Http.patch.urlencoded`, `Http.delete`, `Http.get.aborted` (a local server echoes what it received) |
+| over the wire | `tests/Integration/Http/Http.post.json`, `Http.get.query`, `Http.put.form-data`, `Http.patch.urlencoded`, `Http.delete`, `Http.delete.json`, `Http.get.aborted` (a local server echoes what it received) |

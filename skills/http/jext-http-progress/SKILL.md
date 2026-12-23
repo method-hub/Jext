@@ -30,7 +30,7 @@ await api.put('/files/1', { body: file, onUploadProgress: render }); // as optio
 
 ## Rules
 
-- `onUploadProgress` exists on `post`, `put` and `patch`. The request then goes through `XMLHttpRequest`, because
+- `onUploadProgress` exists on `post`, `put`, `patch` and `delete`. The request then goes through `XMLHttpRequest`, because
   fetch cannot report upload progress in every browser. It needs a browser (or jsdom), not plain Node.
 - `onDownloadProgress` works on every request through fetch.
 - `total` and `percent` are known only when the size is known: `Content-Length` for a download, the body for an

@@ -37,6 +37,8 @@ export interface RequestOptions<F extends Feature = Feature> {
     onDownloadProgress?: Installed<'progress', F, ProgressListener>;
     /** Same as `.as()`; the type is not inferred from the options object, use `.as()` for that. */
     as?: FormatName<F>;
+    /** Same as `.errorAs()`; the type is not inferred from the options object, use `.errorAs()` for that. */
+    errorAs?: FormatName<F>;
     /** Same as `.schema()`; the type is not inferred from the options object, use `.schema()` for that. */
     schema?: Installed<'schema', F, StandardSchema>;
 }

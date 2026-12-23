@@ -114,7 +114,7 @@ http.get<User>(url).as('yaml'); // does not compile: 'yaml' is not a Format
 flowchart TD
     S["Http.send(url, init, { format })"] --> F[fetch]
     F --> OK{response.ok?}
-    OK -->|no| ER["Root.decode(response)<br/>error body by Content-Type"]
+    OK -->|no| ER["Root.decode(response)<br/>error body by Content-Type,<br/>or Kit.pick() with errorAs"]
     OK -->|yes| HF{format given?}
     HF -->|no| RD["Root.decode(response)"]
     HF -->|yes| HP{"Kit: is the format installed?"}
@@ -156,10 +156,34 @@ const { data: raw } = await report.as('text'); // string: a second request
 ## What `.as()` does not change
 
 - **Error responses.** A 4xx or 5xx body is decoded by `Root`, by Content-Type, as before: an API often answers
-  errors in JSON even when the data is CSV. `error.data` keeps its own type `E`.
+  errors in JSON even when the data is CSV. `error.data` keeps its own type `E`. Its format is set by
+  [`errorAs`](#the-format-of-an-error-body-erroras).
 - **Requests.** `.as()` does not add an `Accept` header. Add it with `.headers({ Accept: 'text/csv' })` when the
   server needs it.
 - **The chain.** `Root` and its order stay the same for every request without `.as()`.
+
+## The format of an error body: `errorAs`
+
+A server that sends its JSON errors as `text/plain` gives a string in `error.data`. `errorAs` names the format of the
+error body, on the client or on one request ([ADR 0034](../../adr/en/0034-error-body-format.md)):
+
+```ts
+const api = http.extend({ baseUrl: 'https://api.example.com', errorAs: 'json' });
+
+const { error } = await api.get<User, Problem>('/users/1'); // error.data: Problem | null
+const { error: raw } = await api.get<User>('/users/1').errorAs('text'); // the request wins: string | null
+```
+
+The server answers `404`, `Content-Type: text/plain`, body `{"message":"Not found"}`:
+
+| Call | `error.data` |
+| --- | --- |
+| `http.get(url)` | `'{"message":"Not found"}'` |
+| `http.get(url).errorAs('json')` | `{ message: 'Not found' }` |
+| `http.get(url).as('json')` | `'{"message":"Not found"}'`: `.as()` is for a 2xx body |
+
+A body the format cannot read, such as the HTML page of a proxy given to `json`, gives `error.data: null`; `status` and
+`response` stay. `http.sse()` and `http.ndjson()` use the `errorAs` of the client for a refused stream.
 
 ## A format without its plugin
 
@@ -207,6 +231,7 @@ throws a `RangeError`: `{ data: null, error: HttpError('The response body could 
 | --- | --- |
 | `Picker` | `tests/Unit/Root/Picker/`: the chosen decoder wins over Content-Type, an empty body gives `null` without calling it, its error is passed on |
 | `Http.send` with a format | `tests/Unit/Http/Http.send.format.*`: decoded, undecodable, a format without its plugin, the error body is still detected; `tests/Unit/Root/Kit/Kit.pick.missing`, `tests/Feature/Http/Http.core.as` |
+| `errorAs` | `tests/Unit/Http/Http.send.error-as.*`: on the request, on the client, the request over the client, a 2xx body, undecodable, empty; `tests/Unit/Request/FluentRequest/FluentRequest.errorAs.*`; `tests/Feature/Http/Http.error-as.client`, `Http.ndjson.stream.error-as` |
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: what reaches `send()`, the original is unchanged, the last call wins, options = chain, the types (`@ts-expect-error`) |
 | `http` against a local server | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML given to `json` |
 | over the wire | `tests/Integration/Http/Http.get.as.json` |

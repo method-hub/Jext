@@ -11,7 +11,7 @@ is `error.response`.
 | What happened | `error.status` | `error.data` | `error.response` | `error.cause` |
 | --- | --- | --- | --- | --- |
 | 2xx, decoded | no error | | | |
-| 4xx, 5xx | the status | the error body decoded by the same chain, `null` if it cannot be decoded | the `Response` | — |
+| 4xx, 5xx | the status | the error body decoded by the same chain or by [`errorAs`](formats.md#the-format-of-an-error-body-erroras), `null` if it cannot be decoded | the `Response` | — |
 | no response: network, CORS, abort | `0` | `null` | `null` | the rejection of `fetch` (the last one after retries) |
 | an attempt took longer than `.timeout()` | `0`, message `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
 | an attempt took longer than `.timeout()` while the body was read | the status, message `The request timed out after N ms` | `null` | `Response` | `TimeoutError` |

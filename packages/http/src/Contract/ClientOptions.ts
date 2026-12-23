@@ -1,5 +1,6 @@
 import type { Feature, Installed } from '@Http/Contract/Feature';
 import type { DeliveryOptions } from '@Http/Contract/DeliveryOptions';
+import type { FormatName } from '@Http/Contract/Format';
 import type { Hooks } from '@Http/Contract/Hooks';
 import type { FetchInit } from '@Http/Contract/FetchInit';
 import type { Fetch } from '@Http/Contract/Fetch';
@@ -21,6 +22,8 @@ export interface ClientOptions<F extends Feature = Feature> extends DeliveryOpti
     hooks?: Installed<'hooks', F, Hooks>;
     /** Options of `fetch` for every request (`credentials: 'include'`); a request's own `init` replaces a field. */
     init?: FetchInit;
+    /** Decodes the body of every error as this format instead of detecting it; a request's own `errorAs` wins. */
+    errorAs?: FormatName<F>;
     /** `true`: an absolute URL to another origin than `baseUrl` fails unsent; needs the same-origin plugin. */
     sameOrigin?: Installed<'sameOrigin', F, boolean>;
     /** Signs every request with a token and renews it once on a `401` (auth plugin). */

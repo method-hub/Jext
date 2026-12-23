@@ -14,7 +14,7 @@ export interface Kernel {
     exchange(url: string, init: RequestInit): Promise<Response>;
 
     /**
-     * @summary Builds the error of an error status, with its body decoded by the chain of the client.
+     * @summary Builds the error of an error status, with its body decoded by `errorAs` or the chain of the client.
      *
      * @param response - The response with an error status.
      * @returns The error.

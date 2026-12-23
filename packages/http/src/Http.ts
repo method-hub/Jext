@@ -149,7 +149,7 @@ export default class Http implements Sender, Kernel {
         }
 
         if (!response.ok) {
-            return { data: null, error: (await this.failure(response)) as HttpError<E> };
+            return { data: null, error: (await this.failure(response, settings.errorAs)) as HttpError<E> };
         }
 
         return this.success<T, E>(response, settings, init.signal);
@@ -196,14 +196,15 @@ export default class Http implements Sender, Kernel {
     }
 
     /**
-     * @summary Builds the error of an error status, with its body decoded by the chain into `error.data`.
+     * @summary Builds the error of an error status, with its body decoded into `error.data`.
      *
      * @param response - The response with an error status.
+     * @param format - The format of its body; without it the `errorAs` of the client, then the chain.
      * @returns The error, its message the status and its text.
      */
-    public async failure(response: Response): Promise<HttpError> {
+    public async failure(response: Response, format = this.defaults.errorAs): Promise<HttpError> {
         const message = `${response.status} ${response.statusText}`.trim();
-        const data = await this.errorBody<unknown>(response);
+        const data = await this.errorBody<unknown>(response, format);
 
         return new HttpError(message, { status: response.status, response, data });
     }
@@ -417,14 +418,15 @@ export default class Http implements Sender, Kernel {
     }
 
     /**
-     * @summary Decodes the body of an error response with the chain.
+     * @summary Decodes the body of an error response with the chosen format, or with the chain without one.
      *
      * @param response - The error response.
+     * @param format - The format of `errorAs`.
      * @returns The decoded body, `null` when it cannot be decoded.
      */
-    private async errorBody<D>(response: Response): Promise<D | null> {
+    private async errorBody<D>(response: Response, format?: string): Promise<D | null> {
         try {
-            return (await this.kit.decode(response)) as D;
+            return (await (format ? this.kit.pick(response, format) : this.kit.decode(response))) as D;
         } catch {
             return null;
         }

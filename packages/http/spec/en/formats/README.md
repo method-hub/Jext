@@ -17,3 +17,4 @@ How the body of a response becomes a value, by Content-Type or by the format the
 | [HTTP-FMT-09](HTTP-FMT-09.md) | JSON is recognised by its whole media type | `MUST` | `done` |
 | [HTTP-FMT-10](HTTP-FMT-10.md) | The raw response | `SHOULD` | `done` |
 | [HTTP-FMT-11](HTTP-FMT-11.md) | A charset other than UTF-8 is a plugin | `SHOULD` | `done` |
+| [HTTP-FMT-12](HTTP-FMT-12.md) | `errorAs` chooses the format of an error body | `SHOULD` | `done` |

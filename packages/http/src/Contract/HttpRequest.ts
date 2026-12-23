@@ -116,9 +116,9 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @summary Decodes a 2xx body as `format` instead of detecting it from Content-Type.
      *
      * @description The data type follows the format (`'csv'` gives `string[][]`); `json`, `ndjson` and `xml` keep
-     * the type given to the request. An error body is still detected from Content-Type. The core reads `json` and
-     * `text`, `'response'` gives the `Response` itself with its body not read; a plugin adds each other format, and
-     * only installed formats type-check.
+     * the type given to the request. An error body is still detected from Content-Type: `.errorAs()` sets its
+     * format. The core reads `json` and `text`, `'response'` gives the `Response` itself with its body not read; a
+     * plugin adds each other format, and only installed formats type-check.
      *
      * @param format - The name of the format: `'json'`, `'csv'`, `'blob'` and so on.
      * @returns A new request whose data has the type of the format.
@@ -128,6 +128,22 @@ export interface RequestBase<T, E, F extends Feature, B extends boolean> extends
      * @see tests/Unit/Request/FluentRequest
      */
     as<K extends FormatName<F>>(format: K): Chained<FormatData<F, K, T>, E, F, B>;
+
+    /**
+     * @summary Decodes the body of an error response as `format` instead of detecting it from Content-Type.
+     *
+     * @description For a server that sends JSON errors as `text/plain`. The type of `error.data` follows the format;
+     * `json`, `ndjson` and `xml` keep the error type given to the request. A body the format cannot read gives
+     * `error.data: null`. It wins over the `errorAs` of the client and does not change `data`.
+     *
+     * @param format - The name of the format: `'json'`, `'text'` and so on, as in `.as()`.
+     * @returns A new request whose `error.data` has the type of the format.
+     *
+     * @example
+     * const { error } = await http.get<User, Problem>('/api/users/1').errorAs('json'); // error.data: Problem | null
+     * @see tests/Unit/Request/FluentRequest
+     */
+    errorAs<K extends FormatName<F>>(format: K): Chained<T, FormatData<F, K, E>, F, B>;
 
     /**
      * @summary Sends the request and gives the data alone; an error is thrown instead of returned.

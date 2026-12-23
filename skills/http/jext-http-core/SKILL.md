@@ -23,7 +23,7 @@ options; `send(url, init, options)` mirrors `fetch` and also accepts a `Request`
 sent when awaited, so build the chain first and await it once.
 
 Chain methods: `.headers()`, `.query()`, `.body()` (post, put, patch), `.signal()`, `.timeout(ms)`, `.keepalive()`,
-`.init({ credentials, cache, mode, redirect, … })`, `.as(format)`, `.unwrap()`. Plugins add more.
+`.init({ credentials, cache, mode, redirect, … })`, `.as(format)`, `.errorAs(format)`, `.unwrap()`. Plugins add more.
 
 ## The result
 
@@ -50,7 +50,8 @@ render(user);
 
 The decoder follows Content-Type: JSON for `application/json` and `+json`, a string for `text/*`, otherwise the
 plugins decide. `.as()` forces one: `.as('json')`, `.as('text')`, `.as('response')` (the raw `Response`, body unread).
-Plugins add `.as('csv')`, `.as('xml')`, `.as('blob')` and others.
+Plugins add `.as('csv')`, `.as('xml')`, `.as('blob')` and others. `.as()` is for a 2xx body: when the server sends JSON
+errors as `text/plain`, use `errorAs: 'json'` in `http.extend()` or `.errorAs('json')` on a request.
 
 ## A client
 

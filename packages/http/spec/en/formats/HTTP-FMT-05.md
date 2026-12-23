@@ -5,7 +5,7 @@
 `MUST` · `done`
 
 `.as(format)` chooses the decoder of a 2xx response by name, and the type of `data` follows the format; the body of an
-error response is still decoded by Content-Type.
+error response is still decoded by Content-Type, or by `errorAs` ([HTTP-FMT-12](HTTP-FMT-12.md)).
 
 Proved by:
 

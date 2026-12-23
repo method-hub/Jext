@@ -11,7 +11,7 @@ TypeScript (со `strictNullChecks`) знает, что `data` это `T`, а `r
 | Что случилось | `error.status` | `error.data` | `error.response` | `error.cause` |
 | --- | --- | --- | --- | --- |
 | 2xx, тело разобрано | ошибки нет | | | |
-| 4xx, 5xx | статус | тело ошибки, разобранное той же цепочкой, `null`, если разобрать нельзя | `Response` | — |
+| 4xx, 5xx | статус | тело ошибки, разобранное той же цепочкой или форматом [`errorAs`](formats.md#формат-тела-ошибки-erroras), `null`, если разобрать нельзя | `Response` | — |
 | ответа нет: сеть, CORS, отмена | `0` | `null` | `null` | отказ `fetch` (последний после повторов) |
 | попытка дольше `.timeout()` | `0`, сообщение `The request timed out after N ms` | `null` | `null` | `TimeoutError` |
 | попытка дольше `.timeout()`, пока читалось тело | статус, сообщение `The request timed out after N ms` | `null` | `Response` | `TimeoutError` |

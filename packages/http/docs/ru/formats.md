@@ -115,7 +115,7 @@ http.get<User>(url).as('yaml'); // не скомпилируется: 'yaml' э�
 flowchart TD
     S["Http.send(url, init, { format })"] --> F[fetch]
     F --> OK{response.ok?}
-    OK -->|no| ER["Root.decode(response)<br/>error body by Content-Type"]
+    OK -->|no| ER["Root.decode(response)<br/>error body by Content-Type,<br/>or Kit.pick() with errorAs"]
     OK -->|yes| HF{format given?}
     HF -->|no| RD["Root.decode(response)"]
     HF -->|yes| HP{"Kit: is the format installed?"}
@@ -158,10 +158,34 @@ const { data: raw } = await report.as('text'); // string: второй запр�
 ## Что `.as()` не меняет
 
 - **Ответы с ошибкой.** Тело 4xx или 5xx разбирает `Root` по Content-Type, как и раньше: API часто отвечает
-  ошибками в JSON, даже когда данные в CSV. `error.data` сохраняет свой тип `E`.
+  ошибками в JSON, даже когда данные в CSV. `error.data` сохраняет свой тип `E`. Его формат задаёт
+  [`errorAs`](#формат-тела-ошибки-erroras).
 - **Запрос.** `.as()` не добавляет заголовок `Accept`. Если серверу он нужен, добавьте его через
   `.headers({ Accept: 'text/csv' })`.
 - **Цепочку.** `Root` и его порядок для запросов без `.as()` остаются прежними.
+
+## Формат тела ошибки: `errorAs`
+
+Если сервер отправляет ошибки в JSON как `text/plain`, в `error.data` попадает строка. `errorAs` называет формат тела
+ошибки, у клиента или у одного запроса ([ADR 0034](../../adr/ru/0034-error-body-format.md)):
+
+```ts
+const api = http.extend({ baseUrl: 'https://api.example.com', errorAs: 'json' });
+
+const { error } = await api.get<User, Problem>('/users/1'); // error.data: Problem | null
+const { error: raw } = await api.get<User>('/users/1').errorAs('text'); // запрос важнее: string | null
+```
+
+Сервер отвечает `404`, `Content-Type: text/plain`, тело `{"message":"Not found"}`:
+
+| Вызов | `error.data` |
+| --- | --- |
+| `http.get(url)` | `'{"message":"Not found"}'` |
+| `http.get(url).errorAs('json')` | `{ message: 'Not found' }` |
+| `http.get(url).as('json')` | `'{"message":"Not found"}'`: `.as()` относится к телу 2xx |
+
+Тело, которое формат не может прочитать, например HTML-страница прокси для `json`, даёт `error.data: null`; `status` и
+`response` остаются. `http.sse()` и `http.ndjson()` берут `errorAs` клиента, когда поток отклонён.
 
 ## Формат без своего плагина
 
@@ -209,6 +233,7 @@ sequenceDiagram
 | --- | --- |
 | `Picker` | `tests/Unit/Root/Picker/`: выбранный декодер важнее Content-Type, пустое тело даёт `null` без его вызова, его ошибка передаётся дальше |
 | `Http.send` с форматом | `tests/Unit/Http/Http.send.format.*`: разобрано, не разбирается, формат без плагина, тело ошибки по-прежнему определяется само; `tests/Unit/Root/Kit/Kit.pick.missing`, `tests/Feature/Http/Http.core.as` |
+| `errorAs` | `tests/Unit/Http/Http.send.error-as.*`: у запроса, у клиента, запрос важнее клиента, тело 2xx, не разбирается, пустое; `tests/Unit/Request/FluentRequest/FluentRequest.errorAs.*`; `tests/Feature/Http/Http.error-as.client`, `Http.ndjson.stream.error-as` |
 | `FluentRequest.as` | `tests/Unit/Request/FluentRequest/FluentRequest.as.*`: что доходит до `send()`, исходный объект не меняется, побеждает последний вызов, опции = цепочка, типы (`@ts-expect-error`) |
 | `http` против локального сервера | `tests/Feature/Http/Http.as.*`: json, csv, text, blob, arrayBuffer, 204, HTML в `json` |
 | по сети | `tests/Integration/Http/Http.get.as.json` |

@@ -28,7 +28,7 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // keeps baseUrl, 
 | File | Kind | What it does | Who uses it |
 | --- | --- | --- | --- |
 | `src/Http.ts` | class | `extend(options)` merges the options into the settings of this client and returns `new Http(kit, settings)`, with `kit.with(use)` when plugins are given. `send()` applies the settings. | the caller |
-| `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch? }`; `extend()` also takes `use`, the plugins to install ([Plugins](plugins.md)). | `extend()`, `Http` |
+| `src/Contract/ClientOptions.ts` | interface | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch?, errorAs? }`; `extend()` also takes `use`, the plugins to install ([Plugins](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | class, static | `resolve(base, url)`: joins the base and a relative URL with one slash, leaves an absolute URL as it is. | `Http.send()` |
 | `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | class, static; plugin | `guard(base, url)` throws an `HttpError` for an absolute URL to another origin; the plugin gives it to `Kit` as its `guard` part | `Kit.part('guard')` from `Http.prepare()` when `sameOrigin` is on |
 
@@ -71,6 +71,7 @@ classDiagram
 | `baseUrl` | replaced | — (an absolute URL skips it) |
 | `headers` | merged; a header set again wins, `undefined` removes it | merged; the header of the request wins, `undefined` removes the header of the client |
 | `timeout` | replaced | `.timeout(ms)` wins, `.timeout(0)` turns it off |
+| `errorAs` | replaced | `.errorAs(format)` wins |
 | `retry` (retry plugin) | replaced | `.retry(n)` wins, `.retry(0)` turns it off |
 | `dedupe` | replaced | `.dedupe()` wins, `.dedupe(false)` turns it off |
 | `cache` | replaced | `.cache()` wins, `.cache(false)` turns it off |

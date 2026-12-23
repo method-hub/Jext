@@ -121,6 +121,11 @@ export default class FluentRequest<T, E = unknown> implements BodyRequest<T, E> 
     }
 
     /** @inheritDoc */
+    public errorAs<K extends FormatName<Feature>>(format: K): FluentRequest<T, FormatData<Feature, K, E>> {
+        return this.with({ errorAs: format }) as FluentRequest<T, FormatData<Feature, K, E>>;
+    }
+
+    /** @inheritDoc */
     public schema<S extends StandardSchema>(schema: S): FluentRequest<InferOutput<S>, E> {
         return this.with<InferOutput<S>>({ schema });
     }

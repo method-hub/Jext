@@ -28,7 +28,7 @@ const admin = api.extend({ headers: { 'X-Role': 'admin' } }); // сохраня�
 | Файл | Что это | Что делает | Кто использует |
 | --- | --- | --- | --- |
 | `src/Http.ts` | класс | `extend(options)` вливает опции в настройки этого клиента и возвращает `new Http(kit, settings)`, с `kit.with(use)`, если переданы плагины. `send()` применяет настройки. | вызывающий код |
-| `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch? }`; `extend()` ещё принимает `use`, плагины для установки ([Плагины](plugins.md)). | `extend()`, `Http` |
+| `src/Contract/ClientOptions.ts` | интерфейс | `{ baseUrl?, headers?, timeout?, retry?, dedupe?, cache?, hooks?, init?, fetch?, errorAs? }`; `extend()` ещё принимает `use`, плагины для установки ([Плагины](plugins.md)). | `extend()`, `Http` |
 | `src/Request/BaseUrl.ts` | класс, статический | `resolve(base, url)`: склеивает базу и относительный URL через один слеш, абсолютный URL оставляет как есть. | `Http.send()` |
 | `src/Request/SameOrigin.ts`, `plugins/same-origin.ts` | класс, статический; плагин | `guard(base, url)` бросает `HttpError` для абсолютного URL на другой origin; плагин отдаёт его `Kit` как свою часть `guard` | `Kit.part('guard')` из `Http.prepare()`, когда включён `sameOrigin` |
 
@@ -71,6 +71,7 @@ classDiagram
 | `baseUrl` | заменяется | — (абсолютный URL её пропускает) |
 | `headers` | сливаются; заданный ещё раз заголовок побеждает, `undefined` его убирает | сливаются; побеждает заголовок запроса, `undefined` убирает заголовок клиента |
 | `timeout` | заменяется | побеждает `.timeout(ms)`, `.timeout(0)` выключает |
+| `errorAs` | заменяется | `.errorAs(format)` важнее |
 | `retry` (плагин retry) | заменяется | побеждает `.retry(n)`, `.retry(0)` выключает |
 | `dedupe` | заменяется | побеждает `.dedupe()`, `.dedupe(false)` выключает |
 | `cache` | заменяется | побеждает `.cache()`, `.cache(false)` выключает |

@@ -3,7 +3,7 @@
 [Русская версия](../ru/reliability.md)
 
 `fetch` has no timeout: a hung server keeps the request open forever. A 503 or a dropped connection is usually gone
-a moment later. `.timeout(ms)` ends an attempt that takes too long, `.retry()` repeats a failed one. The timeout is in
+a moment later. On React Native, timeout and retry signal merging uses `AbortSignal.any`, which requires React Native 0.88 or newer (the Hermes version that ships it); on older React Native/Hermes these features throw a `TypeError`. `.timeout(ms)` ends an attempt that takes too long, `.retry()` repeats a failed one. The timeout is in
 the core; the retries are the retry plugin ([ADR 0024](../../adr/en/0024-retry-plugin.md)).
 
 ```ts

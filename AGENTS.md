@@ -14,6 +14,7 @@ with no runtime dependencies unless an ADR allows one.
 | `packages/collection` | active     | `collection(value)` wraps a value into a typed chainable object (Array, String, Number, Object, Set, Map) |
 | `packages/http`       | active     | HTTP client: `http.send(url)` fetches and parses the response by Content-Type                   |
 | `packages/jext`       | active     | Aggregator: `index.ts` re-exports `collection` and everything `http` exports; `plugins/` re-exports the http plugins as `@metapraxis/jext/<name>` |
+| `packages/storage`    | proposal   | Typed `localStorage`/`sessionStorage` handles that never throw (issue #159): interfaces, spec, ADR and docs; no implementation yet |
 | `website`             | tooling    | Documentation site (VitePress + TypeDoc) built from the packages; not published to npm         |
 
 Published to npm as `@metapraxis/jext-collection`, `@metapraxis/jext-http` and `@metapraxis/jext` (ADR 0008). For now only
@@ -392,7 +393,7 @@ ADR: `.github/docs/adr/en/0020-main-and-release-branches.md`; the steps: `.githu
 ## Commits and changes
 
 - Conventional Commits, checked by commitlint. Types: `feat fix docs style refactor test chore ci perf`.
-  Scopes: areas `main docs deps ci format git other`, packages `collection http jext`
+  Scopes: areas `main docs deps ci format git other`, packages `collection http jext storage`
   (`commitlint.config.cjs`; meanings in `.github/docs/en/CONTRIBUTING.md`). Agent files and `skills/` go under `docs`.
 - Hooks (husky): `pre-commit` runs lint-staged (eslint --fix + prettier on staged `packages/**/*.ts`),
   `commit-msg` runs commitlint, `prepare-commit-msg` adds `Authored-by`, `pre-push` runs `tests:guardian`.

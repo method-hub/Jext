@@ -58,6 +58,12 @@ scopes:
     ask: *ask
     never: [packages/http/**, packages/collection/**, skills/**]
 
+  storage:
+    owns: [packages/storage/**]
+    may: *may
+    ask: *ask
+    never: [packages/http/**, packages/collection/**, packages/jext/**, skills/**]
+
   docs:
     owns:
       - .github/docs/**

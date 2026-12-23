@@ -169,7 +169,7 @@ generate the changelog and makes navigating the project history easier.
 - `git`: Changes related to Git (hooks, `.gitignore`).
 - `other`: Anything that doesn't fit into the other scopes.
 
-A change inside one package uses the package name as its scope: `collection`, `http` or `jext`.
+A change inside one package uses the package name as its scope: `collection`, `http`, `jext` or `storage`.
 
 The scope is also the work area of the pull request. `scopes.yaml` lists for each scope the files it owns, the shared
 places it may touch and the shared files that need a `Scope-exception: <path> <why>` line in the description; the

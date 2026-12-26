@@ -24,20 +24,33 @@ if (error) {
 status and headers:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+type User = { id: number; name: string };
+
 const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2 });
-if (!error) pager.total = Number(response.headers.get('X-Total-Count')); // the body is already in data
+if (!error) console.log(data, Number(response.headers.get('X-Total-Count'))); // the body is already in data
 ```
 
 When you want a throw, a response with its body not read, a header of the client left out or an error in a log:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+type User = { id: number; name: string };
+const api = http.extend({ headers: { Authorization: 'Bearer my-token' } });
+
 const user = await http.get<User>('/api/users/1').unwrap(); // the data, or the HttpError thrown
-const { data: response } = await http.get('/api/export').as('response'); // a Response: read its body as you like
+const { data: response, error } = await http.get('/api/export').as('response'); // a Response: read its body as you like
 await api.get('/public/stats').headers({ Authorization: undefined }); // without the token of the client
-logger.error(JSON.stringify(error)); // {"name":"HttpError","message":"404 Not Found","status":404,"url":…,"data":…}
+if (error) console.error(JSON.stringify(error)); // {"name":"HttpError","message":"404 Not Found","status":404,"url":…,"data":…}
 ```
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+const token = 'my-token';
+
 await http.post('/api/users').body({ name: 'Alice' }); // JSON with Content-Type: application/json
 await http.get('/api/users').query({ page: 2, tags: ['a', 'b'] }).headers({ Authorization: `Bearer ${token}` });
 await http.get('/api/users', { query: { page: 2 } }); // the same settings as an options object
@@ -47,6 +60,7 @@ Plugins come from subpath exports, so a bundler keeps only those you import. The
 their formats and methods, in the types too:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
 import { csv } from '@metapraxis/jext-http/csv';
 import { sse } from '@metapraxis/jext-http/sse';
 import { schema } from '@metapraxis/jext-http/schema';
@@ -85,6 +99,14 @@ The format comes from Content-Type unless you choose it, and with the schema plu
 ArkType…) checks the data and gives it a type:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+import { csv } from '@metapraxis/jext-http/csv';
+import { schema } from '@metapraxis/jext-http/schema';
+import { z } from 'zod';
+
+const User = z.object({ id: z.number(), name: z.string() });
+const api = http.extend({ use: [csv, schema] });
+
 const { data: rows } = await api.get('/report').as('csv'); // string[][], even if sent as text/plain (csv plugin)
 const { data: user, error } = await api.get('/api/users/1').schema(User); // typed by the schema (schema plugin)
 // error instanceof ValidationError → error.issues lists what did not match
@@ -93,8 +115,10 @@ const { data: user, error } = await api.get('/api/users/1').schema(User); // typ
 A client for one API, with a timeout per attempt and retries for transient failures (retry plugin):
 
 ```ts
+import { http } from '@metapraxis/jext-http';
 import { retry } from '@metapraxis/jext-http/retry';
 
+const token = 'my-token';
 const api = http.extend({
     baseUrl: 'https://api.example.com/v2',
     headers: { Authorization: `Bearer ${token}` },
@@ -107,6 +131,12 @@ await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; repeats a 5
 Any option of `fetch` for the whole client or one request, and your own `fetch` (a wrapper for logs or tests):
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+const traced: typeof fetch = (input, init) => {
+    console.log(input);
+    return fetch(input, init);
+};
 const api = http.extend({ init: { credentials: 'include' }, fetch: traced }); // cookies on every request
 await api.get('/report').init({ cache: 'no-store' }); // over the init of the client, field by field
 ```
@@ -114,41 +144,68 @@ await api.get('/report').init({ cache: 'no-store' }); // over the init of the cl
 Progress of an upload (through `XMLHttpRequest`, in every browser) and of a download, with the `progress` plugin:
 
 ```ts
-const http = base.extend({ use: [progress] });
+import { http } from '@metapraxis/jext-http';
+import { progress } from '@metapraxis/jext-http/progress';
 
-await http.post('/api/files').body(file).onUploadProgress(({ loaded, total, percent }) => render(percent));
-await http.get('/api/report.csv').onDownloadProgress(({ loaded }) => show(loaded)); // no Content-Length: no total
+const api = http.extend({ use: [progress] });
+const file = new File(['Hello'], 'hello.txt');
+
+await api
+    .post('/api/files')
+    .body(file)
+    .onUploadProgress(({ loaded, total, percent }) => console.log(loaded, total, percent));
+await api.get('/api/report.csv').onDownloadProgress(({ loaded }) => console.log(loaded)); // no Content-Length: no total
 ```
 
 Server-Sent Events with reconnects, also as a POST with a token, which `EventSource` cannot do (`sse` plugin):
 
 ```ts
-const http = base.extend({ use: [sse] });
-const chat = http.sse('/api/chat').headers({ Authorization: `Bearer ${token}` }).body({ prompt }).json<Delta>();
+import { http } from '@metapraxis/jext-http';
+import { sse } from '@metapraxis/jext-http/sse';
+
+type Delta = { text: string };
+
+const token = 'my-token';
+const api = http.extend({ use: [sse] });
+const chat = api
+    .sse('/api/chat')
+    .headers({ Authorization: `Bearer ${token}` })
+    .body({ prompt: 'Hello' })
+    .json<Delta>();
 
 for await (const { data } of chat) {
-    render(data.text); // data is a string without .json()
+    console.log(data.text); // data is a string without .json()
 }
 
-for await (const event of http.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID on reconnect
+for await (const event of api.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID on reconnect
 ```
 
 NDJSON read line by line while the server writes it: a log tail, a long export, the output of a model (`ndjson`
 plugin):
 
 ```ts
-const api = base.extend({ use: [ndjson] });
+import { http } from '@metapraxis/jext-http';
+import { ndjson } from '@metapraxis/jext-http/ndjson';
 
-for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // each line, parsed, as soon as it arrives
+type Log = { level: string; message: string };
+
+const api = http.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) console.log(log.message); // each line, parsed, as soon as it arrives
 ```
 
 Hooks around every request of a client, and one network request for identical requests sent at the same moment
 (`hooks` and `dedupe` plugins):
 
 ```ts
+import { http, type BeforeRequest } from '@metapraxis/jext-http';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
+import { hooks } from '@metapraxis/jext-http/hooks';
+
+const getToken = async () => 'my-token';
 const sign: BeforeRequest = async ({ url, init }) => {
     const headers = new Headers(init.headers);
-    headers.set('Authorization', `Bearer ${await auth.token()}`);
+    headers.set('Authorization', `Bearer ${await getToken()}`);
     return { url, init: { ...init, headers } };
 };
 const api = http.extend({ use: [hooks, dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
@@ -160,10 +217,13 @@ GET responses kept in memory for a while, refreshed in the background and droppe
 ky, ofetch and axios do not have:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+import { cache } from '@metapraxis/jext-http/cache';
+
 const api = http.extend({ use: [cache], cache: { ttl: 60_000, stale: 300_000 } });
 
 await api.get('/users'); // from the server, then from memory for a minute
-await api.post('/users').body(user); // a 2xx drops /users, so the next GET asks the server
+await api.post('/users').body({ name: 'Alice' }); // a 2xx drops /users, so the next GET asks the server
 api.clearCache(); // on sign-in and sign-out: nothing stored is returned again
 ```
 

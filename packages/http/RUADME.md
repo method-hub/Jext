@@ -24,20 +24,33 @@ if (error) {
 для статуса и заголовков:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+type User = { id: number; name: string };
+
 const { data, error, response } = await http.get<User[]>('/api/users').query({ page: 2 });
-if (!error) pager.total = Number(response.headers.get('X-Total-Count')); // тело уже в data
+if (!error) console.log(data, Number(response.headers.get('X-Total-Count'))); // тело уже в data
 ```
 
 Когда нужен throw, ответ с непрочитанным телом, запрос без заголовка клиента или ошибка в логе:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+type User = { id: number; name: string };
+const api = http.extend({ headers: { Authorization: 'Bearer my-token' } });
+
 const user = await http.get<User>('/api/users/1').unwrap(); // данные, или брошенная HttpError
-const { data: response } = await http.get('/api/export').as('response'); // Response: тело читайте как хотите
+const { data: response, error } = await http.get('/api/export').as('response'); // Response: тело читайте как хотите
 await api.get('/public/stats').headers({ Authorization: undefined }); // без токена клиента
-logger.error(JSON.stringify(error)); // {"name":"HttpError","message":"404 Not Found","status":404,"url":…,"data":…}
+if (error) console.error(JSON.stringify(error)); // {"name":"HttpError","message":"404 Not Found","status":404,"url":…,"data":…}
 ```
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+const token = 'my-token';
+
 await http.post('/api/users').body({ name: 'Alice' }); // JSON с Content-Type: application/json
 await http.get('/api/users').query({ page: 2, tags: ['a', 'b'] }).headers({ Authorization: `Bearer ${token}` });
 await http.get('/api/users', { query: { page: 2 } }); // те же настройки объектом опций
@@ -47,6 +60,7 @@ await http.get('/api/users', { query: { page: 2 } }); // те же настро�
 поставлены, получает их форматы и методы, в том числе в типах:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
 import { csv } from '@metapraxis/jext-http/csv';
 import { sse } from '@metapraxis/jext-http/sse';
 import { schema } from '@metapraxis/jext-http/schema';
@@ -85,6 +99,14 @@ api.sse('/events'); // у http нет sse: TypeScript об этом скажет
 Valibot, ArkType…) проверяет данные и даёт им тип:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+import { csv } from '@metapraxis/jext-http/csv';
+import { schema } from '@metapraxis/jext-http/schema';
+import { z } from 'zod';
+
+const User = z.object({ id: z.number(), name: z.string() });
+const api = http.extend({ use: [csv, schema] });
+
 const { data: rows } = await api.get('/report').as('csv'); // string[][], даже если пришёл как text/plain (плагин csv)
 const { data: user, error } = await api.get('/api/users/1').schema(User); // тип берётся из схемы (плагин schema)
 // error instanceof ValidationError → в error.issues перечислено, что не совпало
@@ -93,8 +115,10 @@ const { data: user, error } = await api.get('/api/users/1').schema(User); // т�
 Клиент для одного API, с таймаутом на попытку и повторами при временных сбоях (плагин retry):
 
 ```ts
+import { http } from '@metapraxis/jext-http';
 import { retry } from '@metapraxis/jext-http/retry';
 
+const token = 'my-token';
 const api = http.extend({
     baseUrl: 'https://api.example.com/v2',
     headers: { Authorization: `Bearer ${token}` },
@@ -107,6 +131,12 @@ await api.get('/users').timeout(5000).retry(2); // GET …/v2/users; повто�
 Любая опция `fetch` для всего клиента или одного запроса и свой `fetch` (обёртка для логов или тестов):
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+
+const traced: typeof fetch = (input, init) => {
+    console.log(input);
+    return fetch(input, init);
+};
 const api = http.extend({ init: { credentials: 'include' }, fetch: traced }); // куки на каждом запросе
 await api.get('/report').init({ cache: 'no-store' }); // поверх init клиента, по полям
 ```
@@ -114,40 +144,67 @@ await api.get('/report').init({ cache: 'no-store' }); // поверх init кл�
 Прогресс загрузки на сервер (через `XMLHttpRequest`, в любом браузере) и скачивания, с плагином `progress`:
 
 ```ts
-const http = base.extend({ use: [progress] });
+import { http } from '@metapraxis/jext-http';
+import { progress } from '@metapraxis/jext-http/progress';
 
-await http.post('/api/files').body(file).onUploadProgress(({ loaded, total, percent }) => render(percent));
-await http.get('/api/report.csv').onDownloadProgress(({ loaded }) => show(loaded)); // без Content-Length нет total
+const api = http.extend({ use: [progress] });
+const file = new File(['Hello'], 'hello.txt');
+
+await api
+    .post('/api/files')
+    .body(file)
+    .onUploadProgress(({ loaded, total, percent }) => console.log(loaded, total, percent));
+await api.get('/api/report.csv').onDownloadProgress(({ loaded }) => console.log(loaded)); // без Content-Length нет total
 ```
 
 Server-Sent Events с переподключением, в том числе POST с токеном, чего не умеет `EventSource` (плагин `sse`):
 
 ```ts
-const http = base.extend({ use: [sse] });
-const chat = http.sse('/api/chat').headers({ Authorization: `Bearer ${token}` }).body({ prompt }).json<Delta>();
+import { http } from '@metapraxis/jext-http';
+import { sse } from '@metapraxis/jext-http/sse';
+
+type Delta = { text: string };
+
+const token = 'my-token';
+const api = http.extend({ use: [sse] });
+const chat = api
+    .sse('/api/chat')
+    .headers({ Authorization: `Bearer ${token}` })
+    .body({ prompt: 'Hello' })
+    .json<Delta>();
 
 for await (const { data } of chat) {
-    render(data.text); // без .json() data это строка
+    console.log(data.text); // без .json() data это строка
 }
 
-for await (const event of http.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID при переподключении
+for await (const event of api.sse('/api/feed').reconnect()) console.log(event.data); // Last-Event-ID при переподключении
 ```
 
 NDJSON построчно, пока сервер его пишет: хвост журнала, длинная выгрузка, ответ модели (плагин `ndjson`):
 
 ```ts
-const api = base.extend({ use: [ndjson] });
+import { http } from '@metapraxis/jext-http';
+import { ndjson } from '@metapraxis/jext-http/ndjson';
 
-for await (const log of api.ndjson<Log>('/api/logs')) table.add(log); // каждая строка, разобранная, как только пришла
+type Log = { level: string; message: string };
+
+const api = http.extend({ use: [ndjson] });
+
+for await (const log of api.ndjson<Log>('/api/logs')) console.log(log.message); // каждая строка, разобранная, как только пришла
 ```
 
 Хуки вокруг каждого запроса клиента и один сетевой запрос на одинаковые запросы, отправленные одновременно
 (плагины `hooks` и `dedupe`):
 
 ```ts
+import { http, type BeforeRequest } from '@metapraxis/jext-http';
+import { dedupe } from '@metapraxis/jext-http/dedupe';
+import { hooks } from '@metapraxis/jext-http/hooks';
+
+const getToken = async () => 'my-token';
 const sign: BeforeRequest = async ({ url, init }) => {
     const headers = new Headers(init.headers);
-    headers.set('Authorization', `Bearer ${await auth.token()}`);
+    headers.set('Authorization', `Bearer ${await getToken()}`);
     return { url, init: { ...init, headers } };
 };
 const api = http.extend({ use: [hooks, dedupe], dedupe: true, hooks: { beforeRequest: [sign] } });
@@ -159,10 +216,13 @@ await Promise.all([api.get('/me'), api.get('/me')]); // один запрос, �
 ofetch и axios такого нет:
 
 ```ts
+import { http } from '@metapraxis/jext-http';
+import { cache } from '@metapraxis/jext-http/cache';
+
 const api = http.extend({ use: [cache], cache: { ttl: 60_000, stale: 300_000 } });
 
 await api.get('/users'); // с сервера, потом минуту из памяти
-await api.post('/users').body(user); // 2xx сбрасывает /users, и следующий GET спрашивает сервер
+await api.post('/users').body({ name: 'Alice' }); // 2xx сбрасывает /users, и следующий GET спрашивает сервер
 api.clearCache(); // при входе и выходе: ничего сохранённого больше не вернётся
 ```
 
